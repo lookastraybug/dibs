@@ -23,12 +23,14 @@ RATE, HOP = 16_000, 160
 SPEEDS = {"slow": (10, 9), "same": (1, 1), "fast": (9, 10)}
 
 
-def read(paths, limit=24):
-    """Clean clips of 6 s or more by speaker."""
+def read(paths, limit=24, only=None):
+    """Clean clips of 6 s or more by speaker. `only` keeps a chosen set of people."""
     speakers = defaultdict(list)
     for path in paths:
         for batch in pq.ParquetFile(path).iter_batches(32, columns=["audio", "speaker_id"]):
             for row in batch.to_pylist():
+                if only and row["speaker_id"] not in only:
+                    continue
                 clips = speakers[row["speaker_id"]]
                 if len(clips) < limit:
                     clip = sf.read(io.BytesIO(row["audio"]["bytes"]), dtype="float32")[0]
@@ -86,8 +88,8 @@ def speech(audio):
 
 
 class Mixtures:
-    def __init__(self, paths, limit=24, room_count=60, seed=0, seconds=10):
-        self.speakers = read(paths, limit)
+    def __init__(self, paths, limit=24, room_count=60, seed=0, seconds=10, only=None):
+        self.speakers = read(paths, limit, only)
         self.rooms = rooms(room_count, seed)
         self.size = seconds * RATE
         # Two clips per voice and speed are kept for enrollment and never used in a mix.
@@ -95,17 +97,17 @@ class Mixtures:
                        for who, clips in self.speakers.items() for speed, ratio in SPEEDS.items()}
 
     def example(self, rng):
-        """Mix, my voice alone, per-frame label (0 silence, 1 me, 2 other), my voiceprint."""
+        """Mix, my voice alone, per-frame label (0 silence, 1 me, 2 other), my voiceprint.
+        Then the label and voiceprint for the same mix with the other person as the target."""
         me, other = rng.sample(sorted(self.speakers), 2)
         room, size = rng.choice(self.rooms), self.size
-        speed = rng.choice(list(SPEEDS))
+        speeds = [rng.choice(list(SPEEDS)) for _ in range(2)]
         tracks, active = np.zeros((2, size), "float32"), np.zeros((2, size // HOP), bool)
         silent = rng.random()  # 15% of the time I say nothing, 15% the other person does
         for i, who in enumerate((me, other)):
             if silent < 0.15 and i == 0 or silent > 0.85 and i == 1:
                 continue
-            chosen = speed if i == 0 else rng.choice(list(SPEEDS))
-            clip = resample_poly(rng.choice(self.speakers[who][2:]).astype("float32"), *SPEEDS[chosen])
+            clip = resample_poly(rng.choice(self.speakers[who][2:]).astype("float32"), *SPEEDS[speeds[i]])
             gain = 0 if i == 0 else rng.uniform(-18, 5)
             clip *= 0.05 * 10 ** (gain / 20) / (np.sqrt((clip ** 2).mean()) + 1e-6)
             offset = rng.randrange(0, max(1, len(clip) - 3 * RATE))
@@ -116,22 +118,22 @@ class Mixtures:
             tracks[i, start:start + len(piece)] = fftconvolve(piece, room[i])[:len(piece)]
         noise = np.random.default_rng(rng.randrange(1 << 30)).normal(0, 10 ** rng.uniform(-4.5, -2.9), size)
         gain = 10 ** rng.uniform(-0.8, 0.5)
-        label = np.where(active[0], 1, np.where(active[1], 2, 0))
+        label, swapped = (torch.from_numpy(np.where(a, 1, np.where(b, 2, 0))) for a, b in (active, active[::-1]))
         mix = (tracks.sum(0) + noise).astype("float32") * gain
-        return (torch.from_numpy(mix), torch.from_numpy(tracks[0] * np.float32(gain)), torch.from_numpy(label),
-                rng.choice(self.prints[me, speed]))
+        return (torch.from_numpy(mix), torch.from_numpy(tracks[0] * np.float32(gain)), label,
+                rng.choice(self.prints[me, speeds[0]]), swapped, rng.choice(self.prints[other, speeds[1]]))
 
     def batch(self, seed, size=32):
         return [torch.stack(x) for x in zip(*(self.example(random.Random(seed * 1000 + i)) for i in range(size)))]
 
-    def batches(self, first=1, workers=5):
+    def batches(self, first=1, workers=3, size=16):
         """Endless batches, prepared in the background."""
         with ThreadPoolExecutor(workers) as pool:
-            waiting = [pool.submit(self.batch, first + i) for i in range(workers * 2)]
+            waiting = [pool.submit(self.batch, first + i, size) for i in range(workers * 2)]
             seed = first + len(waiting)
             while True:
                 yield waiting.pop(0).result()
-                waiting.append(pool.submit(self.batch, seed))
+                waiting.append(pool.submit(self.batch, seed, size))
                 seed += 1
 
 

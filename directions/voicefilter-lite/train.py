@@ -62,12 +62,12 @@ if __name__ == "__main__":
     print(sum(p.numel() for p in net.parameters()), "parameters", flush=True)
 
     def loss_of(net, batch):
-        mix, mine, _, voice = batch
+        mix, mine, _, voice, *_ = batch
         return difference(net, mix, mine, voice)
 
     def check(net):
         loss = sum(difference(net, mix.to(DEVICE), mine.to(DEVICE), voice.to(DEVICE)).item()
-                   for mix, mine, _, voice in validation) / len(validation)
+                   for mix, mine, _, voice, *_ in validation) / len(validation)
         return -loss, f"unseen voices {loss:.4f}"
 
     train(net, loss_of, check, OUT, minutes, data, rate=1e-3)

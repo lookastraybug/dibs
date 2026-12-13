@@ -3,9 +3,11 @@
 Validation uses voices it never trains on.
 Overlap counts as me, because dropping my words is worse than keeping theirs.
 """
+import random
 import sys
 from pathlib import Path
 
+import pyarrow.parquet as pq
 import torch
 import torchaudio
 from torch import nn
@@ -44,8 +46,12 @@ class PersonalVAD(nn.Module):
 if __name__ == "__main__":
     minutes, paths = float(sys.argv[1]), sys.argv[2:]
     sys.argv = sys.argv[:1]
+    torch.set_num_threads(2)
     data = Mixtures(paths)
-    unseen = Mixtures([TEST], limit=12, room_count=10, seed=1)
+    # The first 20 people of public_pairs.py pick the best version. The rest stay unseen for the final test.
+    people = sorted(set(pq.read_table(TEST, columns=["speaker_id"])["speaker_id"].to_pylist()))
+    random.Random(0).shuffle(people)
+    unseen = Mixtures([TEST], limit=12, room_count=10, seed=1, only=set(people[:20]))
     print(len(data.speakers), "training voices,", len(unseen.speakers), "validation voices", flush=True)
     validation = [unseen.batch(10_000 + i) for i in range(10)]
     net = PersonalVAD().to(DEVICE)
@@ -53,12 +59,15 @@ if __name__ == "__main__":
     print(sum(p.numel() for p in net.parameters()), "parameters", flush=True)
 
     def loss_of(net, batch):
-        mix, _, label, voice = batch
-        return nn.functional.cross_entropy(net(features(mix), voice).flatten(0, 1), label.flatten())
+        # Every mix is learned twice, once with each person as me, so the voiceprint cannot be ignored.
+        mix, _, label, voice, swapped, other = batch
+        x = features(mix).repeat(2, 1, 1)
+        guess = net(x, torch.cat([voice, other])).flatten(0, 1)
+        return nn.functional.cross_entropy(guess, torch.cat([label, swapped]).flatten())
 
     def check(net):
         hits = torch.zeros(3, 3)
-        for mix, _, label, voice in validation:
+        for mix, _, label, voice, *_ in validation:
             guess = net(features(mix.to(DEVICE)), voice.to(DEVICE)).argmax(-1).cpu()
             hits += torch.bincount((label * 3 + guess).flatten(), minlength=9).reshape(3, 3)
         right = 100 * hits.diag() / hits.sum(1)
