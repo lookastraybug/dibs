@@ -1,7 +1,11 @@
+import FluidModels
 import Foundation
 import LockCore
+import VoiceprintGate
 
 let usage = """
+    lockbench setup
+    lockbench run <my-enrollment.wav> <clip.wav> <threshold> <output.txt>
     lockbench mix <me.wav> <other.wav> <overlap 0-1> <other level dB> <out.wav>
     lockbench score <output.txt> <my-script.txt> <other-script.txt>
     """
@@ -14,9 +18,49 @@ func fail(_ message: String) -> Never {
 func clip(_ path: String) throws -> AudioClip { try AudioClip(contentsOf: URL(fileURLWithPath: path)) }
 func text(_ path: String) throws -> String { try String(contentsOfFile: path, encoding: .utf8) }
 
+let models = URL(fileURLWithPath: "models", isDirectory: true)
+
+/// Highest memory this process has used, in MB.
+func peakMemory() -> Double {
+    var usage = rusage()
+    getrusage(RUSAGE_SELF, &usage)
+    return Double(usage.ru_maxrss) / 1_048_576
+}
+
 let arguments = Array(CommandLine.arguments.dropFirst())
 do {
     switch (arguments.first, arguments.count) {
+    case ("setup", 1):
+        try FileManager.default.createDirectory(at: models, withIntermediateDirectories: true)
+        _ = try await FluidModels(directory: models, download: true)
+        print("ready")
+    case ("run", 5):
+        guard let threshold = Float(arguments[3]) else { fail(usage) }
+        if FileManager.default.fileExists(atPath: arguments[4]) { fail("\(arguments[4]) already exists") }
+        let enrollment = try clip(arguments[1])
+        let input = try clip(arguments[2])
+        let clock = ContinuousClock()
+        let engine = try await FluidModels(directory: models)
+        let gate = VoiceprintGate(detector: engine, model: engine, transcriber: engine, threshold: threshold)
+        try await gate.enroll(enrollment)
+        // The first run of each model is slower, so warm up before timing.
+        _ = try await gate.transcribe(enrollment)
+        _ = try await engine.text(for: enrollment)
+
+        let start = clock.now
+        let result = try await gate.transcribe(input)
+        let seconds = (clock.now - start) / .seconds(1)
+        for chunk in result.chunks {
+            let timings = chunk.timings.sorted { $0.key < $1.key }
+                .map { String(format: "%@ %.0f ms", $0.key, $0.value * 1000) }.joined(separator: ", ")
+            print(String(
+                format: "%6.2f s  %.2f s  %.1f dBFS  match %.3f  %@  [%@]  %@", chunk.start, chunk.duration,
+                chunk.loudness, chunk.similarity ?? .nan, chunk.kept ? "keep" : "drop", timings, chunk.text))
+        }
+        print(String(
+            format: "processing %.2f s for %.2f s of audio, real-time factor %.3f, peak memory %.0f MB",
+            seconds, input.duration, seconds / input.duration, peakMemory()))
+        try result.text.write(toFile: arguments[4], atomically: true, encoding: .utf8)
     case ("mix", 6):
         guard let overlap = Double(arguments[3]), let level = Float(arguments[4]) else { fail(usage) }
         let out = URL(fileURLWithPath: arguments[5])

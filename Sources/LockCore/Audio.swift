@@ -109,12 +109,15 @@ public func mix(me: AudioClip, other: AudioClip, overlap: Double, otherLevel: Fl
     return AudioClip(samples: mixed)
 }
 
-/// Splits speech regions into pieces no longer than `seconds`.
+/// Splits speech regions into equal pieces no longer than `seconds`, so no tiny piece is left at the end.
 public func chunks(of speech: [Range<Int>], seconds: Double = 5) -> [Range<Int>] {
     let size = max(1, Int(seconds * Double(AudioClip.sampleRate)))
-    return speech.flatMap { region in
-        stride(from: region.lowerBound, to: region.upperBound, by: size).map {
-            $0..<min($0 + size, region.upperBound)
+    return speech.flatMap { region -> [Range<Int>] in
+        let count = (region.count + size - 1) / size
+        return (0..<count).map {
+            let start = region.lowerBound + region.count * $0 / count
+            let end = region.lowerBound + region.count * ($0 + 1) / count
+            return start..<end
         }
     }
 }

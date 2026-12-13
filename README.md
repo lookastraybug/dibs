@@ -14,7 +14,7 @@ This is an open comparison. No direction is preferred until it is measured. Dela
 
 | | Direction | Handles | Delay | Availability | Status |
 | --- | --- | --- | --- | --- | --- |
-| A | Voiceprint gate: drop chunks that do not match me | Taking turns. Cannot split two voices in one chunk | Not measured | Ready models in FluidAudio | Gate logic tested with fake models. Real models not installed |
+| A | Voiceprint gate: drop chunks that do not match me | Taking turns. Cannot split two voices in one chunk | About 30 to 50 ms per chunk for the voice check, on synthetic speech | Ready models in FluidAudio | Running. First check on synthetic voices below |
 | B | Streaming diarization: label who speaks, keep only me | Taking turns. Can flag overlap but not separate it | LS-EEND: 900 ms warmup, 100 ms updates. Sortformer low-latency: 1040 ms warmup, 480 ms updates ([source](https://github.com/FluidInference/FluidAudio/blob/v0.18.7/Documentation/Models.md)) | Ready models in FluidAudio | Not started |
 | C | Extract my voice from the audio, then transcribe | Overlap | 20 to 100 ms for most online systems in [REAL-TSE](https://arxiv.org/html/2607.15198v1), not counting compute time | WeSep: older checkpoints, new ones not released. OpenSpeakerBeam-SS: weights, but its author calls performance modest. ClearerVoice: audio-only version is 8 kHz | Not started |
 | D | Filter the ASR's input features, VoiceFilter-Lite style | Overlap | Streaming by design. Not measured | No official weights found. Train our own | Not started |
@@ -43,12 +43,34 @@ Audio: solo A, solo B, both at once, taking turns, and offline mixes. See the [r
 
 ### Results
 
-Nothing measured yet.
+No recordings of real people yet.
+
+#### Synthetic check, 2026-12-13
+
+Direction A on computer-generated voices mixed digitally: Samantha as me, Daniel as the other speaker. Apple M5, Parakeet 0.6B v3, chunks up to 5 s. This shows that the pipeline runs and where it breaks. It does not predict results with real people in a room.
+
+The 0.5 threshold was picked from these same two voices, between Samantha's lowest solo match (0.867) and Daniel's highest (0.146).
+
+| Clip | Own WER, no gate | Leak, no gate | Own WER, gate | Leak, gate |
+| --- | --- | --- | --- | --- |
+| Me alone | 6.5% | 0% | 6.5% | 0% |
+| Taking turns | 106.5% | 94.2% | 21.5% | 11.6% |
+| Other speaker over my last half, 5 dB quieter | 69.9% | 54.7% | 18.3% | 0% |
+| Other speaker over all of me, 5 dB quieter | 50.5% | 17.4% | 45.2% | 0% |
+| Other speaker over all of me, 5 dB louder | 96.8% | 69.8% | 100% | 0% |
+
+- **Full overlap:** the gate stops the leak but does not recover my lost words. When the other voice is louder, it drops everything.
+- **Taking turns:** the leak came from one chunk that held the end of my speech and the start of theirs. Chunks need to split when the speaker changes.
+- **Similar voices:** Karen matched Samantha at 0.50 to 0.59, so 7 of 8 chunks passed. Moira, Tessa and Kathy were all dropped, at 0.34 or lower.
+- **Speed:** each chunk took about 30 to 50 ms for the voice check and usually 35 to 75 ms to transcribe. Delay after I stop speaking is not measured yet.
+- **Scoring:** some solo errors are formatting, such as "$4,000" for "four thousand dollars" and "harbour" for "harbor".
+- **Enrollment:** FluidAudio's voiceprint uses at most 10 s of audio at a time, so longer enrollment clips are cut.
 
 ## Structure
 
 - `Sources/LockCore`: audio, mixing, scoring, and the `Direction` interface
 - `directions/<name>`: one folder per direction
+- `Sources/FluidModels`: FluidAudio's models behind the shared interfaces
 - `Sources/lockbench`: command-line tool
 - `bench/`: Python or MLX model comparisons, when needed. Not part of the app
 
@@ -56,15 +78,26 @@ The SwiftUI menu bar app will use whichever direction wins.
 
 ## Run
 
-Needs Xcode. No other dependencies.
+Needs Xcode 26 or later. FluidAudio is public, so the commands skip the keychain and never need a GitHub login.
 
 ```sh
-swift test
-swift run lockbench mix me.wav other.wav 0.5 -5 mix.wav
-swift run lockbench score output.txt scripts/speaker-a.txt scripts/speaker-b.txt
+swift test --disable-keychain
+swift build -c release --disable-keychain
+.build/release/lockbench setup
+./scripts/synthetic-check.sh
 ```
 
-`mix` overlaps the other speaker with the last 50% of my clip, 5 dB quieter than me.
+`setup` downloads about 485 MB of models into `models/`, which Git ignores. Run commands from this folder.
+
+```sh
+.build/release/lockbench mix me.wav other.wav 0.5 -5 mix.wav
+.build/release/lockbench run enroll.wav mix.wav 0.5 output.txt
+.build/release/lockbench score output.txt scripts/speaker-a.txt scripts/speaker-b.txt
+```
+
+`mix` overlaps the other speaker with the last 50% of my clip, 5 dB quieter than me. The number in `run` is the voice match threshold. Use -1 to keep everything.
+
+For real recordings, follow the [quick session](docs/recording.md#quick-session), then run `./scripts/real-check.sh`.
 
 ## Speed techniques to test
 
@@ -101,15 +134,15 @@ Later training plan: a small LSTM that takes the voiceprint, trained on syntheti
 
 ## Licenses and sizes
 
-Checked 2026-12-13 from GitHub and Hugging Face. Nothing is downloaded.
+Checked 2026-12-13 from GitHub and Hugging Face. FluidAudio, Parakeet 0.6B v3, Silero VAD and the older speaker embedding set are installed.
 
 | Part | License | Size |
 | --- | --- | --- |
-| [FluidAudio 0.18.7](https://github.com/FluidInference/FluidAudio) | Apache 2.0. Also fetches a prebuilt text-normalization library, which Swift 6.2 and later can switch off | About 300 MB repository |
-| [Parakeet 0.6B v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) | CC BY 4.0 | About 0.5 GB for the standard model files |
+| [FluidAudio 0.18.7](https://github.com/FluidInference/FluidAudio) | Apache 2.0. Its prebuilt text-normalization library is switched off here, but Swift still downloads it (94 MB) | About 300 MB repository |
+| [Parakeet 0.6B v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) | CC BY 4.0 | 470 MB installed |
 | [Parakeet Ultra](https://huggingface.co/FluidInference/parakeet-ultra-coreml) | CC BY 4.0 | 632 MB |
-| [Silero VAD](https://huggingface.co/FluidInference/silero-vad-coreml) | MIT | About 1 MB per version |
-| [Speaker embeddings](https://huggingface.co/FluidInference/speaker-diarization-coreml) | CC BY 4.0, with an MIT segmentation model in the older set | 129 MB for the whole repository, less for one set |
+| [Silero VAD](https://huggingface.co/FluidInference/silero-vad-coreml) | MIT | 1 MB installed |
+| [Speaker embeddings](https://huggingface.co/FluidInference/speaker-diarization-coreml) | CC BY 4.0, with an MIT segmentation model in the older set | 13 MB installed |
 | [LS-EEND](https://huggingface.co/FluidInference/ls-eend-coreml) | MIT | Not checked |
 | [Sortformer](https://huggingface.co/FluidInference/diar-streaming-sortformer-coreml) | CC BY 4.0 on the model page | About 250 MB per variant |
 | [WeSep](https://github.com/wenet-e2e/wesep) | Apache 2.0, with exceptions for some third-party parts | Not checked |
@@ -122,4 +155,4 @@ CC BY requires credit if the app is shared.
 
 ## Findings
 
-No experiment findings yet.
+The question is still open. On synthetic voices, the voiceprint gate helps when people take turns but cannot recover my words during full overlap. Real recordings come next.

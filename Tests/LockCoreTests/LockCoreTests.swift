@@ -37,7 +37,7 @@ private func tone(_ seconds: Double, level: Float) -> AudioClip {
 }
 
 @Test func chunksCoverSpeechWithoutOverlap() {
-    #expect(chunks(of: [0..<100_000, 120_000..<130_000]) == [0..<80_000, 80_000..<100_000, 120_000..<130_000])
+    #expect(chunks(of: [0..<100_000, 120_000..<130_000]) == [0..<50_000, 50_000..<100_000, 120_000..<130_000])
 }
 
 @Test func scoringSeparatesMistakesFromLeaks() {

@@ -13,7 +13,7 @@ voiceprints/
 *.opus
 
 # Models
-models/
+/models/
 *.mlmodel
 *.mlmodelc/
 *.mlpackage/

@@ -1,13 +1,20 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
     name: "SpeakerLock",
     platforms: [.macOS(.v15)],
+    dependencies: [
+        // Only the diarizer is needed. This leaves out text to speech and the prebuilt text normalizer.
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7", traits: ["Diarizer"]),
+    ],
     targets: [
         .target(name: "LockCore"),
         .target(name: "VoiceprintGate", dependencies: ["LockCore"], path: "directions/voiceprint-gate"),
-        .executableTarget(name: "lockbench", dependencies: ["LockCore"]),
+        .target(
+            name: "FluidModels",
+            dependencies: ["LockCore", .product(name: "FluidAudio", package: "FluidAudio")]),
+        .executableTarget(name: "lockbench", dependencies: ["LockCore", "VoiceprintGate", "FluidModels"]),
         .testTarget(name: "LockCoreTests", dependencies: ["LockCore", "VoiceprintGate"]),
     ]
 )
