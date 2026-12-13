@@ -57,6 +57,19 @@ All with the gate at 0.5. "Past" is audio shown again at each step, and "ahead" 
 - **Small differences are noise.** One word is 0.7 points.
 - **The filter adds a few errors to clean speech** without the gate (10.7% against 6.7%), so running it only during overlap may be better.
 
+### Public voices, by enrollment length
+
+Pairs 20 to 29 from LibriSpeech test-clean, with the other voice in a simulated seat. 1 s steps, 3 s past, 0.25 s ahead, then the gate at 0.5.
+
+| Clip | 10 s, own WER | Leak | 30 s, own WER | Leak | 60 s, own WER | Leak |
+| --- | --- | --- | --- | --- | --- | --- |
+| Me alone | 9.9% | 2.2% | 9.3% | 2.0% | 9.9% | 2.2% |
+| Other person alone | | 0% | | 0% | | 0% |
+| Overlap, -10 dB | 11.0% | 3.0% | 11.5% | 2.4% | 11.0% | 2.2% |
+| Overlap, 0 dB | 14.3% | 2.0% | 16.2% | 4.4% | 15.6% | 4.0% |
+
+10 s of enrollment does as well as 60 s. Leak with me alone is the noise floor: words both texts share.
+
 ```sh
 cd bench && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt && cd ..
 git clone --branch wesep_2024 --single-branch https://github.com/wenet-e2e/wesep.git bench/vendor/wesep
