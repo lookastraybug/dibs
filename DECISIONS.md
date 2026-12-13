@@ -1,0 +1,14 @@
+# Decisions
+
+Newest last.
+
+## 2026-12-13
+
+- **Native Mac app, running locally.** The result should be a Mac app that types, not a web demo.
+- **Compare all eight directions (A to H).** None is preferred until it is measured on the same recordings. The final app may use one or a mix.
+- **Recordings stay on this Mac.** Voice recordings, voiceprints, models, datasets and Python environments are never pushed. Code, notes and results are.
+- **FluidAudio with Parakeet 0.6B v3 is the base.** It runs on the Neural Engine, and its voice detection and voiceprint models cover direction A.
+- **Gate threshold stays at 0.5 for now.** Anything from 0.37 to 0.48 separates the two solo clips, but 0.5 leaks less in loud mixes and costs one word in 150.
+- **Loudness is not used as a clue on the built-in mic.** The other person's solo take was louder than mine.
+- **Downloads are approved** for whatever this experiment needs, free of charge. Licenses get recorded in the README.
+- **Git history is the timeline.** The repository stays private. Commit and push each step, keep every direction in its own folder, and never rewrite history, so the losing directions can be removed later.
