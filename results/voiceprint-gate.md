@@ -14,9 +14,9 @@ One take of each clip, one mic, one pair of voices. Use these to compare directi
 
 - **The gate did nothing useful on `both`.** It dropped one chunk with no words in it. Parakeet typed none of the other person's words even without the gate, but it lost 16 points of my accuracy, mostly missing phrases.
 - **Voice match:** me 0.483 to 0.839 over 19 chunks, other person 0.180 to 0.363 over 17. Any threshold from 0.37 to 0.48 separates these two clips perfectly. I kept 0.5, which costs one word but leaks less in loud mixes.
-- **`both` may be an easy case.** The other person was about 9 dB louder than me in `other_solo`, yet none of their words came through in `both`. They may have been quieter or farther away.
+- **`both` may be an easy case.** The MacBook was near me and the other person was in their own seat, farther away.
 
-Offline mixes of `me_solo` and `other_solo`, gate at 0.5. Run with `./scripts/mix-sweep.sh`. Overlap is the share of my clip they talk over, and level is their loudness compared with mine.
+Offline mixes of `me_solo` and `other_solo`, gate at 0.5. These are a stress test, not a realistic room: the MacBook was handed to the other person for `other_solo`, so their voice is close and clear. Run with `./scripts/mix-sweep.sh`. Overlap is the share of my clip they talk over, and level is their loudness compared with mine.
 
 | Overlap | Level | Own WER, no gate | Leak, no gate | Own WER, gate | Leak, gate |
 | --- | --- | --- | --- | --- | --- |

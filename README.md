@@ -47,12 +47,16 @@ Audio: solo A, solo B, both at once, taking turns, and offline mixes. See the [r
 
 One take of each clip, one mic, one pair of voices. Use these to compare directions, not to predict other rooms or people. Details are in [results](results).
 
+- `both` is the only realistic overlap clip. The MacBook was near me and the other person was in their own seat, so it may be an easy case.
+- In `other_solo` the MacBook was handed to the other person. Mixes made from it are a stress test with a close, clear voice, not a copy of the room.
+- Still to record: `other_solo_seat` (the other person reads script B from their seat, MacBook near me) and `both_loud` (both at once, the other person at full dictation volume).
+
 | Direction | Me alone, own WER | `both`, own WER | `both`, leak | Log |
 | --- | --- | --- | --- | --- |
 | None, Parakeet only | 6.7% | 23.3% | 0% | |
 | A, gate at 0.5 | 7.3% | 23.3% | 0% | [voiceprint-gate](results/voiceprint-gate.md) |
 | B, LS-EEND DIHARD III | 6.7% | 17.3% | 0.7% | [streaming-diarization](results/streaming-diarization.md) |
-| H, loudness | | | | [loudness](results/loudness.md): the other person was louder, so it does not help |
+| H, loudness | | | | [loudness](results/loudness.md): not tested yet. The laptop moved between clips |
 
 ## Structure
 

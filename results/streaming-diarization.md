@@ -2,6 +2,8 @@
 
 One take of each clip, one mic, one pair of voices. Use these to compare directions, not to predict other rooms or people.
 
+The mixes are a stress test: `other_solo` was recorded with the MacBook close to the other person.
+
 ## LS-EEND through FluidAudio, 2026-12-13
 
 LS-EEND hears `me_enroll` first and names that speaker "me". The clip then streams in 100 ms steps, and Parakeet transcribes only the parts labelled as me. Three published variants, named after the datasets they were tuned on. My parts are padded by 0.15 s, gaps under 0.4 s are joined, and pieces under 0.5 s are dropped. These numbers were not tuned.
