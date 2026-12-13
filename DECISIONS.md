@@ -13,3 +13,8 @@ Newest last.
 - **Downloads are approved** for whatever this experiment needs, free of charge. Licenses get recorded in the README.
 - **Git history is the timeline.** The repository stays private. Commit and push each step, keep every direction in its own folder, and never rewrite history, so the losing directions can be removed later.
 - **Public recordings are allowed for testing.** The other person is busy, so re-recording waits. Use openly licensed speech, keep it on this Mac, and label it as not me.
+
+## 2026-12-14
+
+- **Enrollment is 60 seconds at most, and ideally 30.** Asking people for a 30-minute recording is too high a barrier. Every direction has to work within that.
+- **Direction F becomes passive personalization.** The app would improve from everyday dictation, using only chunks where the voiceprint match is high and nobody else is talking. That audio stays on the Mac.
