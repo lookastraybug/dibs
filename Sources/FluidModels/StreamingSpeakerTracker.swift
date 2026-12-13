@@ -1,0 +1,41 @@
+import FluidAudio
+import Foundation
+import LockCore
+
+/// FluidAudio's LS-EEND streaming diarizer, enrolled with one voice. Updates every 100 ms.
+public actor StreamingSpeakerTracker: SpeakerTracker {
+    private let variant: LSEENDVariant
+    private let model: LSEENDModel
+    private var enrollment: AudioClip?
+
+    /// Downloads the model (about 45 MB) the first time.
+    public init(directory: URL, variant: String) async throws {
+        guard let match = LSEENDVariant.allCases.first(where: { $0.name == "ls_eend_\(variant)" }) else {
+            throw FluidModelsError.unknownVariant(variant)
+        }
+        self.variant = match
+        model = try await LSEENDModel.loadFromHuggingFace(variant: match, cacheDirectory: directory)
+    }
+
+    public func enroll(_ clip: AudioClip) { enrollment = clip }
+
+    public func mySpeech(in clip: AudioClip) throws -> [Range<Int>] {
+        guard let enrollment else { throw FluidModelsError.notEnrolled }
+        let diarizer = try LSEENDDiarizer(model: model)
+        let rate = Double(AudioClip.sampleRate)
+        guard let me = try diarizer.enrollSpeaker(withAudio: enrollment.samples, sourceSampleRate: rate, named: "me")
+        else { throw FluidModelsError.notEnrolled }
+        // Feed the clip after the enrollment in small steps, the way a microphone would.
+        let step = AudioClip.sampleRate / 10
+        for start in stride(from: 0, to: clip.samples.count, by: step) {
+            let end = min(start + step, clip.samples.count)
+            _ = try diarizer.process(samples: Array(clip.samples[start..<end]), sourceSampleRate: rate)
+        }
+        _ = try diarizer.finalizeSession()
+        return (diarizer.timeline.speakers[me.index]?.finalizedSegments ?? []).compactMap {
+            let start = max(0, Int(Double($0.startTime) * rate))
+            let end = min(clip.samples.count, Int(Double($0.endTime) * rate))
+            return end > start ? start..<end : nil
+        }
+    }
+}

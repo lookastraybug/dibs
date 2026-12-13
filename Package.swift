@@ -11,10 +11,11 @@ let package = Package(
     targets: [
         .target(name: "LockCore"),
         .target(name: "VoiceprintGate", dependencies: ["LockCore"], path: "directions/voiceprint-gate"),
+        .target(name: "StreamingDiarization", dependencies: ["LockCore"], path: "directions/streaming-diarization"),
         .target(
             name: "FluidModels",
             dependencies: ["LockCore", .product(name: "FluidAudio", package: "FluidAudio")]),
-        .executableTarget(name: "lockbench", dependencies: ["LockCore", "VoiceprintGate", "FluidModels"]),
-        .testTarget(name: "LockCoreTests", dependencies: ["LockCore", "VoiceprintGate"]),
+        .executableTarget(name: "lockbench", dependencies: ["LockCore", "VoiceprintGate", "StreamingDiarization", "FluidModels"]),
+        .testTarget(name: "LockCoreTests", dependencies: ["LockCore", "VoiceprintGate", "StreamingDiarization"]),
     ]
 )

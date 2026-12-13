@@ -4,6 +4,8 @@ import LockCore
 
 public enum FluidModelsError: Error {
     case notDownloaded
+    case notEnrolled
+    case unknownVariant(String)
 }
 
 /// FluidAudio's voice detection, voiceprint and Parakeet models, stored in one folder.

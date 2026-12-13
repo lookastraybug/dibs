@@ -1,5 +1,6 @@
 import Foundation
 @testable import LockCore
+import StreamingDiarization
 import Testing
 import VoiceprintGate
 
@@ -70,4 +71,10 @@ private struct FakeModels: SpeechDetector, VoiceprintModel, Transcriber {
     #expect(result.text == "me me")
     #expect(result.chunks.map(\.kept) == [true, false, true])
     #expect(result.chunks[1].timings["transcription"] == nil)
+}
+
+@Test func joinedPadsMergesAndDropsShortRegions() {
+    let regions = joined(
+        [0..<16_000, 20_000..<32_000, 60_000..<61_000], length: 70_000, padding: 0.1, gap: 0.4, shortest: 0.5)
+    #expect(regions == [0..<33_600])
 }

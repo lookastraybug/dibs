@@ -1,11 +1,13 @@
 import FluidModels
 import Foundation
 import LockCore
+import StreamingDiarization
 import VoiceprintGate
 
 let usage = """
     lockbench setup
     lockbench run <my-enrollment.wav> <clip.wav> <threshold> <output.txt>
+    lockbench track <my-enrollment.wav> <clip.wav> <ami|ch|dih2|dih3> <output.txt>
     lockbench mix <me.wav> <other.wav> <overlap 0-1> <other level dB> <out.wav>
     lockbench score <output.txt> <my-script.txt> <other-script.txt>
     """
@@ -27,6 +29,27 @@ func peakMemory() -> Double {
     return Double(usage.ru_maxrss) / 1_048_576
 }
 
+func report(_ direction: any Direction, on input: AudioClip, warmUp enrollment: AudioClip, output: String) async throws {
+    // The first run of each model is slower, so warm up before timing.
+    let clock = ContinuousClock()
+    _ = try await direction.transcribe(enrollment)
+
+    let start = clock.now
+    let result = try await direction.transcribe(input)
+    let seconds = (clock.now - start) / .seconds(1)
+    for chunk in result.chunks {
+        let timings = chunk.timings.sorted { $0.key < $1.key }
+            .map { String(format: "%@ %.0f ms", $0.key, $0.value * 1000) }.joined(separator: ", ")
+        print(String(
+            format: "%6.2f s  %.2f s  %.1f dBFS  match %.3f  %@  [%@]  %@", chunk.start, chunk.duration,
+            chunk.loudness, chunk.similarity ?? .nan, chunk.kept ? "keep" : "drop", timings, chunk.text))
+    }
+    print(String(
+        format: "processing %.2f s for %.2f s of audio, real-time factor %.3f, peak memory %.0f MB",
+        seconds, input.duration, seconds / input.duration, peakMemory()))
+    try result.text.write(toFile: output, atomically: true, encoding: .utf8)
+}
+
 let arguments = Array(CommandLine.arguments.dropFirst())
 do {
     switch (arguments.first, arguments.count) {
@@ -39,28 +62,19 @@ do {
         if FileManager.default.fileExists(atPath: arguments[4]) { fail("\(arguments[4]) already exists") }
         let enrollment = try clip(arguments[1])
         let input = try clip(arguments[2])
-        let clock = ContinuousClock()
         let engine = try await FluidModels(directory: models)
         let gate = VoiceprintGate(detector: engine, model: engine, transcriber: engine, threshold: threshold)
         try await gate.enroll(enrollment)
-        // The first run of each model is slower, so warm up before timing.
-        _ = try await gate.transcribe(enrollment)
         _ = try await engine.text(for: enrollment)
-
-        let start = clock.now
-        let result = try await gate.transcribe(input)
-        let seconds = (clock.now - start) / .seconds(1)
-        for chunk in result.chunks {
-            let timings = chunk.timings.sorted { $0.key < $1.key }
-                .map { String(format: "%@ %.0f ms", $0.key, $0.value * 1000) }.joined(separator: ", ")
-            print(String(
-                format: "%6.2f s  %.2f s  %.1f dBFS  match %.3f  %@  [%@]  %@", chunk.start, chunk.duration,
-                chunk.loudness, chunk.similarity ?? .nan, chunk.kept ? "keep" : "drop", timings, chunk.text))
-        }
-        print(String(
-            format: "processing %.2f s for %.2f s of audio, real-time factor %.3f, peak memory %.0f MB",
-            seconds, input.duration, seconds / input.duration, peakMemory()))
-        try result.text.write(toFile: arguments[4], atomically: true, encoding: .utf8)
+        try await report(gate, on: input, warmUp: enrollment, output: arguments[4])
+    case ("track", 5):
+        if FileManager.default.fileExists(atPath: arguments[4]) { fail("\(arguments[4]) already exists") }
+        let enrollment = try clip(arguments[1])
+        let engine = try await FluidModels(directory: models)
+        let tracker = try await StreamingSpeakerTracker(directory: models, variant: arguments[3])
+        let direction = StreamingDiarization(tracker: tracker, transcriber: engine)
+        try await direction.enroll(enrollment)
+        try await report(direction, on: clip(arguments[2]), warmUp: enrollment, output: arguments[4])
     case ("mix", 6):
         guard let overlap = Double(arguments[3]), let level = Float(arguments[4]) else { fail(usage) }
         let out = URL(fileURLWithPath: arguments[5])

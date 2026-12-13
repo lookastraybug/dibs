@@ -51,6 +51,12 @@ public protocol VoiceprintModel: Sendable {
     func voiceprint(of clip: AudioClip) async throws -> [Float]
 }
 
+public protocol SpeakerTracker: Sendable {
+    func enroll(_ clip: AudioClip) async throws
+    /// Sample ranges where the enrolled speaker talks, alone or over someone else.
+    func mySpeech(in clip: AudioClip) async throws -> [Range<Int>]
+}
+
 public protocol Transcriber: Sendable {
     func text(for clip: AudioClip) async throws -> String
 }
