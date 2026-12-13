@@ -27,6 +27,11 @@ ggml-*.bin
 *.ckpt
 *.npz
 
+# Downloaded research code and training data
+bench/vendor/
+bench/data/
+bench/runs/
+
 # Python
 .venv/
 venv/

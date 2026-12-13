@@ -43,7 +43,41 @@ Audio: solo A, solo B, both at once, taking turns, and offline mixes. See the [r
 
 ### Results
 
-Solo baseline only, so the question is still open. `other_solo` and `both` are still needed to measure leaks and overlap.
+One take of each clip, one mic, one pair of voices. Use these to compare directions, not to predict other rooms or people.
+
+#### Two real voices, 2026-12-13
+
+`both` is the real overlap recording. Run with `./scripts/real-check.sh`.
+
+| Clip | Own WER, no gate | Leak, no gate | Own WER, gate 0.5 | Leak, gate 0.5 |
+| --- | --- | --- | --- | --- |
+| Me alone | 6.7% | 0.7% | 7.3% | 0.7% |
+| Other person alone | | 91.6% | | 0% |
+| `both`, real overlap | 23.3% | 0% | 23.3% | 0% |
+
+- **The gate did nothing useful on `both`.** It dropped one chunk with no words in it. Parakeet typed none of the other person's words even without the gate, but it lost 16 points of my accuracy, mostly missing phrases.
+- **Voice match:** me 0.483 to 0.839 over 19 chunks, other person 0.180 to 0.363 over 17. Any threshold from 0.37 to 0.48 separates these two clips perfectly. I kept 0.5, which costs one word but leaks less in loud mixes.
+- **`both` may be an easy case.** The other person was about 9 dB louder than me in `other_solo`, yet none of their words came through in `both`. They may have been quieter or farther away.
+
+Offline mixes of `me_solo` and `other_solo`, gate at 0.5. Run with `./scripts/mix-sweep.sh`. Overlap is the share of my clip they talk over, and level is their loudness compared with mine.
+
+| Overlap | Level | Own WER, no gate | Leak, no gate | Own WER, gate | Leak, gate |
+| --- | --- | --- | --- | --- | --- |
+| None, one after the other | -10 to 5 dB | 106.7 to 108.7% | 96.5 to 97.2% | 7.3% | 0.7% |
+| 25% | -5 dB | 86.7% | 74.1% | 18.0% | 0.7% |
+| 25% | 5 dB | 87.3% | 74.1% | 24.0% | 4.2% |
+| 50% | -5 dB | 75.3% | 55.2% | 30.7% | 9.1% |
+| 50% | 5 dB | 86.0% | 67.1% | 50.7% | 5.6% |
+| 100% | -10 dB | 34.7% | 2.1% | 34.7% | 2.1% |
+| 100% | -5 dB | 50.7% | 7.0% | 51.3% | 2.8% |
+| 100% | 0 dB | 57.3% | 16.1% | 57.3% | 11.2% |
+| 100% | 5 dB | 89.3% | 42.7% | 93.3% | 9.1% |
+
+The gate solves taking turns for these two voices. It does not recover my words during overlap.
+
+#### Loudness as a clue, 2026-12-13
+
+It does not work on these clips. The other person's chunks were louder than mine (median -32.1 dBFS against -40.7), so "louder is me" is right only 53% of the time. The voiceprint alone already separates every chunk, and adding loudness to it shrinks that gap. This says nothing about a headset, which changes the balance at the microphone.
 
 #### Solo baseline, 2026-12-13
 
@@ -184,4 +218,4 @@ CC BY requires credit if the app is shared.
 
 ## Findings
 
-The question is still open. On synthetic voices, the voiceprint gate helps when people take turns but cannot recover my words during full overlap. On my real voice alone, the gate costs one word in 150. Leak and overlap with a real second person come next.
+The question is still open. On synthetic voices, the voiceprint gate helps when people take turns but cannot recover my words during full overlap. With two real voices, the gate works when we take turns and does not help when we overlap.
