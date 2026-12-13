@@ -18,7 +18,7 @@ This is an open comparison. No direction is preferred until it is measured. Dela
 | --- | --- | --- | --- | --- | --- |
 | A | Voiceprint gate: drop chunks that do not match me | Taking turns. Cannot split two voices in one chunk | About 30 to 50 ms per chunk for the voice check, on synthetic speech | Ready models in FluidAudio | Run. Good for taking turns, no help in overlap |
 | B | Streaming diarization: label who speaks, keep only me | Taking turns. Can flag overlap but not separate it | LS-EEND: 900 ms warmup, 100 ms updates. Sortformer low-latency: 1040 ms warmup, 480 ms updates ([source](https://github.com/FluidInference/FluidAudio/blob/v0.18.7/Documentation/Models.md)) | Ready models in FluidAudio | Run. Better than A in overlap, but cannot recover hidden words |
-| C | Extract my voice from the audio, then transcribe | Overlap | 20 to 100 ms for most online systems in [REAL-TSE](https://arxiv.org/html/2607.15198v1), not counting compute time | WeSep: older checkpoints, new ones not released. OpenSpeakerBeam-SS: weights, but its author calls performance modest. ClearerVoice: audio-only version is 8 kHz | Not started |
+| C | Extract my voice from the audio, then transcribe | Overlap | 20 to 100 ms for most online systems in [REAL-TSE](https://arxiv.org/html/2607.15198v1), not counting compute time | WeSep: older checkpoints, new ones not released. OpenSpeakerBeam-SS: weights, but its author calls performance modest. ClearerVoice: audio-only version is 8 kHz | Run. Best so far, with the gate on top |
 | D | Filter the ASR's input features, VoiceFilter-Lite style | Overlap | Streaming by design. Not measured | No official weights found. Train our own | Not started |
 | E | ASR that follows one speaker | Overlap | Listen-Then-Resynthesize: 80 ms to 2 s chunks on an NVIDIA GPU. DiCoW: not checked | Research code and weights. DiCoW also needs to be told who speaks when | Not started |
 | F | Small model tuned on my voice | Depends on the base model | Not measured | Train our own | Not started |
@@ -56,6 +56,8 @@ One take of each clip, one mic, one pair of voices. Use these to compare directi
 | None, Parakeet only | 6.7% | 23.3% | 0% | |
 | A, gate at 0.5 | 7.3% | 23.3% | 0% | [voiceprint-gate](results/voiceprint-gate.md) |
 | B, LS-EEND DIHARD III | 6.7% | 17.3% | 0.7% | [streaming-diarization](results/streaming-diarization.md) |
+| C + gate, WeSep, whole clip | 7.3% | 8.7% | 0.7% | [extraction](results/extraction.md) |
+| C + gate, WeSep, 1 s steps | 8.0% | 12.0% | 2.1% | [extraction](results/extraction.md) |
 | H, loudness | | | | [loudness](results/loudness.md): not tested yet. The laptop moved between clips |
 
 ## Structure
@@ -138,7 +140,7 @@ Checked 2026-12-13 from GitHub and Hugging Face. FluidAudio, Parakeet 0.6B v3, S
 | [Speaker embeddings](https://huggingface.co/FluidInference/speaker-diarization-coreml) | CC BY 4.0, with an MIT segmentation model in the older set | 13 MB installed |
 | [LS-EEND](https://huggingface.co/FluidInference/ls-eend-coreml) | MIT | 45 MB per variant installed |
 | [Sortformer](https://huggingface.co/FluidInference/diar-streaming-sortformer-coreml) | CC BY 4.0 on the model page | About 250 MB per variant |
-| [WeSep](https://github.com/wenet-e2e/wesep) | Apache 2.0, with exceptions for some third-party parts | Not checked |
+| [WeSep 2024](https://github.com/wenet-e2e/wesep/tree/wesep_2024) | Apache 2.0, with exceptions for some third-party parts. Checkpoint listed as Apache 2.0, trained on VoxCeleb | 270 MB installed |
 | [OpenSpeakerBeam-SS](https://github.com/helloooideeeeea/OpenSpeakerBeam-SS) | MIT | Not checked |
 | [ClearerVoice](https://github.com/modelscope/ClearerVoice-Studio) | Apache 2.0 code | Not checked |
 | [DiCoW v3.3](https://huggingface.co/BUT-FIT/DiCoW_v3_3) | CC BY 4.0 | Not checked |
@@ -148,4 +150,4 @@ CC BY requires credit if the app is shared.
 
 ## Findings
 
-The question is still open. On synthetic voices, the voiceprint gate helps when people take turns but cannot recover my words during full overlap. With two real voices, the gate works when we take turns and does not help when we overlap.
+Still open, with a clear lead. Extracting my voice and then gating it recovers most of my words on the one real overlap clip, and it still works in 1 s steps. The gate alone handles taking turns but not overlap. These are single takes from one pair of voices.
