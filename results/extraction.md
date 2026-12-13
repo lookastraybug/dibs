@@ -23,6 +23,20 @@ The model sees the full recording, including the future, so this is a best case 
 | 100% overlap, 0 dB | 57.3% | 7.3% | 1.4% | 8.0% | 1.4% |
 | 100% overlap, 5 dB | 89.3% | 8.0% | 1.4% | 8.7% | 1.4% |
 
+### Simulated seat
+
+`other_solo` with simulated room echo from 1.5 m, talking over all of me. In `both`, I estimate the other person was 9 to 12 dB quieter than me at the MacBook (`bench/partner_level.py`). At that level Parakeet alone scores 20.7 to 22.0%, close to the 23.3% on the real `both`, so the simulation looks fair.
+
+| Level | Parakeet only | A, gate | B, LS-EEND | C + gate, 1 s steps | C + gate, 2 s steps |
+| --- | --- | --- | --- | --- | --- |
+| -12 dB | 20.7% | 20.7% | 11.3% | 10.7% | 7.3% |
+| -9 dB | 22.0% | 22.0% | 9.3% | 7.3% | 6.0% |
+| -6 dB | 26.7% | 26.7% | 16.0% | 6.7% | 7.3% |
+| -3 dB | 42.0% | 42.0% | 25.3% | 7.3% | 11.3% |
+| 0 dB | 48.7% | 46.7% | 32.0% | 10.0% | 12.0% |
+
+Own WER. Leak with C + gate stayed at or under 1.4%.
+
 ### In steps, the way live audio arrives
 
 All with the gate at 0.5. "Past" is audio shown again at each step, and "ahead" is audio the filter waits for.
@@ -35,10 +49,11 @@ All with the gate at 0.5. "Past" is audio shown again at each step, and "ahead" 
 | 1 s, 3 s, 0 | 12.7% | 4.2% | 14.7% | 1.4% |
 | 1 s, 3 s, 0.25 s | 12.0% | 2.1% | 10.7% | 0.7% |
 | 0.5 s, 3.5 s, 0.25 s | 11.3% | 4.2% | 8.7% | 1.4% |
+| 2 s, 4 s, 0.25 s | 9.3% | 0.7% | 11.3% | 3.5% |
 
 - **This is the first direction that recovers my words under the other voice.** Errors on `both` drop from 23.3% to 8.7% with the whole clip, or about 11 to 13% in steps with past audio.
 - **The gate is still needed.** When I am silent, the extractor lets the other person through (70 to 84% of their words in `other_solo`). The gate removes all of it.
-- **Best live setting so far: 1 s steps, 3 s of past and 0.25 s ahead.** It took about 0.4 s of GPU time per second of audio in PyTorch, with other work running. Half-second steps took 0.65 to 1.15, too slow to be live. Core ML is not tried.
+- **Best live setting so far: 2 s steps, 4 s of past and 0.25 s ahead,** at about 0.25 to 0.3 s of GPU time per second of audio. The last step can run as soon as I stop, so longer steps need not add delay at the end. 1 s steps took about 0.4 s of GPU time per second of audio in PyTorch, with other work running. Half-second steps took 0.65 to 1.15, too slow to be live. Core ML is not tried.
 - **Small differences are noise.** One word is 0.7 points.
 - **The filter adds a few errors to clean speech** without the gate (10.7% against 6.7%), so running it only during overlap may be better.
 

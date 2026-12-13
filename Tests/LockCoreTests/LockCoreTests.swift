@@ -73,6 +73,11 @@ private struct FakeModels: SpeechDetector, VoiceprintModel, Transcriber {
     #expect(result.chunks[1].timings["transcription"] == nil)
 }
 
+@Test func aloneLeavesOutOverlapAndSilence() {
+    let clip = AudioClip(samples: [1, 2, 3, 4, 5, 6])
+    #expect(alone([0..<4], without: [2..<3, 5..<6], in: clip).samples == [1, 2, 4])
+}
+
 @Test func joinedPadsMergesAndDropsShortRegions() {
     let regions = joined(
         [0..<16_000, 20_000..<32_000, 60_000..<61_000], length: 70_000, padding: 0.1, gap: 0.4, shortest: 0.5)

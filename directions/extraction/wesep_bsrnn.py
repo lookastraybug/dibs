@@ -32,15 +32,16 @@ parser.add_argument("--hop", type=float, default=0, help="seconds of new audio p
 parser.add_argument("--history", type=float, default=0, help="seconds of past audio shown again at each step")
 parser.add_argument("--ahead", type=float, default=0, help="seconds of future audio to wait for")
 parser.add_argument("--enroll", default="me_enroll")
+parser.add_argument("--clips", nargs="*")
 options = parser.parse_args()
 
 model = Extractor(str(ROOT / "models/wesep"))
 model.set_device(options.device)
 model.set_output_norm(False)
-voice = torch.from_numpy(harness.load(options.enroll))[None]
 
 
-def extract(mixture):
+def extract(mixture, voice=None):
+    voice = torch.from_numpy(harness.load(options.enroll) if voice is None else voice)[None]
     hop, history, ahead = (int(x * harness.RATE) for x in (options.hop, options.history, options.ahead))
     hop = hop or len(mixture)
     pieces = []
@@ -49,6 +50,8 @@ def extract(mixture):
         begin = max(0, start - history)
         window = torch.from_numpy(mixture[begin:end + ahead])[None]
         output = model.extract_speech_from_pcm(window, harness.RATE, voice, harness.RATE)[0]
+        if options.device == "mps":
+            torch.mps.empty_cache()  # cached memory grows with every new window length
         pieces.append(output[start - begin:end - begin])
     return torch.cat(pieces).numpy()
 
@@ -56,4 +59,4 @@ def extract(mixture):
 if __name__ == "__main__":
     extract(harness.load("both")[:harness.RATE * 5])  # warm up
     harness.evaluate(
-        f"wesep-{options.device}-{options.hop:g}-{options.history:g}-{options.ahead:g}-{options.enroll}", extract)
+        f"wesep-{options.device}-{options.hop:g}-{options.history:g}-{options.ahead:g}-{options.enroll}", extract, options.clips)

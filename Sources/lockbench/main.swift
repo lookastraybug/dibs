@@ -8,6 +8,7 @@ let usage = """
     lockbench setup
     lockbench run <my-enrollment.wav> <clip.wav> <threshold> <output.txt>
     lockbench track <my-enrollment.wav> <clip.wav> <ami|ch|dih2|dih3> <output.txt>
+    lockbench labels <my-enrollment.wav> <clip.wav> <ami|ch|dih2|dih3> <threshold>
     lockbench mix <me.wav> <other.wav> <overlap 0-1> <other level dB> <out.wav>
     lockbench score <output.txt> <my-script.txt> <other-script.txt>
     """
@@ -75,6 +76,27 @@ do {
         let direction = StreamingDiarization(tracker: tracker, transcriber: engine)
         try await direction.enroll(enrollment)
         try await report(direction, on: clip(arguments[2]), warmUp: enrollment, output: arguments[4])
+    case ("labels", 5):
+        let (enrollment, input) = (try clip(arguments[1]), try clip(arguments[2]))
+        guard let threshold = Float(arguments[4]) else { fail(usage) }
+        let tracker = try await StreamingSpeakerTracker(directory: models, variant: arguments[3])
+        await tracker.enroll(enrollment)
+        let engine = try await FluidModels(directory: models)
+        let mine = try await engine.voiceprint(of: enrollment)
+        let speakers = try await tracker.speakers(in: input)
+        for (index, speaker) in speakers.enumerated() where !speaker.ranges.isEmpty {
+            // LS-EEND says who speaks when. The voiceprint decides which of them is me.
+            let others = speakers.enumerated().filter { $0.offset != index }.flatMap(\.element.ranges)
+            let solo = alone(speaker.ranges, without: others, in: input)
+            var isMe = speaker.enrolled
+            if threshold >= 0, solo.duration >= 1 {
+                isMe = try await cosineSimilarity(mine, engine.voiceprint(of: solo)) >= threshold
+            }
+            for range in speaker.ranges {
+                print(String(format: "%@ %.3f %.3f", isMe ? "me" : "other",
+                    Double(range.lowerBound) / 16_000, Double(range.upperBound) / 16_000))
+            }
+        }
     case ("mix", 6):
         guard let overlap = Double(arguments[3]), let level = Float(arguments[4]) else { fail(usage) }
         let out = URL(fileURLWithPath: arguments[5])

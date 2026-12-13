@@ -121,3 +121,11 @@ public func chunks(of speech: [Range<Int>], seconds: Double = 5) -> [Range<Int>]
         }
     }
 }
+
+/// The audio where one speaker talks and nobody else does.
+public func alone(_ mine: [Range<Int>], without others: [Range<Int>], in clip: AudioClip) -> AudioClip {
+    var keep = [Bool](repeating: false, count: clip.samples.count)
+    for range in mine { for index in range.clamped(to: 0..<keep.count) { keep[index] = true } }
+    for range in others { for index in range.clamped(to: 0..<keep.count) { keep[index] = false } }
+    return AudioClip(samples: zip(clip.samples, keep).filter(\.1).map(\.0))
+}

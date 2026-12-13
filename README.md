@@ -20,7 +20,7 @@ This is an open comparison. No direction is preferred until it is measured. Dela
 | B | Streaming diarization: label who speaks, keep only me | Taking turns. Can flag overlap but not separate it | LS-EEND: 900 ms warmup, 100 ms updates. Sortformer low-latency: 1040 ms warmup, 480 ms updates ([source](https://github.com/FluidInference/FluidAudio/blob/v0.18.7/Documentation/Models.md)) | Ready models in FluidAudio | Run. Better than A in overlap, but cannot recover hidden words |
 | C | Extract my voice from the audio, then transcribe | Overlap | 20 to 100 ms for most online systems in [REAL-TSE](https://arxiv.org/html/2607.15198v1), not counting compute time | WeSep: older checkpoints, new ones not released. OpenSpeakerBeam-SS: weights, but its author calls performance modest. ClearerVoice: audio-only version is 8 kHz | Run. Best so far, with the gate on top |
 | D | Filter the ASR's input features, VoiceFilter-Lite style | Overlap | Streaming by design. Not measured | No official weights found. Train our own | Not started |
-| E | ASR that follows one speaker | Overlap | Listen-Then-Resynthesize: 80 ms to 2 s chunks on an NVIDIA GPU. DiCoW: not checked | Research code and weights. DiCoW also needs to be told who speaks when | Not started |
+| E | ASR that follows one speaker | Overlap | Listen-Then-Resynthesize: 80 ms to 2 s chunks on an NVIDIA GPU. DiCoW: not checked | Research code and weights. DiCoW also needs to be told who speaks when | Run. Best so far on whole clips. Live use not tested |
 | F | Small model tuned on my voice | Depends on the base model | Not measured | Train our own | Not started |
 | G | Personal VAD: label each moment as me, someone else or silence | Taking turns. Could trigger C or D during overlap | Frame by frame. Not measured | Train our own | Not started |
 | H | Hardware: close headset mic, contact or throat mic, built-in mics | Can make the other voice quieter before any model runs | None from models | Headset or built-in first. A contact mic would be a purchase | Not started |
@@ -58,6 +58,7 @@ One take of each clip, one mic, one pair of voices. Use these to compare directi
 | B, LS-EEND DIHARD III | 6.7% | 17.3% | 0.7% | [streaming-diarization](results/streaming-diarization.md) |
 | C + gate, WeSep, whole clip | 7.3% | 8.7% | 0.7% | [extraction](results/extraction.md) |
 | C + gate, WeSep, 1 s steps | 8.0% | 12.0% | 2.1% | [extraction](results/extraction.md) |
+| **E, DiCoW with A and B choosing the speaker** | 3.3% | 4.0% | 0% | [target-speaker-asr](results/target-speaker-asr.md) |
 | H, loudness | | | | [loudness](results/loudness.md): not tested yet. The laptop moved between clips |
 
 ## Structure
@@ -143,11 +144,12 @@ Checked 2026-12-13 from GitHub and Hugging Face. FluidAudio, Parakeet 0.6B v3, S
 | [WeSep 2024](https://github.com/wenet-e2e/wesep/tree/wesep_2024) | Apache 2.0, with exceptions for some third-party parts. Checkpoint listed as Apache 2.0, trained on VoxCeleb | 270 MB installed |
 | [OpenSpeakerBeam-SS](https://github.com/helloooideeeeea/OpenSpeakerBeam-SS) | MIT | Not checked |
 | [ClearerVoice](https://github.com/modelscope/ClearerVoice-Studio) | Apache 2.0 code | Not checked |
-| [DiCoW v3.3](https://huggingface.co/BUT-FIT/DiCoW_v3_3) | CC BY 4.0 | Not checked |
+| [DiCoW v3.3](https://huggingface.co/BUT-FIT/DiCoW_v3_3) | CC BY 4.0 | 3.6 GB installed |
+| [LibriSpeech](https://huggingface.co/datasets/openslr/librispeech_asr), test and training speech | CC BY 4.0 | 350 MB test set |
 | [Listen-Then-Resynthesize](https://huggingface.co/eelx/LTR-STSE) | MIT code, CC BY-NC 4.0 weights | Not checked |
 
 CC BY requires credit if the app is shared.
 
 ## Findings
 
-Still open, with a clear lead. Extracting my voice and then gating it recovers most of my words on the one real overlap clip, and it still works in 1 s steps. The gate alone handles taking turns but not overlap. These are single takes from one pair of voices.
+Still open, with two strong leads on the one real overlap clip. DiCoW, with the voiceprint and speaker labels choosing me, makes 4.0% errors. Extracting my voice before Parakeet makes 8.7%, or about 9 to 12% in live steps. Parakeet alone makes 23.3%. The gate alone handles taking turns but not overlap. DiCoW has not been tested live.

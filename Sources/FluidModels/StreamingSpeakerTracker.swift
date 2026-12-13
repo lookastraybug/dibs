@@ -20,6 +20,17 @@ public actor StreamingSpeakerTracker: SpeakerTracker {
     public func enroll(_ clip: AudioClip) { enrollment = clip }
 
     public func mySpeech(in clip: AudioClip) throws -> [Range<Int>] {
+        try speakers(in: clip).filter(\.enrolled).flatMap(\.ranges)
+    }
+
+    public struct Speaker: Sendable {
+        /// True for the voice LS-EEND linked to the enrollment clip. It can pick the wrong one.
+        public var enrolled: Bool
+        public var ranges: [Range<Int>]
+    }
+
+    /// Everyone who speaks in the clip. Their ranges can overlap.
+    public func speakers(in clip: AudioClip) throws -> [Speaker] {
         guard let enrollment else { throw FluidModelsError.notEnrolled }
         let diarizer = try LSEENDDiarizer(model: model)
         let rate = Double(AudioClip.sampleRate)
@@ -32,10 +43,13 @@ public actor StreamingSpeakerTracker: SpeakerTracker {
             _ = try diarizer.process(samples: Array(clip.samples[start..<end]), sourceSampleRate: rate)
         }
         _ = try diarizer.finalizeSession()
-        return (diarizer.timeline.speakers[me.index]?.finalizedSegments ?? []).compactMap {
-            let start = max(0, Int(Double($0.startTime) * rate))
-            let end = min(clip.samples.count, Int(Double($0.endTime) * rate))
-            return end > start ? start..<end : nil
+        return diarizer.timeline.speakers.values.map { speaker in
+            let ranges: [Range<Int>] = speaker.finalizedSegments.compactMap {
+                let start = max(0, Int(Double($0.startTime) * rate))
+                let end = min(clip.samples.count, Int(Double($0.endTime) * rate))
+                return end > start ? start..<end : nil
+            }
+            return Speaker(enrolled: speaker.index == me.index, ranges: ranges)
         }
     }
 }
