@@ -43,7 +43,36 @@ Audio: solo A, solo B, both at once, taking turns, and offline mixes. See the [r
 
 ### Results
 
-No recordings of real people yet.
+Solo baseline only, so the question is still open. `other_solo` and `both` are still needed to measure leaks and overlap.
+
+#### Solo baseline, 2026-12-13
+
+Direction A on my real voice: `me_enroll` (32 s) and `me_solo` (67 s, script A). One take, one mic, nobody else talking. Run with `./scripts/real-check.sh`.
+
+| | No gate | Gate at 0.5 |
+| --- | --- | --- |
+| Own WER | 6.7% (10/150) | 7.3% (11/150) |
+| Chunks kept | 19 of 19 | 18 of 19 |
+
+- **Match:** 0.673 to 0.839 for chunks of 1.48 s or longer. The one shorter chunk, 0.97 s, scored 0.483 and was dropped, which lost the word "Then".
+- **Errors:** 5 of the 10 are spelling or contractions: "harbour", "theatre", "neighbour" and "I'll" for "I will", which counts twice. Of the other 5, 4 are extra words ("build", "the damaged", "light"), 3 of them next to chunk cuts, and 1 is "gulf" for "gulls".
+- **Speed:** 28 to 40 ms per chunk for the voice check and 33 to 43 ms to transcribe, with the gate on. The whole clip took 1.31 s, a real-time factor of 0.020. Peak memory was 190 MB. Delay after I stop speaking is not measured yet.
+- **Leak:** the scorer reports 1 of 143 words with nobody else speaking. That is a shared common word, so it is the noise floor.
+- **Short chunks:** the 0.5 threshold came from synthetic voices and is too strict for chunks under about 1 s. Do not retune it until there is a second real voice.
+
+#### Enrollment check, 2026-12-13
+
+One take, one mic. Voiceprint from the first 10 s of `me_enroll`, matched against the last 22 s. This only checks that enrollment works on my voice. There is no script for this clip, so no WER.
+
+| Audio | Chunks | Match |
+| --- | --- | --- |
+| Me, chunks of 1.7 s or longer | 6 | 0.647 to 0.822 |
+| Me, one 0.7 s chunk, possibly not speech | 1 | 0.323 |
+| Daniel, a synthetic voice | 14 | -0.086 to 0.188 |
+
+- The 0.5 threshold separates all but the 0.7 s chunk. A real second person will be a harder test than Daniel.
+- Each chunk took 27 to 38 ms for the voice check and 33 to 45 ms to transcribe. Real-time factor was 0.023.
+- The recording is quiet, at about -40 dBFS during speech.
 
 #### Synthetic check, 2026-12-13
 
@@ -155,4 +184,4 @@ CC BY requires credit if the app is shared.
 
 ## Findings
 
-The question is still open. On synthetic voices, the voiceprint gate helps when people take turns but cannot recover my words during full overlap. Real recordings come next.
+The question is still open. On synthetic voices, the voiceprint gate helps when people take turns but cannot recover my words during full overlap. On my real voice alone, the gate costs one word in 150. Leak and overlap with a real second person come next.

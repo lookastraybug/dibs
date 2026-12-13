@@ -12,7 +12,7 @@ One mic, same seats, recorded with any app into `recordings/` as .m4a, .wav or .
 - `both`: both read at once, starting together
 - `both_natural`: optional, A dictates while B talks to their own agent
 
-Then run `./scripts/real-check.sh`. It also mixes the two solo recordings.
+Then run `./scripts/real-check.sh`. It needs `me_enroll` and `me_solo`, and uses the rest when they exist. It also mixes the two solo recordings.
 
 ## Full session
 
