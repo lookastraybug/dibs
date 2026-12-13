@@ -49,6 +49,8 @@ public actor FluidModels: SpeechDetector, VoiceprintModel, Transcriber {
 
     public func text(for clip: AudioClip) async throws -> String {
         var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
-        return try await asr.transcribe(clip.samples, decoderState: &state, language: .english).text
+        // Parakeet rejects very short audio, so a lone short word gets trailing silence up to 1 s.
+        let silence = [Float](repeating: 0, count: max(0, AudioClip.sampleRate - clip.samples.count))
+        return try await asr.transcribe(clip.samples + silence, decoderState: &state, language: .english).text
     }
 }
