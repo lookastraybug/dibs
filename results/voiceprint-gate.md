@@ -32,6 +32,19 @@ Offline mixes of `me_solo` and `other_solo`, gate at 0.5. These are a stress tes
 
 The gate solves taking turns for these two voices. It does not recover my words during overlap.
 
+## Public voices, by enrollment length, 2026-12-14
+
+Pairs 20 to 29 from LibriSpeech test-clean, the same as the extraction test. The other voice is in a simulated seat. Gate at 0.5.
+
+| Clip | Parakeet only | 10 s | 30 s | 60 s |
+| --- | --- | --- | --- | --- |
+| Me alone | 9.9%, leak 2.2% | 9.7%, 2.2% | 9.7%, 2.2% | 9.9%, 2.2% |
+| Other person alone | leak 90.7% | leak 0% | leak 0% | leak 0% |
+| Overlap, -10 dB | 18.1%, 2.8% | 18.1%, 2.8% | 18.1%, 2.8% | 18.1%, 2.8% |
+| Overlap, 0 dB | 50.8%, 9.7% | 55.7%, 7.9% | 51.0%, 9.7% | 51.8%, 9.5% |
+
+10 s is enough when people take turns. At equal loudness it costs a few more words than 30 s. The gate still does not help in overlap.
+
 ## Solo baseline, 2026-12-13
 
 Direction A on my real voice: `me_enroll` (32 s) and `me_solo` (67 s, script A). One take, one mic, nobody else talking. Run with `./scripts/real-check.sh`.

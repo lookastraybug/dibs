@@ -18,7 +18,7 @@ print("| I spoke for | Labels, whole clip | Voice check | DiCoW |\n| --- | --- |
 for seconds in (3, 10, 30, 60):
     path = harness.RUNS / f"latency-{seconds}.wav"
     sf.write(path, audio[:seconds * harness.RATE], harness.RATE)
-    notes = subprocess.run([harness.LOCKBENCH, "labels", enroll, path, "dih3", "0.4"], cwd=harness.ROOT,
+    notes = subprocess.run([harness.LOCKBENCH, "labels", enroll, path, "dih3"], cwd=harness.ROOT,
                            check=True, capture_output=True, text=True).stderr
     labels, check = re.search(r"labels ([\d.]+) s, voice check ([\d.]+) s", notes).groups()
     asr = sorted(dicow_v3.transcribe(path)[1] * seconds for _ in range(4))

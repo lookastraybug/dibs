@@ -32,10 +32,11 @@ public actor StreamingSpeakerTracker: SpeakerTracker {
     /// Everyone who speaks in the clip. Their ranges can overlap.
     public func speakers(in clip: AudioClip) throws -> [Speaker] {
         guard let enrollment else { throw FluidModelsError.notEnrolled }
-        let diarizer = try LSEENDDiarizer(model: model)
+        var diarizer = try LSEENDDiarizer(model: model)
         let rate = Double(AudioClip.sampleRate)
-        guard let me = try diarizer.enrollSpeaker(withAudio: enrollment.samples, sourceSampleRate: rate, named: "me")
-        else { throw FluidModelsError.notEnrolled }
+        let me = try diarizer.enrollSpeaker(withAudio: enrollment.samples, sourceSampleRate: rate, named: "me")
+        // It hears no speaker at all in some people's enrollment. Then nobody is linked, and the voiceprint decides.
+        if me == nil { diarizer = try LSEENDDiarizer(model: model) }
         // Feed the clip after the enrollment in small steps, the way a microphone would.
         let step = AudioClip.sampleRate / 10
         for start in stride(from: 0, to: clip.samples.count, by: step) {
@@ -49,7 +50,7 @@ public actor StreamingSpeakerTracker: SpeakerTracker {
                 let end = min(clip.samples.count, Int(Double($0.endTime) * rate))
                 return end > start ? start..<end : nil
             }
-            return Speaker(enrolled: speaker.index == me.index, ranges: ranges)
+            return Speaker(enrolled: speaker.index == me?.index, ranges: ranges)
         }
     }
 }

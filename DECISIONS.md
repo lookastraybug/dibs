@@ -18,3 +18,5 @@ Newest last.
 
 - **Enrollment is 60 seconds at most, and ideally 30.** Asking people for a 30-minute recording is too high a barrier. Every direction has to work within that.
 - **Direction F becomes passive personalization.** The app would improve from everyday dictation, using only chunks where the voiceprint match is high and nobody else is talking. That audio stays on the Mac.
+- **Two clues decide who I am in E:** the diarizer's link to my enrollment, and the voiceprint match. Wrongly typing someone else is worse than missing me, so the stricter limit won.
+- **Keep the Mac cool.** One job at a time, low priority, and short runs.

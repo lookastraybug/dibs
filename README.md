@@ -18,11 +18,11 @@ This is an open comparison. No direction is preferred until it is measured. Dela
 | --- | --- | --- | --- | --- | --- |
 | A | Voiceprint gate: drop chunks that do not match me | Taking turns. Cannot split two voices in one chunk | About 30 to 50 ms per chunk for the voice check, on synthetic speech | Ready models in FluidAudio | Run. Good for taking turns, no help in overlap |
 | B | Streaming diarization: label who speaks, keep only me | Taking turns. Can flag overlap but not separate it | LS-EEND: 900 ms warmup, 100 ms updates. Sortformer low-latency: 1040 ms warmup, 480 ms updates ([source](https://github.com/FluidInference/FluidAudio/blob/v0.18.7/Documentation/Models.md)) | Ready models in FluidAudio | Run. Better than A in overlap, but cannot recover hidden words |
-| C | Extract my voice from the audio, then transcribe | Overlap | 20 to 100 ms for most online systems in [REAL-TSE](https://arxiv.org/html/2607.15198v1), not counting compute time | WeSep: older checkpoints, new ones not released. OpenSpeakerBeam-SS: weights, but its author calls performance modest. ClearerVoice: audio-only version is 8 kHz | Run. Best so far, with the gate on top |
-| D | Filter the ASR's input features, VoiceFilter-Lite style | Overlap | Streaming by design. Not measured | No official weights found. Train our own | Not started |
-| E | ASR that follows one speaker | Overlap | Listen-Then-Resynthesize: 80 ms to 2 s chunks on an NVIDIA GPU. DiCoW: not checked | Research code and weights. DiCoW also needs to be told who speaks when | Run. Best so far on whole clips. Live use not tested |
+| C | Extract my voice from the audio, then transcribe | Overlap | 20 to 100 ms for most online systems in [REAL-TSE](https://arxiv.org/html/2607.15198v1), not counting compute time | WeSep: older checkpoints, new ones not released. OpenSpeakerBeam-SS: weights, but its author calls performance modest. ClearerVoice: audio-only version is 8 kHz | Run. Second best, with the gate on top |
+| D | Filter the ASR's input features, VoiceFilter-Lite style | Overlap | Streaming by design. Not measured | No official weights found. Train our own | Written, not trained |
+| E | ASR that follows one speaker | Overlap | Listen-Then-Resynthesize: 80 ms to 2 s chunks on an NVIDIA GPU. DiCoW: not checked | Research code and weights. DiCoW also needs to be told who speaks when | Run. Best so far. About 0.6 s wait after a 10 s sentence, added up from its parts. Not tried in a live app |
 | F | Passive personalization: keep improving from everyday dictation, using only confident chunks with one speaker | Depends on the base model | Not measured | Build our own. No long recording: enrollment stays at 60 s or less | Not started |
-| G | Personal VAD: label each moment as me, someone else or silence | Taking turns. Could trigger C or D during overlap | Frame by frame. Not measured | Train our own | Not started |
+| G | Personal VAD: label each moment as me, someone else or silence | Taking turns. Could trigger C or D during overlap | Frame by frame. Not measured | Train our own | First try failed, with too few training voices. Next version written, not trained |
 | H | Hardware: close headset mic, contact or throat mic, built-in mics | Can make the other voice quieter before any model runs | None from models | Headset or built-in first. A contact mic would be a purchase | Not started |
 
 Combinations to try: headset + A, contact mic as the "is it me" signal + C, G + C, B + C.
@@ -59,7 +59,10 @@ One take of each clip, one mic, one pair of voices. Use these to compare directi
 | C + gate, WeSep, whole clip | 7.3% | 8.7% | 0.7% | [extraction](results/extraction.md) |
 | C + gate, WeSep, 1 s steps | 8.0% | 12.0% | 2.1% | [extraction](results/extraction.md) |
 | **E, DiCoW with A and B choosing the speaker** | 3.3% | 4.0% | 0% | [target-speaker-asr](results/target-speaker-asr.md) |
+| G, first try, 19 training voices | 60.0% | 20.7% | 0.7% | [personal-vad](results/personal-vad.md) |
 | H, loudness | | | | [loudness](results/loudness.md): not tested yet. The laptop moved between clips |
+
+On public voices, 10 s of enrollment works about as well as 60 s for A, C and E.
 
 ## Structure
 

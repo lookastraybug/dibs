@@ -84,10 +84,11 @@ private struct FakeModels: SpeechDetector, VoiceprintModel, Transcriber {
     #expect(regions == [0..<33_600])
 }
 
-@Test func pickMeTakesTheBestMatch() {
-    let me = SpeakerMatch(enrolled: false, match: 0.7)
-    let other = SpeakerMatch(enrolled: true, match: 0.2)
-    #expect(pickMe(from: [other, me], threshold: 0.4) == [1])
-    #expect(pickMe(from: [other], threshold: 0.4) == [])
-    #expect(pickMe(from: [SpeakerMatch(enrolled: true, match: nil), other], threshold: 0.4) == [0])
+@Test func pickMeUsesBothClues() {
+    func speaker(_ linked: Bool, _ match: Float?) -> SpeakerMatch { SpeakerMatch(enrolled: linked, match: match) }
+    #expect(pickMe(from: [speaker(false, 0.2), speaker(true, 0.45)]) == [1])
+    #expect(pickMe(from: [speaker(true, nil), speaker(false, 0.4)]) == [0])
+    #expect(pickMe(from: [speaker(true, 0.1), speaker(false, 0.7)]) == [1])
+    #expect(pickMe(from: [speaker(false, 0.5)]) == [])
+    #expect(pickMe(from: []) == [])
 }

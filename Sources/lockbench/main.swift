@@ -8,7 +8,7 @@ let usage = """
     lockbench setup
     lockbench run <my-enrollment.wav> <clip.wav> <threshold> <output.txt>
     lockbench track <my-enrollment.wav> <clip.wav> <ami|ch|dih2|dih3> <output.txt>
-    lockbench labels <my-enrollment.wav> <clip.wav> <ami|ch|dih2|dih3> <threshold>
+    lockbench labels <my-enrollment.wav> <clip.wav> <ami|ch|dih2|dih3>
     lockbench mix <me.wav> <other.wav> <overlap 0-1> <other level dB> <out.wav>
     lockbench score <output.txt> <my-script.txt> <other-script.txt>
     """
@@ -76,9 +76,8 @@ do {
         let direction = StreamingDiarization(tracker: tracker, transcriber: engine)
         try await direction.enroll(enrollment)
         try await report(direction, on: clip(arguments[2]), warmUp: enrollment, output: arguments[4])
-    case ("labels", 5):
+    case ("labels", 4):
         let (enrollment, input) = (try clip(arguments[1]), try clip(arguments[2]))
-        guard let threshold = Float(arguments[4]) else { fail(usage) }
         let tracker = try await StreamingSpeakerTracker(directory: models, variant: arguments[3])
         await tracker.enroll(enrollment)
         let engine = try await FluidModels(directory: models)
@@ -95,7 +94,7 @@ do {
             let match = solo.duration >= 1 ? try await cosineSimilarity(mine, engine.voiceprint(of: solo)) : nil
             matches.append(SpeakerMatch(enrolled: speaker.enrolled, match: match))
         }
-        let me = pickMe(from: matches, threshold: threshold)
+        let me = pickMe(from: matches)
         // Details go to stderr so the labels stay easy to read by other tools.
         var details = String(format: "labels %.3f s, voice check %.3f s", (tracked - start) / .seconds(1), (clock.now - tracked) / .seconds(1))
         for (index, speaker) in speakers.enumerated() {

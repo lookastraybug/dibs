@@ -21,8 +21,12 @@ folder.mkdir(parents=True, exist_ok=True)
 speakers = read(paths, limit=6)
 order = sorted(speakers)
 random.Random(0).shuffle(order)
-rows = []
+saved = folder / f"{name}.json"
+rows = json.loads(saved.read_text()) if saved.exists() else []
+done = {row["pair"] for row in rows}  # continue where a stopped run left off
 for number, me in enumerate(order):
+    if number in done:
+        continue
     them = order[(number + 1) % len(order)]
     mine, theirs = speakers[me][0].astype("float32"), speakers[them][1].astype("float32")
     enroll, clip = folder / "enroll.wav", folder / "clip.wav"
@@ -32,7 +36,7 @@ for number, me in enumerate(order):
     for kind, audio in {"me alone": mine, "other alone": seat, "-10 dB": harness.overlay(mine, seat, -10),
                         "0 dB": harness.overlay(mine, seat, 0)}.items():
         sf.write(clip, audio, RATE)
-        notes = subprocess.run([harness.LOCKBENCH, "labels", enroll, clip, "dih3", "0.4"], cwd=harness.ROOT, check=True,
+        notes = subprocess.run([harness.LOCKBENCH, "labels", enroll, clip, "dih3"], cwd=harness.ROOT, check=True,
                                capture_output=True, text=True).stderr
         slots = []
         for line in notes.splitlines()[1:]:
@@ -46,5 +50,5 @@ for number, me in enumerate(order):
                           "with_me": shares[0], "with_other": shares[1], "seconds": float(said.sum() / 100)})
         rows.append({"pair": number, "me": me, "other": them, "kind": kind, "slots": slots,
                      "my_seconds": float(active[0].sum() / 100)})
-    (folder / f"{name}.json").write_text(json.dumps(rows, indent=1))
+    saved.write_text(json.dumps(rows, indent=1))
 print(len(order), "people", len(rows), "clips")

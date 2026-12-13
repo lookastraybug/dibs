@@ -16,7 +16,6 @@ from dicow.modeling_dicow import DiCoWForConditionalGeneration  # code from mode
 
 logging.set_verbosity_error()
 MODEL, DEVICE, FRAMES = str(ROOT / "models/dicow"), "mps", 50  # mask frames per second
-CHECK = "0.4"  # voiceprint match needed to count as me
 BLIND = "--blind" in sys.argv  # mark everything as me, to see what the labels add
 CLIPS = [x for x in sys.argv[1:] if not x.startswith("--")] or ["me_solo", "other_solo", "both", "seat-12", "seat-9", "seat-6", "seat0", "mix0,-5", "mix1,5"]
 
@@ -31,7 +30,7 @@ def mask(clip, enroll, frames):
     active = {"me": torch.zeros(frames), "other": torch.zeros(frames)}
     if BLIND:
         return torch.stack([torch.zeros(frames), torch.ones(frames), torch.zeros(frames), torch.zeros(frames)])
-    for line in harness.lockbench("labels", enroll, clip, "dih3", CHECK).splitlines():
+    for line in harness.lockbench("labels", enroll, clip, "dih3").splitlines():
         who, start, end = line.split()
         active[who][round(float(start) * FRAMES):round(float(end) * FRAMES)] = 1
     me, other = active["me"], active["other"]
