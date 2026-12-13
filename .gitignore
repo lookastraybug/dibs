@@ -1,0 +1,44 @@
+# Audio and voiceprints
+recordings/
+voiceprints/
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.aiff
+*.aif
+*.caf
+*.flac
+*.ogg
+*.opus
+
+# Models
+models/
+*.mlmodel
+*.mlmodelc/
+*.mlpackage/
+*.safetensors
+*.gguf
+*.ggml
+ggml-*.bin
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.npz
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Swift and Xcode
+.build/
+DerivedData/
+xcuserdata/
+
+# Local
+.DS_Store
+.env
+.env.*
