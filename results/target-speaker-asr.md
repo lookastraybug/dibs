@@ -48,8 +48,8 @@ LS-EEND alone missed 2 of the 20 people entirely. The last rule is the one in us
 | Overlap, -10 dB | 2.9% | 0.4% | 2.9% | 0.3% | 8.7% | 0.2% |
 | Overlap, 0 dB | 4.3% | 0.6% | 6.9% | 0.7% | 6.1% | 0.6% |
 
-- **10 s of enrollment is enough here.** Longer clips did not help. The worse longer results come mostly from one or two people whose labels went wrong, so treat the differences as noise.
-- When only the other person talks, 4.9% of their words are still typed, so the target of 2% is not met there.
+- **10 s of enrollment is enough here.** Longer clips did not help. The worse longer results come from one person each: at -10 dB pair 32 lost every word with 60 s, and at 0 dB pair 36 lost a third of them with 30 or 60 s.
+- **Failures are all or nothing.** The 4.9% leak is one pair out of 20 where the other person was taken for me and nearly all their words were typed. The other 19 leaked nothing. Choosing the right person is now the main risk, not the transcription.
 - LibriSpeech is clean read speech, and DiCoW was trained on other parts of LibriSpeech, so real rooms will be harder.
 
 ```sh
