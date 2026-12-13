@@ -2,6 +2,8 @@
 
 A native Mac dictation app that types only the enrolled speaker's words, even when someone else talks at the same time.
 
+Source: [lookastraybug/speaker-locked-dictation](https://github.com/lookastraybug/speaker-locked-dictation) (private).
+
 ## Question
 
 Can a local Mac pipeline transcribe only my voice when someone else talks over me, with low leak and under ~2 s delay?
