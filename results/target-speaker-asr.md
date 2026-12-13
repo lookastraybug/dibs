@@ -4,7 +4,7 @@ One take of each clip, one mic, one pair of voices. Use these to compare directi
 
 ## DiCoW v3.3, 2026-12-13
 
-DiCoW is Whisper large-v3-turbo, trained to take frame-by-frame labels: silence, me, someone else, or both. The labels come from LS-EEND (direction B). The voiceprint (direction A, threshold 0.5) then decides which labelled speaker is me, so this is really A + B + E.
+DiCoW is Whisper large-v3-turbo, trained to take frame-by-frame labels: silence, me, someone else, or both. The labels come from LS-EEND (direction B). The voiceprint (direction A, best match over 0.4) then decides which labelled speaker is me, so this is really A + B + E.
 
 | Clip | Parakeet only, own WER | DiCoW, own WER | DiCoW, leak |
 | --- | --- | --- | --- |
@@ -26,20 +26,35 @@ DiCoW is Whisper large-v3-turbo, trained to take frame-by-frame labels: silence,
 
 ### Public voices
 
-20 pairs from LibriSpeech test-clean, not me. The other voice is put in a simulated seat and talks the whole time. Totals over about 1,100 words.
+Pairs from LibriSpeech test-clean, not me. The other voice is put in a simulated seat and talks the whole time. 20 pairs is about 1,100 words.
 
-| Clip | LS-EEND picks me, own WER | Leak | Voiceprint picks me, own WER | Leak |
-| --- | --- | --- | --- | --- |
-| Me alone | 11.7% | 0.2% | 4.0% | 0.2% |
-| Overlap, -10 dB | 12.2% | 0.3% | 4.5% | 0.3% |
-| Overlap, 0 dB | 13.5% | 1.4% | 18.1% | 4.8% |
+First 20 pairs, used to choose the rule for picking me:
 
-- LS-EEND alone failed to recognise 2 of the 20 people, and nothing was typed for them. The voiceprint check fixes both.
-- The check makes equally loud overlap worse, so how it picks the speaker still needs work.
+| Clip | Parakeet only | C, 1 s steps | E, LS-EEND picks me | E, any match over 0.5 | E, best match over 0.4 |
+| --- | --- | --- | --- | --- | --- |
+| Me alone | 9.8%, leak 1.2% | 10.4%, 1.5% | 11.7%, 0.2% | 4.0%, 0.2% | 4.0%, 0.2% |
+| Other person alone | leak 88.1% | leak 67.4% | 0% | 0% | 0% |
+| Overlap, -10 dB | 18.9%, 1.8% | 10.6%, 2.0% | 12.2%, 0.3% | 4.5%, 0.3% | 8.1%, 0.3% |
+| Overlap, 0 dB | 45.4%, 11.3% | 20.0%, 3.2% | 13.5%, 1.4% | 18.1%, 4.8% | 10.1%, 0.6% |
+
+LS-EEND alone missed 2 of the 20 people entirely. The last rule is the one in use. It accepts the single best voiceprint match, and it is tested below on people it was not chosen on.
+
+20 new pairs, by enrollment length:
+
+| Clip | 10 s, own WER | Leak | 30 s, own WER | Leak | 60 s, own WER | Leak |
+| --- | --- | --- | --- | --- | --- | --- |
+| Me alone | 2.5% | 0.3% | 2.5% | 0.3% | 2.5% | 0.3% |
+| Other person alone | | 4.9% | | 4.9% | | 4.9% |
+| Overlap, -10 dB | 2.9% | 0.4% | 2.9% | 0.3% | 8.7% | 0.2% |
+| Overlap, 0 dB | 4.3% | 0.6% | 6.9% | 0.7% | 6.1% | 0.6% |
+
+- **10 s of enrollment is enough here.** Longer clips did not help. The worse longer results come mostly from one or two people whose labels went wrong, so treat the differences as noise.
+- When only the other person talks, 4.9% of their words are still typed, so the target of 2% is not met there.
+- LibriSpeech is clean read speech, and DiCoW was trained on other parts of LibriSpeech, so real rooms will be harder.
 
 ```sh
 bench/.venv/bin/python directions/target-speaker-asr/dicow_v3.py
-bench/.venv/bin/python bench/public_pairs.py dicow
+bench/.venv/bin/python bench/public_pairs.py dicow 20 20 10 30 60
 ```
 
 [Weights](https://huggingface.co/BUT-FIT/DiCoW_v3_3) are CC BY 4.0, 3.6 GB, downloaded with their model code into `models/dicow/`. The authors' own diarizer is non-commercial, so it is not used here.
