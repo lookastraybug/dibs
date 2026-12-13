@@ -1,4 +1,5 @@
 """Runs an audio filter over the shared clips, then transcribes and scores the result with lockbench."""
+import os
 import re
 import subprocess
 import time
@@ -10,7 +11,7 @@ import soundfile as sf
 ROOT = Path(__file__).resolve().parent.parent
 RECORDINGS = ROOT / "recordings"
 RUNS = ROOT / "bench" / "runs"
-LOCKBENCH = ROOT / ".build" / "release" / "lockbench"
+LOCKBENCH = Path(os.environ.get("LOCKBENCH", ROOT / ".build" / "release" / "lockbench"))
 RATE = 16_000
 CLIPS = ["me_solo", "other_solo", "both", "mix0,-5", "mix0.5,-5", "mix0.5,5",
          "mix1,-10", "mix1,-5", "mix1,0", "mix1,5"]

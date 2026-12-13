@@ -82,18 +82,20 @@ do {
         let tracker = try await StreamingSpeakerTracker(directory: models, variant: arguments[3])
         await tracker.enroll(enrollment)
         let engine = try await FluidModels(directory: models)
-        let mine = try await engine.voiceprint(of: enrollment)
-        let speakers = try await tracker.speakers(in: input)
-        for (index, speaker) in speakers.enumerated() where !speaker.ranges.isEmpty {
-            // LS-EEND says who speaks when. The voiceprint decides which of them is me.
+        let mine = try await averageVoiceprint(of: enrollment, with: engine)
+        let speakers = try await tracker.speakers(in: input).filter { !$0.ranges.isEmpty }
+        // LS-EEND says who speaks when. The voiceprint decides which of them is me.
+        var matches: [SpeakerMatch] = []
+        for (index, speaker) in speakers.enumerated() {
             let others = speakers.enumerated().filter { $0.offset != index }.flatMap(\.element.ranges)
             let solo = alone(speaker.ranges, without: others, in: input)
-            var isMe = speaker.enrolled
-            if threshold >= 0, solo.duration >= 1 {
-                isMe = try await cosineSimilarity(mine, engine.voiceprint(of: solo)) >= threshold
-            }
+            let match = solo.duration >= 1 ? try await cosineSimilarity(mine, engine.voiceprint(of: solo)) : nil
+            matches.append(SpeakerMatch(enrolled: speaker.enrolled, match: match))
+        }
+        let me = pickMe(from: matches, threshold: threshold)
+        for (index, speaker) in speakers.enumerated() {
             for range in speaker.ranges {
-                print(String(format: "%@ %.3f %.3f", isMe ? "me" : "other",
+                print(String(format: "%@ %.3f %.3f", me.contains(index) ? "me" : "other",
                     Double(range.lowerBound) / 16_000, Double(range.upperBound) / 16_000))
             }
         }

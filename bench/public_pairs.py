@@ -11,16 +11,18 @@ import soundfile as sf
 
 import harness
 
-METHOD = sys.argv[1]  # extraction or dicow. One per run, because both do not fit in GPU memory together.
+METHOD, FIRST, COUNT = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+SECONDS = [int(x) for x in sys.argv[4:]] or [10, 30, 60]  # enrollment lengths
+# METHOD is gate, extraction or dicow. One per run, because both do not fit in GPU memory together.
 sys.path += [str(harness.ROOT / "directions/extraction"), str(harness.ROOT / "directions/target-speaker-asr")]
 sys.argv = [sys.argv[0]]
 if METHOD == "dicow":
     import dicow_v3
-else:
+elif METHOD == "extraction":
     sys.argv += ["--device", "mps", "--hop", "1", "--history", "3", "--ahead", "0.25"]
     import wesep_bsrnn
 
-PAIRS, LEVELS = 20, [-10, 0]
+LEVELS = [-10, 0]
 folder = harness.RUNS / "public"
 folder.mkdir(parents=True, exist_ok=True)
 
@@ -42,33 +44,40 @@ def add(key, text, mine, other):
     totals[key] += [errors, own, leaked, others]
 
 
-for number in range(PAIRS):
+for number in range(FIRST, FIRST + COUNT):
     me, them = order[number], order[(number + 1) % len(order)]
+    # The second longest utterance is the test. Enrollment uses the others, longest first.
     mine = sorted(speakers[me], key=lambda x: -len(x[0]))
-    enroll, (my_audio, my_text) = mine[0][0], mine[1]
+    my_audio, my_text = mine.pop(1)
+    enrollment = np.concatenate([audio for audio, _ in mine])
     their_audio, their_text = min(speakers[them], key=lambda x: abs(len(x[0]) - len(my_audio)))
     base = folder / f"{number:02}"
-    sf.write(f"{base}-enroll.wav", enroll, harness.RATE)
     scripts = [f"{base}-mine.txt", f"{base}-theirs.txt"]
     for path, text in zip(scripts, (my_text, their_text)):
         open(path, "w").write(text)
     clips = {"me alone": my_audio, "other alone": harness.from_seat(their_audio)}
     clips |= {f"overlap {level} dB": harness.overlay(my_audio, harness.from_seat(their_audio), level) for level in LEVELS}
-    for clip, audio in clips.items():
-        if METHOD == "dicow":
-            path, out = f"{base}-{clip}.wav".replace(" ", "_"), folder / f"{number:02}-{clip}-E.txt".replace(" ", "_")
-            sf.write(path, audio, harness.RATE)
-            out.write_text(dicow_v3.transcribe(path, f"{base}-enroll.wav")[0])
-            add((clip, "E"), out, *scripts)
-            continue
-        versions = {"Parakeet only": (audio, -1), "A": (audio, 0.5)}
-        filtered = wesep_bsrnn.extract(audio, enroll)
-        versions |= {"C": (filtered, -1), "C + gate": (filtered, 0.5)}
-        for label, (samples, threshold) in versions.items():
-            name = f"public/{number:02}-{clip}-{label}".replace(" ", "_")
-            harness.transcribe(samples, threshold, name, f"{base}-enroll.wav", scripts)
-            add((clip, label), harness.RUNS / f"{name}.txt", *scripts)
+    for seconds in SECONDS:
+        enroll = enrollment[:seconds * harness.RATE]
+        enroll_path = f"{base}-enroll{seconds}.wav"
+        sf.write(enroll_path, enroll, harness.RATE)
+        for clip, audio in clips.items():
+            name = f"public/{number:02}-{clip}-{METHOD}{seconds}".replace(" ", "_")
+            if METHOD == "dicow":
+                path, out = f"{base}-{clip}.wav".replace(" ", "_"), harness.RUNS / f"{name}.txt"
+                sf.write(path, audio, harness.RATE)
+                out.write_text(dicow_v3.transcribe(path, enroll_path)[0])
+                add((clip, "E", seconds), out, *scripts)
+                continue
+            versions = {"A": audio} if METHOD == "gate" else {"C + gate": wesep_bsrnn.extract(audio, enroll)}
+            if METHOD == "gate" and seconds == SECONDS[0]:
+                harness.transcribe(audio, -1, name + "-none", enroll_path, scripts)
+                add((clip, "Parakeet only", ""), harness.RUNS / f"{name}-none.txt", *scripts)
+            for label, samples in versions.items():
+                harness.transcribe(samples, 0.5, name, enroll_path, scripts)
+                add((clip, label, seconds), harness.RUNS / f"{name}.txt", *scripts)
 
-print("| Clip | Method | Own WER | Leak |\n| --- | --- | --- | --- |")
-for (clip, label), (errors, own, leaked, others) in totals.items():
-    print(f"| {clip} | {label} | {100 * errors / own:.1f}% | {100 * leaked / others:.1f}% |")
+print("| Clip | Method | Enrollment | Own WER | Leak |\n| --- | --- | --- | --- | --- |")
+for (clip, label, seconds), (errors, own, leaked, others) in sorted(totals.items(), key=lambda x: (x[0][0], x[0][1], x[0][2] or 0)):
+    length = f"{seconds} s" if seconds else ""
+    print(f"| {clip} | {label} | {length} | {100 * errors / own:.1f}% | {100 * leaked / others:.1f}% |")

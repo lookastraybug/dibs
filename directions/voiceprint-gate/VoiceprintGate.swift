@@ -28,7 +28,7 @@ public actor VoiceprintGate: Direction {
     }
 
     public func enroll(_ clip: AudioClip) async throws {
-        enrolled = try await model.voiceprint(of: clip)
+        enrolled = try await averageVoiceprint(of: clip, with: model)
     }
 
     public func transcribe(_ clip: AudioClip) async throws -> DirectionResult {

@@ -16,7 +16,7 @@ from dicow.modeling_dicow import DiCoWForConditionalGeneration  # code from mode
 
 logging.set_verbosity_error()
 MODEL, DEVICE, FRAMES = str(ROOT / "models/dicow"), "mps", 50  # mask frames per second
-CHECK = "-1" if "--unchecked" in sys.argv else "0.5"  # voiceprint match needed to count as me
+CHECK = "0.4"  # voiceprint match needed to count as me
 BLIND = "--blind" in sys.argv  # mark everything as me, to see what the labels add
 CLIPS = [x for x in sys.argv[1:] if not x.startswith("--")] or ["me_solo", "other_solo", "both", "seat-12", "seat-9", "seat-6", "seat0", "mix0,-5", "mix1,5"]
 
