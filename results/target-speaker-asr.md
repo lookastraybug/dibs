@@ -52,6 +52,20 @@ LS-EEND alone missed 2 of the 20 people entirely. The last rule is the one in us
 - **Failures are all or nothing.** The 4.9% leak is one pair out of 20 where the other person was taken for me and nearly all their words were typed. The other 19 leaked nothing. Choosing the right person is now the main risk, not the transcription.
 - LibriSpeech is clean read speech, and DiCoW was trained on other parts of LibriSpeech, so real rooms will be harder.
 
+### Wait after I stop talking, 2026-12-14
+
+On the first part of `both`, MacBook M5 on battery, nothing else running, models already loaded. `directions/target-speaker-asr/latency.py`.
+
+| I spoke for | Labels, whole clip | Voice check | DiCoW | Wait if labels are made live | Wait if not |
+| --- | --- | --- | --- | --- | --- |
+| 3 s | 0.43 s | 0.04 s | 0.35 s | 0.4 s | 0.8 s |
+| 10 s | 0.47 s | 0.10 s | 0.47 s | 0.6 s | 1.0 s |
+| 30 s | 0.65 s | 0.07 s | 1.18 s | 1.2 s | 1.9 s |
+| 60 s | 0.96 s | 0.07 s | 2.03 s | 2.1 s | 3.1 s |
+
+- **Under the 2 s target for anything up to about 30 s,** even without live labels.
+- LS-EEND is a live model, so labels should be ready when I stop. The waits are added up from the parts, not measured in a running app, and leave out the time to notice that I stopped.
+
 ```sh
 bench/.venv/bin/python directions/target-speaker-asr/dicow_v3.py
 bench/.venv/bin/python bench/public_pairs.py dicow 20 20 10 30 60

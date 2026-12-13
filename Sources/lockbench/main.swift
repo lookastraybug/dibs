@@ -83,7 +83,10 @@ do {
         await tracker.enroll(enrollment)
         let engine = try await FluidModels(directory: models)
         let mine = try await averageVoiceprint(of: enrollment, with: engine)
+        let clock = ContinuousClock()
+        let start = clock.now
         let speakers = try await tracker.speakers(in: input).filter { !$0.ranges.isEmpty }
+        let tracked = clock.now
         // LS-EEND says who speaks when. The voiceprint decides which of them is me.
         var matches: [SpeakerMatch] = []
         for (index, speaker) in speakers.enumerated() {
@@ -93,6 +96,16 @@ do {
             matches.append(SpeakerMatch(enrolled: speaker.enrolled, match: match))
         }
         let me = pickMe(from: matches, threshold: threshold)
+        // Details go to stderr so the labels stay easy to read by other tools.
+        var details = String(format: "labels %.3f s, voice check %.3f s", (tracked - start) / .seconds(1), (clock.now - tracked) / .seconds(1))
+        for (index, speaker) in speakers.enumerated() {
+            details += String(format: "\n%@ match %.3f%@", me.contains(index) ? "me" : "other",
+                matches[index].match ?? .nan, speaker.enrolled ? ", linked to enrollment" : "")
+            details += ", speaks " + speaker.ranges.map {
+                String(format: "%.1f-%.1f", Double($0.lowerBound) / 16_000, Double($0.upperBound) / 16_000)
+            }.joined(separator: " ")
+        }
+        FileHandle.standardError.write(Data((details + "\n").utf8))
         for (index, speaker) in speakers.enumerated() {
             for range in speaker.ranges {
                 print(String(format: "%@ %.3f %.3f", me.contains(index) ? "me" : "other",
