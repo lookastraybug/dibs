@@ -1,4 +1,4 @@
-"""Directions A, C and E on public voices (LibriSpeech test-clean), because my recordings have only one pair."""
+"""Directions A, C, E and G on public voices (LibriSpeech test-clean), because my recordings have only one pair."""
 import io
 import random
 import re
@@ -13,14 +13,17 @@ import harness
 
 METHOD, FIRST, COUNT = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 SECONDS = [int(x) for x in sys.argv[4:]] or [10, 30, 60]  # enrollment lengths
-# METHOD is gate, extraction or dicow. One per run, because both do not fit in GPU memory together.
-sys.path += [str(harness.ROOT / "directions/extraction"), str(harness.ROOT / "directions/target-speaker-asr")]
+# METHOD is gate, extraction, dicow or vad. One per run, because both do not fit in GPU memory together.
+sys.path += [str(harness.ROOT / "directions" / x) for x in ("extraction", "target-speaker-asr", "personal-vad")]
 sys.argv = [sys.argv[0]]
 if METHOD == "dicow":
     import dicow_v3
 elif METHOD == "extraction":
     sys.argv += ["--device", "mps", "--hop", "1", "--history", "3", "--ahead", "0.25"]
     import wesep_bsrnn
+elif METHOD == "vad":
+    import run as personal_vad
+    from mixtures import enrollment as voice_of
 
 LEVELS = [-10, 0]
 folder = harness.RUNS / "public"
@@ -68,6 +71,12 @@ for number in range(FIRST, FIRST + COUNT):
                 sf.write(path, audio, harness.RATE)
                 out.write_text(dicow_v3.transcribe(path, enroll_path)[0])
                 add((clip, "E", seconds), out, *scripts)
+                continue
+            if METHOD == "vad":
+                filtered = personal_vad.extract(audio, voice_of(enroll))
+                for label, threshold in {"G": -1, "G + gate": 0.5}.items():
+                    harness.transcribe(filtered, threshold, name, enroll_path, scripts)
+                    add((clip, label, seconds), harness.RUNS / f"{name}.txt", *scripts)
                 continue
             versions = {"A": audio} if METHOD == "gate" else {"C + gate": wesep_bsrnn.extract(audio, enroll)}
             if METHOD == "gate" and seconds == SECONDS[0]:
