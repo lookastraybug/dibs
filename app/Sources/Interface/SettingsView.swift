@@ -74,7 +74,7 @@ struct SettingsView: View {
             ForEach(Choice.allCases, id: \.self) { Text(label($0)) }
         }
         if theme == .native {
-            picker.pickerStyle(.menu)
+            picker.pickerStyle(.menu).tint(nil)  // Or the values turn blue.
         } else {
             LabeledContent(title) {
                 Menu { picker.pickerStyle(.inline).labelsHidden() } label: { Text(label(selection.wrappedValue)) }

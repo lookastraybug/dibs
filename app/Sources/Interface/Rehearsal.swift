@@ -40,10 +40,9 @@ enum Rehearsal {
         try await Task.sleep(for: .seconds(0.5))
         TrackpadPress.handle(interface.pressed)
         TrackpadPress.setEnabled(true)
-        let before = (preferences.talking, preferences.display)
-        preferences.display = .pill
+        let before = preferences.talking
         defer {
-            (preferences.talking, preferences.display) = before
+            preferences.talking = before
             if window.isKeyWindow { mouse(.mouseMoved, at: pointer) }
         }
 
@@ -51,28 +50,6 @@ enum Rehearsal {
             ("shortcut", .tap, press), ("shortcut", .hold, press),
             ("trackpad", .tap, touch), ("trackpad", .hold, touch),
         ]
-        if let clip = clips.first {  // Stops with a click on the pill. The field has to keep the keyboard.
-            field.string = ""
-            dictation.playsInstead = clip
-            preferences.talking = .tap
-            press(true); press(false)
-            try await Task.sleep(for: .seconds(0.6 + AudioClip(contentsOf: clip).duration))
-            let pill = interface.overlay.bubblePanel
-            let middle = CGPoint(x: pill.bubbleFrame.midX, y: pill.bubbleFrame.midY)
-            print("clicks pass beside the pill: \(pill.panel.ignoresMouseEvents)")
-            mouse(.mouseMoved, at: middle)
-            try await Task.sleep(for: .seconds(0.2))
-            guard window.isKeyWindow, !pill.panel.ignoresMouseEvents else { throw Interrupted() }
-            mouse(.leftMouseDown, at: middle)
-            mouse(.leftMouseUp, at: middle)
-            try await Task.sleep(for: .seconds(0.3))
-            print("after a click on the pill: \(dictation.state), field still has the keyboard: \(window.isKeyWindow)")
-            while dictation.state == .transcribing { try await Task.sleep(for: .milliseconds(100)) }
-            try await Task.sleep(for: .seconds(0.3))
-            print("typed: \(field.string)")
-            mouse(.mouseMoved, at: CGPoint(x: window.frame.midX, y: window.frame.midY))
-            if dictation.state == .listening { dictation.toggle(); try await Task.sleep(for: .seconds(5)) }
-        }
         for clip in clips {
             for (name, talking, set) in ways {
                 guard window.isKeyWindow, NSApp.isActive else { throw Interrupted() }
@@ -94,6 +71,51 @@ enum Rehearsal {
                 print("\(clip.lastPathComponent)\t\(name), \(talking.label)\t\(during)\t\(dictation.problem ?? "no problem")\ttyped: \(field.string)")
             }
         }
+    }
+
+    /// Stops a dictation with a click on the pill, then clicks a message. Only this app gets the clicks, so it needs no
+    /// permission. The pointer is made up too. The app in front has to stay in front.
+    static func click(through clip: URL, enrollment: URL?, dictation: Dictation, preferences: Preferences, interface: Interface) async throws {
+        await dictation.load()
+        try await dictation.check([], enrollment: enrollment)
+        let before = preferences.display
+        preferences.display = .pill
+        defer { preferences.display = before }
+        let pill = interface.overlay.bubblePanel
+        func inFront() -> String { NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none" }
+        func point(at place: CGPoint) async throws -> Bool {
+            pill.pointer = { place }
+            try await Task.sleep(for: .seconds(0.3))
+            return NSWindow.windowNumber(at: place, belowWindowWithWindowNumber: 0) == pill.panel.windowNumber
+        }
+        func click() async throws {
+            let frame = pill.bubbleFrame, place = CGPoint(x: frame.midX, y: frame.midY)
+            print("  takes clicks beside it: \(try await point(at: CGPoint(x: frame.minX - 30, y: frame.midY))), on it: \(try await point(at: place))")
+            let front = inFront()
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                guard let event = NSEvent.mouseEvent(
+                    with: type, location: pill.panel.convertPoint(fromScreen: place), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: pill.panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
+                NSApp.postEvent(event, atStart: false)
+                try await Task.sleep(for: .milliseconds(80))
+            }
+            print("  app in front stayed: \(front == inFront()), pill took the keyboard: \(pill.panel.isKeyWindow)")
+        }
+
+        dictation.playsInstead = clip
+        dictation.toggle()
+        try await Task.sleep(for: .seconds(AudioClip(contentsOf: clip).duration))
+        print("pill, while \(dictation.state)")
+        try await click()
+        print("  then: \(dictation.state)")
+        while dictation.state == .transcribing { try await Task.sleep(for: .milliseconds(100)) }
+        print("  text: \(dictation.lastText ?? "none")")
+        dictation.notify("Did not recognize your voice.", .setUpVoice)
+        try await Task.sleep(for: .seconds(1))
+        print("message")
+        try await click()
+        try await Task.sleep(for: .seconds(0.5))
+        print("  then open: \(NSApp.windows.filter { $0.isVisible && !$0.title.isEmpty }.map(\.title))")
     }
 
     /// The first launch, for real: cancelled early, then to the end.

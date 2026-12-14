@@ -54,9 +54,10 @@ enum Theme: String, CaseIterable {
 struct Palette {
     let background, surface, text, secondary, hairline, accent, textOnAccent: NSColor
 
+    /// Always blue, whatever the accent color in System Settings is.
     static let system = Palette(
         background: .windowBackgroundColor, surface: .controlBackgroundColor, text: .labelColor, secondary: .secondaryLabelColor,
-        hairline: .separatorColor, accent: .controlAccentColor, textOnAccent: .alternateSelectedControlTextColor)
+        hairline: .separatorColor, accent: .systemBlue, textOnAccent: .alternateSelectedControlTextColor)
     static let aqua = Palette(
         background: .pair(0xEFEFEF, 0x292B2F), surface: .pair(0xFFFFFF, 0x17181B), text: .pair(0x111111, 0xF0F0F2),
         secondary: .pair(0x555555, 0xB4B6BC), hairline: .pair(0xB4B4B4, 0x0E0F11), accent: .pair(0x2F7FE8, 0x4F9BEB),
@@ -207,23 +208,22 @@ struct ThemedProgress: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        if theme == .native {
-            ProgressView(value: value)
-        } else {
-            let shape = RoundedRectangle(cornerRadius: theme == .aqua ? 6 : 3)
-            GeometryReader { space in
+        let shape = RoundedRectangle(cornerRadius: theme == .sky ? 3 : 6)
+        GeometryReader { space in
+            let width = max(space.size.height, space.size.width * value)
+            if theme == .native {  // The system's bar turns grey when the window is not in front.
+                shape.fill(.quaternary).overlay(alignment: .leading) { shape.fill(.tint).frame(width: width) }
+            } else {
                 shape.fill(Color(theme.colors.surface))
                     .overlay { shape.strokeBorder(Color(theme.colors.hairline)) }
-                    .overlay(alignment: .leading) {
-                        Raised(shape: shape, isColored: true).frame(width: max(space.size.height, space.size.width * value))
-                    }
+                    .overlay(alignment: .leading) { Raised(shape: shape, isColored: true).frame(width: width) }
             }
-            .frame(height: 12)
-            .animation(.easeOut(duration: 0.4), value: value)
-            .accessibilityElement()
-            .accessibilityLabel("Progress")
-            .accessibilityValue(value.formatted(.percent.precision(.fractionLength(0))))
         }
+        .frame(height: theme == .native ? 6 : 12)
+        .animation(.easeOut(duration: 0.4), value: value)
+        .accessibilityElement()
+        .accessibilityLabel("Progress")
+        .accessibilityValue(value.formatted(.percent.precision(.fractionLength(0))))
     }
 }
 

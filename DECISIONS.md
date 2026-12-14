@@ -56,7 +56,7 @@ Newest last.
 - **Capitals and punctuation come from Parakeet, words only from DiCoW.** DiCoW was trained without them. Copying only the marks costs no download and no measurable wait, and cannot let in someone else's words.
 - **Every build is signed with the same certificate,** so macOS keeps the permissions after a rebuild. A Developer ID is used once there is one, and Apple Development until then. Notarizing waits until the interface settles.
 - **Dibs keeps its files in Application Support,** so it never needs access to Documents. Only the test copy uses this folder.
-- **The app looks like the rest of the Mac by default,** with standard windows and menus, Liquid Glass for the pill, light and dark mode, and the accent color chosen in System Settings. Chosen by arya. Aqua Gel and Sky Glass are the other themes, chosen in Settings. The menu is the system's in all of them.
+- **The app looks like the rest of the Mac by default,** with standard windows and menus, Liquid Glass for the pill, and light and dark mode. Chosen by arya. The accent is always blue, also chosen by arya, whatever System Settings says. Aqua Gel and Sky Glass are the other themes, chosen in Settings. The menu is the system's in all of them.
 - **Dibs needs macOS 26.** Chosen by arya, so there is one version of the glass and no fallback.
 - **The pill takes clicks, only on itself,** and never takes the keyboard from the app in front. Chosen by arya. A click stops the dictation, and a click on a message does what it asks for.
 - **The app icon is the Aqua gel,** number 10 on the icon canvas. Chosen by arya. The menu bar icon is never a microphone, since macOS shows its own right beside it.

@@ -10,7 +10,7 @@ final class EdgeGlow {
     private var pictures: [Look: (near: CGImage, far: CGImage)] = [:]
     private var drawnFor: (frame: CGRect, accent: NSColor)?
     private(set) var look = Look.off
-    var color = NSColor.controlAccentColor
+    var color = NSColor.systemBlue
 
     /// Draws the pictures, which takes about half a second. Do it before they are needed.
     func prepare() {

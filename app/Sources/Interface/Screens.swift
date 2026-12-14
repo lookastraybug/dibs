@@ -6,10 +6,8 @@ enum Screens {
 
     static func save(to folder: URL, dictation: Dictation, preferences: Preferences) async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        // In front, the windows look like they do in use. Otherwise they stay behind the desktop picture, out of the way.
-        let isInFront = UserDefaults.standard.bool(forKey: "inFront")
-        let level = isInFront ? NSWindow.Level.floating : NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
-        if isInFront { NSApp.activate(ignoringOtherApps: true) }
+        // Behind the desktop picture, out of the way.
+        let level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
         let bubble = Bubble(), setup = Setup(dictation: dictation)
         for (name, look) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             NSApp.appearance = NSAppearance(named: look)
@@ -20,7 +18,7 @@ enum Screens {
                 if window.styleMask.contains(.titled) { window.dress(in: preferences.theme) }
                 window.level = level
                 window.center()
-                if isInFront { window.makeKeyAndOrderFront(nil) } else { window.orderFrontRegardless() }
+                window.orderFrontRegardless()
                 try await Task.sleep(for: .seconds(0.8))
                 try picture(of: [window, back], area: window.frame.insetBy(dx: -30, dy: -30))?
                     .write(to: folder.appending(path: "\(preferences.theme)-\(title)-\(name).png"))
@@ -29,11 +27,11 @@ enum Screens {
             dictation.pretend(.ready)
             for (title, isOpen) in [("settings", false), ("settings-advanced", true)] {
                 UserDefaults.standard.set(isOpen, forKey: "showsAdvanced")
-                try await shoot(title, NSWindow(title: "Dibs Settings", SettingsView(dictation: dictation, preferences: preferences) {}))
+                try await shoot(title, NSWindow(title: "Dibs Settings", SettingsView(dictation: dictation, preferences: preferences) {}.environment(\.controlActiveState, .key)))
             }
             for (title, state, words) in [("setup-models", Dictation.State.needsModels, 0), ("setup-voice", .recordingVoice, 18), ("setup-typing", .ready, 0)] {
                 dictation.pretend(state, wordsRead: words)
-                let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup, preferences: preferences))
+                let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup, preferences: preferences).environment(\.controlActiveState, .key))
                 window.subtitle = "\(setup.step.rawValue) of 3"
                 try await shoot(title, window)
             }

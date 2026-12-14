@@ -34,3 +34,9 @@ live/run.sh
 The first time, it records 10 s of my voice. Then Enter starts and stops a dictation. `--check` shows `scripts/short-a.txt` to read and scores it, while the other person reads `scripts/short-b.txt`. `--check long` uses recording scripts A and B. `--enroll` records my voice again, and `--forget` drops what it learned. Everything stays in `recordings/live`, and only the last dictation's audio is kept. The log there includes the typed text.
 
 For a real session without scripts, `--keep` saves the audio and text in `recordings/sessions`, including anyone else's voice, so ask them first. `--review` then shows the typed text next to drafts of what each of us said. To score a take, save the right words as `NNN-mine.txt` in the session folder and run it again.
+
+## Pictures of the app
+
+`open -g -n -W "app/build-test/Dibs Test.app" --args -theme aqua -screens <folder>` draws every window, the pill and the menu bar icons in light and dark, behind the desktop picture. Build the test copy first with `app/build.sh test`. The themes are `native`, `aqua` and `sky`, and the latest pictures are in [ux/screens](ux/screens).
+
+`-click <clip> -enroll <recording>` stops a dictation with a click on the pill, and clicks a message.

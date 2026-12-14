@@ -66,6 +66,7 @@ final class BubblePanel {
     let bubble: Bubble
     let panel = NSPanel.overlay()
     private var watching: Task<Void, Never>?
+    var pointer: () -> CGPoint = { NSEvent.mouseLocation }
 
     init(bubble: Bubble, dictation: Dictation, preferences: Preferences) {
         self.bubble = bubble
@@ -81,7 +82,7 @@ final class BubblePanel {
         // A panel takes clicks everywhere or nowhere, so switch as the pointer moves over the bubble.
         watching = watching ?? Task { [weak self] in
             while !Task.isCancelled {
-                self?.follow(NSEvent.mouseLocation)
+                self?.followPointer()
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
@@ -101,8 +102,8 @@ final class BubblePanel {
             width: bubble.frame.width, height: bubble.frame.height)
     }
 
-    private func follow(_ pointer: CGPoint) {
-        let takesClicks = bubble.action != nil && bubble.content != .nothing && bubbleFrame.contains(pointer)
+    private func followPointer() {
+        let takesClicks = bubble.action != nil && bubble.content != .nothing && bubbleFrame.contains(pointer())
         if panel.ignoresMouseEvents == takesClicks { panel.ignoresMouseEvents = !takesClicks }
     }
 }
