@@ -10,7 +10,7 @@ First version, 2026-12-14. Recordings played at real speed through the built app
 
 Same text quality as the terminal version.
 
-- **Memory:** about 2.8 GB for the speech engine and 0.1 GB for the app, for as long as it is open.
+- **Memory:** about 2.8 GB for the speech engine and 0.1 GB for the app, for as long as it is open. That was with Python. It is now about 1.2 GB, see [native-port](native-port.md).
 - **One test stopped early.** The first version ended after three of five clips, with no error. Repeats with the same version finished, and so did the final one. The cause is not known. The app now asks macOS not to slow it down while it works, which may or may not be related.
 
 | Part | State |
@@ -40,7 +40,7 @@ From the app's log of arya's tries between 10:30 and 10:34:
 - **Why the first two were turned down is unknown.** Those takes were not kept. The old setup recording is not clearly bad: the old and new ones match each other at 0.79 and 0.80, well over the 0.5 to 0.6 needed, also after a restart. From now on the log keeps how long and loud each dictation was and how well each voice matched, never the words.
 - The speech engine is started again, and the dictation retried once, if it stops halfway. Not tested.
 
-Read the log: `log show --last 1h --predicate 'subsystem == "com.lookastraybug.speaker-lock"'`
+Read the log: `log show --last 1h --predicate 'subsystem == "com.lookastraybug.dibs"'`
 
 ## Start to finish, with recordings
 
