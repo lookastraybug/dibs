@@ -36,6 +36,17 @@ enum Talking: String, CaseIterable {
     }
 }
 
+enum TextAppears: String, CaseIterable {
+    case after, live
+
+    var label: String {
+        switch self {
+        case .after: "When I stop"
+        case .live: "As I talk"
+        }
+    }
+}
+
 @Observable
 final class Preferences {
     var display = saved("display") ?? Display.pill {
@@ -43,6 +54,9 @@ final class Preferences {
     }
     var trigger = saved("trigger") ?? Trigger.keyboard {
         didSet { UserDefaults.standard.set(trigger.rawValue, forKey: "trigger") }
+    }
+    var textAppears = saved("textAppears") ?? TextAppears.after {
+        didSet { UserDefaults.standard.set(textAppears.rawValue, forKey: "textAppears") }
     }
     var talking = saved("talking") ?? Talking.tap {
         didSet { UserDefaults.standard.set(talking.rawValue, forKey: "talking") }

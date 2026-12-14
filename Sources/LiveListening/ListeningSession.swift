@@ -39,6 +39,8 @@ public actor ListeningSession {
     private var voice: LearnedVoice?
     private var latest: Heard?
     private var listening: Task<(AudioClip, Double), Error>?
+    private var showing: Task<Void, Never>?
+    private var reading: ReadAlong?
 
     public nonisolated var enrollmentFile: URL { folder.appending(path: "enroll.wav") }
     private var voiceFile: URL { folder.appending(path: "voice.json") }
@@ -61,6 +63,7 @@ public actor ListeningSession {
     /// Gets ready again after something went wrong.
     public func recover() async {
         listening = nil
+        showing?.cancel()
         if voice != nil { try? await tracker.begin() }
     }
 
@@ -77,16 +80,62 @@ public actor ListeningSession {
         try await tracker.begin()
     }
 
+    /// Records someone reading `script`, for as long as they need. Give the result to `enroll`.
+    public func readAloud(
+        _ script: String, from stream: AsyncStream<[Float]>, progress: @escaping @Sendable (ReadAlong) -> Void
+    ) async throws -> AudioClip {
+        reading = ReadAlong(script: script)
+        let live = LiveText(engine: engine, voiceprint: nil)
+        let following = Task { await live.run { await self.follow($0, progress) } }
+        defer {
+            following.cancel()
+            reading = nil
+        }
+        var clip = AudioClip(samples: [])
+        for await samples in stream {
+            clip.samples += samples
+            await live.add(samples)
+            if reading?.isDone == true { break }
+        }
+        try Task.checkCancellation()
+        return try await withoutPauses(clip)
+    }
+
+    private func follow(_ update: LiveText.Update, _ progress: @Sendable (ReadAlong) -> Void) {
+        reading?.hear(update.text, speech: update.speech, quiet: update.quiet)
+        if let reading { progress(reading) }
+    }
+
+    /// Long silences would count as part of my voice, so keep only a short one between phrases.
+    private func withoutPauses(_ clip: AudioClip) async throws -> AudioClip {
+        let edge = AudioClip.sampleRate / 5
+        var samples: [Float] = [], last = 0
+        for phrase in try await engine.speech(in: clip) {
+            let start = max(last, phrase.lowerBound - edge), end = min(clip.samples.count, phrase.upperBound + edge)
+            guard end > start else { continue }
+            samples += clip.samples[start..<end]
+            last = end
+        }
+        return AudioClip(samples: samples)
+    }
+
     public func forget() throws {
         voice?.forget()
         try save()
     }
 
     /// Labels speakers while the audio arrives, so little is left to do when I stop.
-    /// `level` gets the loudness of every piece of audio, in dB.
-    public func listen(to stream: AsyncStream<[Float]>, level: @escaping @Sendable (Float) -> Void = { _ in }) throws {
-        guard voice != nil else { throw ListeningError.notEnrolled }
+    /// `level` gets the loudness of every piece of audio, in dB. `live` gets a rough idea of
+    /// what is said and by whom, with the words only if `words`.
+    public func listen(
+        to stream: AsyncStream<[Float]>, level: @escaping @Sendable (Float) -> Void = { _ in },
+        live: (@Sendable (LiveText.Update) -> Void)? = nil, words: Bool = true
+    ) throws {
+        guard let voice else { throw ListeningError.notEnrolled }
         let tracker = tracker
+        let report = live
+        let live = report.map { _ in LiveText(engine: engine, voiceprint: voice.voiceprint, words: words) }
+        if let live, let report { showing = Task(priority: .utility) { await live.run { report($0) } } }
         listening = Task {
             var clip = AudioClip(samples: [])
             var waiting: [Float] = []
@@ -94,6 +143,7 @@ public actor ListeningSession {
             let step = AudioClip.sampleRate / 10
             for await samples in stream {
                 clip.samples += samples
+                await live?.add(samples)
                 level(AudioClip(samples: samples).loudness)
                 waiting += samples
                 while waiting.count >= step {
@@ -112,6 +162,7 @@ public actor ListeningSession {
     public func finish() async throws -> Heard {
         guard let listening, let voice else { throw ListeningError.notRecording }
         self.listening = nil
+        showing?.cancel()
         let (clip, busy) = try await listening.value
         var mark = ContinuousClock.now
         func lap() -> Double {

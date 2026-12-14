@@ -57,8 +57,22 @@ func screens() throws {
     try draw("settings", SettingsWindow(dictation: dictation, preferences: preferences, window: nil) {})
     try draw("popover", Popover(dictation: dictation, preferences: preferences) {})
     try draw("voice", VoiceWindow(dictation: dictation, window: nil))
-    try draw("pill", Pill(dictation: dictation))
+    try draw("pill", Pill(isListening: true, level: 0.8))
+    try draw("pill-short", Pill(isListening: true, level: 0.8, text: "Next would be"))
+    try draw("pill-long", Pill(isListening: true, level: 0.8, text: String(repeating: "Next would be to close the open window and check. ", count: 4)))
     try draw("notice", Notice(text: "Did not recognize your voice."))
     try draw("ring", PressRing(dictation: dictation).frame(width: 18, height: 18))
-    try draw("glow", EdgeGlow(dictation: dictation).frame(width: 400, height: 250))
+    if let screen = NSScreen.main {
+        let size = screen.frame.size, outline = EdgeGlow.outline(of: screen)
+        for (name, color, strength) in [("glow", Theme.blue, 1.0), ("glow-quiet", Theme.grey, 0.5)] {
+            let light = try #require(EdgeGlow.draw(outline, size: size, scale: 2, color: NSColor(color), strength: strength))
+            for (kind, back) in [("light", Color.white), ("dark", Color(hex: 0x1E1E22))] {
+                try draw("\(name)-\(kind)", ZStack {
+                    back
+                    Image(decorative: light.far, scale: 0.5)
+                    Image(decorative: light.near, scale: 2)
+                }.frame(width: size.width, height: size.height).clipShape(Path(outline).applying(.init(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: size.height))).background(.black))
+            }
+        }
+    }
 }

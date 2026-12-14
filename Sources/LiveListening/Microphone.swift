@@ -41,6 +41,7 @@ public actor Microphone {
     }
 
     public func stop() async {
+        guard continuation != nil else { return }
         // The last words are still on their way from the microphone.
         try? await Task.sleep(for: .milliseconds(120))
         engine.inputNode.removeTap(onBus: 0)

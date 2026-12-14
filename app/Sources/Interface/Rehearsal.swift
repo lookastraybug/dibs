@@ -73,6 +73,17 @@ enum Rehearsal {
         }
     }
 
+    /// Shows every look of the edge glow for a few seconds. It lets clicks through and takes no keys.
+    static func showGlow() async {
+        let glow = EdgeGlow()
+        for look in [EdgeGlow.Look.me, .quiet, .me, .off] {
+            let before = clock()
+            glow.show(look)
+            try? await Task.sleep(for: .seconds(4))
+            print("\(look): \(Double(clock() - before) / Double(CLOCKS_PER_SEC) / 4 * 100)% processor")
+        }
+    }
+
     private static func press(_ isDown: Bool) {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_K), keyDown: isDown)
         event?.flags = [.maskControl, .maskAlternate, .maskShift, .maskCommand]

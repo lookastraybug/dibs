@@ -40,3 +40,6 @@ Newest last.
 - **The trackpad uses a long press, not a deep press.** macOS does not pass deep presses on to other apps.
 - **Failures always show on screen,** whatever the display style.
 - **Look:** light, quiet and rounded, with one blue. arya asked for tasteful and not over the top, so no gloss or heavy shadows.
+- **Voice setup follows the words, not a clock.** arya did not like the timed recording.
+- **Text while talking is shown, never typed.** It is rough and can hold someone else's words for a moment.
+- **Move DiCoW from Python to Swift with MLX.** Chosen by arya. Python stays in the app until the Swift version matches it.

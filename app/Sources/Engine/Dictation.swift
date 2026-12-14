@@ -11,7 +11,7 @@ final class Dictation {
         case loading
         case needsVoice
         case startingMicrophone
-        case recordingVoice(since: Date)
+        case recordingVoice
         case checkingVoice
         case ready
         case listening
@@ -19,7 +19,12 @@ final class Dictation {
         case failed
     }
 
-    static let enrollmentSeconds = 10.0
+    /// About 17 s at a normal pace, in the kind of words I dictate.
+    static let script = """
+        Look at the login page and find out why the button stays disabled after I enter my password. Fix the bug, then \
+        write a test for it, and run the whole suite before you tell me it works. If anything else looks broken, make a \
+        short list and ask me first.
+        """
 
     private(set) var state = State.loading
     private(set) var problem: String?
@@ -27,6 +32,13 @@ final class Dictation {
     private(set) var untypedText: String?
     /// How loud the microphone is right now, from 0 to 1.
     private(set) var level = 0.0
+    /// Rough words while I talk. May hold someone else's, and is never typed.
+    private(set) var liveText = ""
+    var showsLiveText = false
+    /// A rough guess while I talk, only made when `tellsVoicesApart`.
+    private(set) var hearsSomeoneElse = false
+    var tellsVoicesApart = false
+    private(set) var reading = ReadAlong(script: script)
     private(set) var canType = Typing.isAllowed
     /// Saves audio and text of every dictation, including anyone else's voice. Off by default.
     var keepsAudio = UserDefaults.standard.bool(forKey: "keepsAudio") {
@@ -48,6 +60,7 @@ final class Dictation {
     private var heldSince: ContinuousClock.Instant?
     /// Too short to be speech, such as a press meant for something else.
     private var wasTap = false
+    private var settingUp: Task<Bool, Never>?
     /// Keeps macOS from slowing the app down while it works behind other apps.
     private var activity: (any NSObjectProtocol)?
 
@@ -116,21 +129,44 @@ final class Dictation {
         if state == .listening { Task { await stop(discarding: wasTap) } }
     }
 
-    func recordVoice() async -> Bool {
+    /// Listens while I read the script, until it has heard enough. Returns whether my voice is set up.
+    func setUpVoice() async -> Bool {
         guard canRecordVoice, let session else { return false }
+        let task = Task { await setUpVoice(session) }
+        settingUp = task
+        return await task.value
+    }
+
+    func cancelVoice() {
+        guard state == .startingMicrophone || state == .recordingVoice, let settingUp else { return }
+        settingUp.cancel()
+        Task { await microphone.stop() }
+    }
+
+    private func setUpVoice(_ session: ListeningSession) async -> Bool {
         let before = state
         problem = nil
         state = .startingMicrophone
         do {
-            let clip = try await microphone.record(seconds: Self.enrollmentSeconds) {
-                await MainActor.run { self.state = .recordingVoice(since: .now) }
+            let sound = try await sound()
+            reading = ReadAlong(script: Self.script)
+            state = .recordingVoice
+            let clip = try await session.readAloud(Self.script, from: sound) { reading in
+                Task { @MainActor in self.reading = reading }
             }
+            if playsInstead == nil { await microphone.stop() }
             state = .checkingVoice
             try await session.enroll(clip)
             state = .ready
+            log.notice("voice set up: \(clip.duration, format: .fixed(precision: 1)) s, \(self.reading.read) of \(self.reading.words.count) words")
             return true
         } catch {
-            problem = "\(error)"
+            if !(error is CancellationError) {
+                log.error("voice setup: \(error, privacy: .public)")
+                problem = "\(error)"
+            }
+            await microphone.stop()
+            reading = ReadAlong(script: Self.script)
             state = before
             return false
         }
@@ -156,9 +192,17 @@ final class Dictation {
         problem = nil
         state = .startingMicrophone
         do {
-            try await session.listen(to: sound()) { loudness in
-                Task { @MainActor in self.level = min(max(Double(loudness + 55) / 30, 0), 1) }
+            liveText = ""
+            hearsSomeoneElse = false
+            let show: @Sendable (LiveText.Update) -> Void = { update in
+                Task { @MainActor in
+                    self.liveText = update.text
+                    self.hearsSomeoneElse = update.isSomeoneElse
+                }
             }
+            try await session.listen(to: sound(), level: { loudness in
+                Task { @MainActor in self.level = min(max(Double(loudness + 55) / 30, 0), 1) }
+            }, live: showsLiveText || tellsVoicesApart ? show : nil, words: showsLiveText)
             state = .listening
         } catch { await recover(from: error) }
     }
@@ -227,6 +271,22 @@ final class Dictation {
         }
     }
 
+    /// Reads a recording as if someone were setting up their voice. Returns how many words lit up, over time.
+    func rehearseVoice(_ clip: URL) async -> (isSetUp: Bool, steps: [Int], progress: Double) {
+        playsInstead = clip
+        defer { playsInstead = nil }
+        var steps: [Int] = []
+        let watching = Task {
+            while !Task.isCancelled {
+                if state == .recordingVoice, steps.last != reading.read { steps.append(reading.read) }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+        let isSetUp = await setUpVoice()
+        watching.cancel()
+        return (isSetUp, steps, reading.progress)
+    }
+
     private func endActivity() {
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
         activity = nil
@@ -270,14 +330,27 @@ extension Dictation {
     func check(_ clips: [URL], enrollment: URL?) async throws {
         if let enrollment, let session {
             let clip = try AudioClip(contentsOf: enrollment)
-            try await session.enroll(clip[0..<Int(Self.enrollmentSeconds) * AudioClip.sampleRate])
+            try await session.enroll(clip[0..<10 * AudioClip.sampleRate])
             state = .ready
         }
         guard let session else { throw TranscriberError(description: problem ?? "Not loaded.") }
         activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Checking")
         defer { endActivity() }
         for clip in clips {
-            try await session.listen(to: play(clip))
+            liveText = ""
+            let began = ContinuousClock.now
+            let show: @Sendable (LiveText.Update) -> Void = { update in
+                Task { @MainActor in
+                    if update.text != self.liveText { print("  live: \(update.text)") }
+                    if update.isSomeoneElse != self.hearsSomeoneElse {
+                        print("  \(update.isSomeoneElse ? "someone else" : "me") from \(ContinuousClock.now - began)")
+                    }
+                    self.liveText = update.text
+                    self.hearsSomeoneElse = update.isSomeoneElse
+                }
+            }
+            try await session.listen(
+                to: play(clip), live: showsLiveText || tellsVoicesApart ? show : nil, words: showsLiveText)
             state = .transcribing
             try await Task.sleep(for: .seconds(AudioClip(contentsOf: clip).duration))
             let stopped = ContinuousClock.now

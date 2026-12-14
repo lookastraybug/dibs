@@ -7,6 +7,7 @@ final class Overlay {
     private var panels: [NSPanel] = []
     private var following: Task<Void, Never>?
     private var message: NSPanel?
+    let glow = EdgeGlow()
 
     init(dictation: Dictation, preferences: Preferences) {
         self.dictation = dictation
@@ -18,15 +19,26 @@ final class Overlay {
         panels.forEach { $0.close() }
         panels = []
         if dictation.state == .listening { message?.close() }
+        updateGlow()
         guard dictation.state == .listening || dictation.state == .transcribing else { return }
 
         switch preferences.display {
-        case .pill: showPill()
+        case .pill: if !dictation.showsLiveText { showPill() }
         case .caret: showCaret()
-        case .glow: if let screen = NSScreen.main { show(EdgeGlow(dictation: dictation), in: screen.frame) }
-        case .icon: break
+        case .glow, .icon: break
         }
+        if dictation.showsLiveText { showPill() }
         if preferences.trigger == .trackpad { showRing() }
+    }
+
+    /// Blue while I talk, faint grey while someone else does or while it types.
+    func updateGlow() {
+        switch dictation.state {
+        case _ where preferences.display != .glow: glow.show(.off)
+        case .listening: glow.show(dictation.hearsSomeoneElse ? .quiet : .me)
+        case .transcribing: glow.show(.quiet)
+        default: glow.show(.off)
+        }
     }
 
     /// A message that goes away by itself.
@@ -47,7 +59,7 @@ final class Overlay {
 
     private func showPill() {
         guard let area = NSScreen.main?.visibleFrame else { return }
-        show(Pill(dictation: dictation), in: CGRect(x: area.midX - 130, y: area.minY, width: 260, height: 120))
+        show(LivePill(dictation: dictation), in: CGRect(x: area.midX - 320, y: area.minY, width: 640, height: 140))
     }
 
     private func showCaret() {
@@ -78,14 +90,7 @@ final class Overlay {
 
     @discardableResult
     private func show(_ view: some View, in frame: CGRect) -> NSPanel {
-        let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.isReleasedWhenClosed = false
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.ignoresMouseEvents = true
-        panel.level = .statusBar
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        let panel = NSPanel.overlay()
         panel.contentView = NSHostingView(rootView: view.frame(maxWidth: .infinity, maxHeight: .infinity))
         panel.setFrame(frame, display: true)
         panel.orderFrontRegardless()
@@ -94,27 +99,60 @@ final class Overlay {
     }
 }
 
-struct Pill: View {
+extension NSPanel {
+    /// Above every app, and never in the way of a click.
+    static func overlay() -> NSPanel {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.level = .statusBar
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        return panel
+    }
+}
+
+private struct LivePill: View {
     let dictation: Dictation
-    private static let shape = [0.5, 0.8, 1, 0.8, 0.5]
 
     var body: some View {
-        let listening = dictation.state == .listening
+        Pill(isListening: dictation.state == .listening, level: dictation.level, text: dictation.showsLiveText ? dictation.liveText : "")
+    }
+}
+
+struct Pill: View {
+    let isListening: Bool
+    let level: Double
+    var text = ""
+    private static let shape = [0.5, 0.8, 1, 0.8, 0.5]
+
+    /// The end of what I am saying, up to about two lines.
+    private var words: String? {
+        guard text.count > 120 else { return text.isEmpty ? nil : text }
+        return "…" + text.suffix(120).drop { $0 != " " }.dropFirst()
+    }
+
+    var body: some View {
         HStack(spacing: 12) {
             HStack(spacing: 3) {
                 ForEach(Self.shape.indices, id: \.self) { bar in
-                    Capsule().frame(width: 3, height: 4 + (listening ? 14 * dictation.level * Self.shape[bar] : 0))
+                    Capsule().frame(width: 3, height: 4 + (isListening ? 14 * level * Self.shape[bar] : 0))
                 }
             }
             .frame(height: 18)
-            .foregroundStyle(listening ? Theme.blue : Theme.grey)
-            .animation(.easeOut(duration: 0.12), value: dictation.level)
-            Text(listening ? "Listening" : "Typing").foregroundStyle(listening ? Theme.strongText : Theme.quietText)
+            .foregroundStyle(isListening ? Theme.blue : Theme.grey)
+            .animation(.easeOut(duration: 0.12), value: level)
+            Text(words ?? (isListening ? "Listening" : "Typing"))
+                .foregroundStyle(isListening ? Theme.strongText : Theme.quietText)
+                .frame(maxWidth: 480)
+                .fixedSize(horizontal: words == nil, vertical: true)
         }
         .font(.system(size: 14))
         .padding(.horizontal, 20)
         .padding(.vertical, 11)
-        .pillow(Theme.panel, shadow: .black.opacity(0.18), radius: 9, y: 5)
+        .pillow(Theme.panel, in: .rect(cornerRadius: 20), shadow: .black.opacity(0.18), radius: 9, y: 5)
     }
 }
 
@@ -149,24 +187,6 @@ struct PulsingCaret: View {
                 } animation: { _ in .easeInOut(duration: 0.45) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-}
-
-struct EdgeGlow: View {
-    let dictation: Dictation
-    @Environment(\.accessibilityReduceMotion) private var still
-
-    var body: some View {
-        let listening = dictation.state == .listening
-        ZStack {
-            Rectangle().strokeBorder(Theme.blue.opacity(0.35), lineWidth: 24).blur(radius: 16)
-            Rectangle().strokeBorder(Theme.blue.opacity(0.9), lineWidth: 3)
-        }
-        .saturation(listening ? 1 : 0)
-        .phaseAnimator(listening && !still ? [1, 0.55] : [listening ? 1 : 0.4]) { glow, opacity in
-            glow.opacity(opacity)
-        } animation: { _ in .easeInOut(duration: 0.8) }
-        .clipped()
     }
 }
 

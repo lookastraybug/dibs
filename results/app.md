@@ -20,7 +20,7 @@ Same text quality as the terminal version.
 | Icon only | Built, not seen live |
 | Pulsing caret, edge glow | Built, not seen live. The caret depends on each app saying where its cursor is, and falls back to the pill |
 | Long-press the trackpad, with the ring | Works with simulated presses. Not tried with a finger yet. ⌥ Space keeps working when it is chosen |
-| Microphone, shortcut, typing into other apps | Built, not tried live |
+| Microphone, shortcut, typing into other apps | Used by arya, who says it mostly works |
 
 DiCoW still writes without capitals or punctuation.
 
@@ -53,3 +53,37 @@ Two clips from the real session, each with the shortcut and a long press, with t
 - **Deep presses never arrive.** The app was allowed to watch and was watching, and Force Click is on, but arya's holds produced no event. [Another project](https://github.com/subhb-hub/Click2Read) saw the same.
 - **It now uses a long press:** click down and hold still for 0.4 s. Every app can see that. With tap to click, a resting finger is not a press, so it has to be a real click.
 - **The first click still reaches the app in front.** Holding every click back would make the whole Mac feel slow. So a long press on a button also clicks it on release. Dragging is kept from the app during the press.
+
+## Text while I talk
+
+"As I talk" shows rough words in the pill, up to about two lines. The final text is still typed once, at the end, by the same steps as before.
+
+- Parakeet reads each phrase again about twice a second. Phrases that match my voice under 0.5 are left out.
+- **It can briefly show the other person's words.** In `both`, with two people at once, the first words shown were not mine, and were gone a moment later. `other_solo` showed nothing.
+- It drops words now and then that the final text has, such as parts of sentences spoken over someone else.
+
+## Voice setup that follows the words
+
+Two or three sentences to read, with no clock. Each word turns dark once it is heard, and the bar fills with speech, not time.
+
+| Tried with | Result |
+| --- | --- |
+| arya, with the microphone | 51 of 51 words, 21.9 s kept |
+| Computer voice, fast | 50 of 51 words, done at the end of the text |
+| Computer voice, pauses of 3 to 5 s | 51 of 51, pauses cut out of the recording |
+| Computer voice, other words | Accepted after 15 s of speech, at the next pause |
+| Computer voice, one short line | "Only heard 2 s of speech" |
+
+With arya's new setup, all 5 takes of the real session were typed, and the other person's clip was not. An older 31 s recording in other words did worse: it lost one take and most of another, where its first 10 s alone lost only the shortest take. So setup now stops after 25 s of speech at most. One recording does not show that longer is worse.
+
+## Edge glow
+
+- The shape comes from macOS itself: round corners at the top, the notch, and square corners at the bottom. The call is private, so a plain shape with round top corners takes over if it disappears.
+- Three soft layers, drawn once and then only faded by macOS. The app itself uses almost no processor while it shows. Drawing takes about 0.4 s, so it is done before the first dictation.
+- It turns faint grey while someone who clearly is not me talks. In a test with us taking turns, that came 4 s late.
+
+**A leak in that same test.** The other person spoke for 6 s between two parts of my sentence, and about ten garbled words of theirs were typed. Earlier tests had both of us at once or one of us alone. Not looked into yet.
+
+## Testing beside the real app
+
+`app/check.sh` and `app/rehearse.sh` build and use a separate copy, `app/build-test/Speaker Lock Test.app`. Opened by itself it quits, so it never takes the shortcut. Before this, every check put a second icon in the menu bar, and arya quit some of them, which cut tests short.

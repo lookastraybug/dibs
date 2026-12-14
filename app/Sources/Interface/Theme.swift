@@ -15,6 +15,8 @@ enum Theme {
     static let strongText = Color(hex: 0x1D1D1F)
     static let text = Color(hex: 0x3A3A3C)
     static let quietText = Color(hex: 0x6A6A70)
+    /// Only for large text. Any lighter is hard to read.
+    static let unreadText = Color(hex: 0x87878D)
     static let textOnBlue = Color(hex: 0x0B3D66)
 
     static let softBlue = Color(hex: 0x8FD2FB)

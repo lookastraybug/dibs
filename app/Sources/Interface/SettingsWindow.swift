@@ -38,9 +38,15 @@ struct SettingsWindow: View {
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: 10) {
-                heading("Talking")
-                SegmentedPicker(choices: Talking.allCases, selection: $preferences.talking, label: \.label)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
+                    heading("Talking")
+                    SegmentedPicker(choices: Talking.allCases, selection: $preferences.talking, label: \.label)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    heading("Text appears")
+                    SegmentedPicker(choices: TextAppears.allCases, selection: $preferences.textAppears, label: \.label)
+                }
             }
             HStack(spacing: 12) {
                 Button("Set up my voice again", action: setUpVoice)
@@ -91,8 +97,8 @@ private struct Thumbnail: View {
             .overlay {
                 if display == .caret { Capsule().fill(Theme.blue).frame(width: 3, height: 14) }
                 if display == .glow {
-                    RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.blue.opacity(0.25), lineWidth: 6).blur(radius: 3)
-                    RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.softBlue, lineWidth: 2)
+                    RoundedRectangle(cornerRadius: 10).stroke(Theme.blue.opacity(0.6), lineWidth: 10).blur(radius: 5)
+                    RoundedRectangle(cornerRadius: 10).stroke(Theme.blue.opacity(0.6), lineWidth: 3).blur(radius: 1.5)
                 }
             }
             .clipShape(.rect(cornerRadius: 10))

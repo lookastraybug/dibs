@@ -17,7 +17,11 @@ final class Interface: NSObject, NSWindowDelegate {
     private lazy var settings = SoftWindow(movable: true) { window in
         SettingsWindow(dictation: dictation, preferences: preferences, window: window) { [weak self] in self?.voice.showInFront() }
     }
-    private lazy var voice = SoftWindow(movable: true) { window in VoiceWindow(dictation: dictation, window: window) }
+    private lazy var voice = {
+        let window = SoftWindow(movable: true) { window in VoiceWindow(dictation: dictation, window: window) }
+        window.delegate = self
+        return window
+    }()
 
     init(dictation: Dictation, preferences: Preferences) {
         self.dictation = dictation
@@ -32,6 +36,12 @@ final class Interface: NSObject, NSWindowDelegate {
             let red = NSImage.SymbolConfiguration(paletteColors: [.systemRed])
             self?.item.button?.image = symbol == "mic.fill" ? image?.withSymbolConfiguration(red) : image
         }
+        follow({ [preferences] in preferences.textAppears == .live }) { [dictation] in dictation.showsLiveText = $0 }
+        follow({ [preferences] in preferences.display == .glow }) { [dictation, overlay] isGlow in
+            dictation.tellsVoicesApart = isGlow
+            if isGlow { overlay.glow.prepare() }
+        }
+        follow({ [dictation] in dictation.hearsSomeoneElse }) { [overlay] _ in overlay.updateGlow() }
         follow({ [dictation] in dictation.state }) { [weak self] state in
             self?.overlay.update()
             if state == .needsVoice { self?.voice.showInFront() }
@@ -83,7 +93,12 @@ final class Interface: NSObject, NSWindowDelegate {
         menu.makeKeyAndOrderFront(nil)
     }
 
+    func windowWillClose(_ notification: Notification) {
+        if notification.object as? NSWindow === voice { dictation.cancelVoice() }
+    }
+
     func windowDidResignKey(_ notification: Notification) {
+        guard notification.object as? NSWindow === menu else { return }
         menu.close()
         menuClosed = .now
     }
