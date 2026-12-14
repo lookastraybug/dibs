@@ -18,9 +18,9 @@ final class Overlay {
         case .pill: showPill()
         case .caret: showCaret()
         case .glow: if let screen = NSScreen.main { show(EdgeGlow(dictation: dictation), in: screen.frame) }
-        case .icon, .nothing: break
+        case .icon: break
         }
-        if Trigger.current == .trackpad, Display.current != .nothing { showRing() }
+        if Trigger.current == .trackpad { showRing() }
     }
 
     private func showPill() {

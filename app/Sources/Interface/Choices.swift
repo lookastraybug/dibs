@@ -1,7 +1,7 @@
 import Foundation
 
 enum Display: String, CaseIterable {
-    case icon, pill, caret, glow, nothing
+    case icon, pill, caret, glow
     static let key = "display"
 
     static var current: Self { UserDefaults.standard.string(forKey: key).flatMap(Self.init) ?? .pill }
@@ -12,7 +12,6 @@ enum Display: String, CaseIterable {
         case .pill: "Pill"
         case .caret: "Pulsing caret"
         case .glow: "Edge glow"
-        case .nothing: "Nothing"
         }
     }
 }
@@ -26,7 +25,7 @@ enum Trigger: String, CaseIterable {
     var label: String {
         switch self {
         case .keyboard: "Keyboard shortcut"
-        case .trackpad: "Press the trackpad"
+        case .trackpad: "Hold the trackpad"
         }
     }
 }

@@ -4,11 +4,14 @@ struct MenuBarIcon: View {
     let dictation: Dictation
     let overlay: Overlay
     @Environment(\.openWindow) private var openWindow
-    @AppStorage(Display.key) private var display = Display.pill
+    @AppStorage(Trigger.key) private var trigger = Trigger.keyboard
 
     var body: some View {
         Image(systemName: symbol)
             .accessibilityLabel(dictation.status)
+            .onChange(of: trigger == .trackpad && dictation.canType, initial: true) { _, enabled in
+                TrackpadPress.setEnabled(enabled)
+            }
             .onChange(of: dictation.state) { _, state in
                 overlay.update()
                 if state == .needsVoice { openWindow.front(VoiceWindow.id) }
@@ -20,9 +23,9 @@ struct MenuBarIcon: View {
         case .needsVoice, .failed: "mic.slash"
         case .ready where dictation.problem != nil: "mic.badge.xmark"
         case .loading: "ellipsis"
-        case .listening where display != .nothing: "mic.fill"
-        case .transcribing where display != .nothing: "ellipsis"
-        default: "mic"
+        case .startingMicrophone, .listening, .recordingVoice: "mic.fill"
+        case .checkingVoice, .transcribing: "ellipsis"
+        case .ready: "mic"
         }
     }
 }
@@ -49,7 +52,7 @@ struct Popover: View {
                     .padding([.horizontal, .bottom], 10)
             }
             if dictation.untypedText != nil { Button("Copy text") { dictation.copyUntypedText() } }
-            if !dictation.canType { Button("Allow typing…") { dismiss(); dictation.allowTyping() } }
+            if !dictation.canType { Button("Allow typing…") { dismiss(); Typing.askPermission() } }
             Divider().padding(.horizontal, 6)
             Button("Settings…") { dismiss(); openWindow.front(SettingsWindow.id) }
                 .keyboardShortcut(",")

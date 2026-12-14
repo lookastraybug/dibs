@@ -30,8 +30,10 @@ Newest last.
 - **The limits for picking me stay as they are** until there is kept audio of both of us to test on.
 - **Build the menu bar app now.** Chosen by arya, after the first real session and after trying voice isolation.
 - **Apple's voice isolation does not replace this.** arya tried it live and it does not work well for this. Tests on recordings agree.
-- **The app offers choices instead of one merged design.** What shows while dictating: icon only, pill, pulsing caret, edge glow or nothing. How it starts: ⌥ Space or pressing the trackpad. The layouts are on the [design canvas](https://claude.ai/artifact/GydNA3XDnbyvAmw9Z2eUv3).
+- **The app offers choices instead of one merged design.** What shows while dictating: icon only, pill, pulsing caret or edge glow. How it starts: ⌥ Space or the trackpad. The layouts are on the [design canvas](https://claude.ai/artifact/GydNA3XDnbyvAmw9Z2eUv3).
 - **DiCoW stays in Python for now,** as a helper process that only the app can reach, over a pipe. No network port.
 - **No "Not you" label yet.** The design shows one while someone else talks. The live guess can be wrong when my voice is split in two, so it would sometimes say that while I talk.
 - **The app never guesses where to type.** If I switch apps before the text is ready, it waits in the menu.
 - **No voice radar.** Dropped by arya.
+- **No "Nothing" option.** Dropped by arya, along with the no interface idea.
+- **The trackpad is push to talk.** Chosen by arya. It listens while held and types on release.

@@ -22,6 +22,23 @@ func typedPiecesKeepEveryCharacter(text: String) {
     }
 }
 
+@Test func aDeepPressLastsUntilTheFingerLifts() {
+    var press = PressTracker()
+    #expect(press.pressure(stage: 1) == nil)
+    #expect(press.pressure(stage: 2) == .began)
+    #expect(press.pressure(stage: 2) == nil)
+    #expect(press.pressure(stage: 1) == nil)
+    #expect(press.isHeld)
+    #expect(press.lifted() == .ended)
+    #expect(press.pressure(stage: 0) == nil)
+}
+
+@Test func aNormalClickIsNotAPress() {
+    var press = PressTracker()
+    #expect(press.pressure(stage: 1) == nil)
+    #expect(press.lifted() == nil)
+}
+
 /// Draws each screen to a file, to look at a design change: SCREENS=<folder> swift test --filter screens
 @Test(.enabled(if: ProcessInfo.processInfo.environment["SCREENS"] != nil))
 func screens() throws {

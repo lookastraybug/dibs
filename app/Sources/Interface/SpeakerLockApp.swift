@@ -29,8 +29,9 @@ struct SpeakerLockApp: App {
         } else {
             // The shortcut keeps working when the trackpad is chosen.
             Shortcut.register { dictation.toggle() }
-            TrackpadPress.watch { if Trigger.current == .trackpad { dictation.toggle() } }
+            TrackpadPress.handle { $0 == .began ? dictation.hold() : dictation.release() }
             Task { await dictation.load() }
+            Task { await dictation.watchPermission() }
         }
     }
 

@@ -38,6 +38,9 @@ final class Dictation {
     private let microphone = Microphone()
     private var session: ListeningSession?
     private let launched = Date.now
+    private var heldSince: ContinuousClock.Instant?
+    /// Too short to be speech, such as a deep press meant for something else.
+    private var wasTap = false
     /// Keeps macOS from slowing the app down while it works behind other apps.
     private var activity: (any NSObjectProtocol)?
 
@@ -71,6 +74,24 @@ final class Dictation {
         }
     }
 
+    /// Push to talk: listens while held, and types on release.
+    func hold() {
+        guard state == .ready else { return }
+        heldSince = .now
+        Task {
+            await start()
+            // Let go before the microphone was on.
+            if heldSince == nil { await stop(discarding: wasTap) }
+        }
+    }
+
+    func release() {
+        guard let since = heldSince else { return }
+        heldSince = nil
+        wasTap = ContinuousClock.now - since < .milliseconds(500)
+        if state == .listening { Task { await stop(discarding: wasTap) } }
+    }
+
     func recordVoice() async -> Bool {
         guard canRecordVoice, let session else { return false }
         let before = state
@@ -91,13 +112,10 @@ final class Dictation {
         }
     }
 
-    func allowTyping() {
-        Typing.askPermission()
-        Task {
-            while !Typing.isAllowed { try? await Task.sleep(for: .seconds(1)) }
-            canType = true
-            problem = nil
-        }
+    /// Notices when the permission is given, however that happens.
+    func watchPermission() async {
+        while !Typing.isAllowed { try? await Task.sleep(for: .seconds(1)) }
+        canType = true
     }
 
     func copyUntypedText() {
@@ -121,14 +139,20 @@ final class Dictation {
         } catch { await recover(from: error) }
     }
 
-    private func stop() async {
-        guard let session else { return }
+    private func stop(discarding: Bool = false) async {
+        guard state == .listening, let session else { return }
         defer { endActivity() }
         let stopped = ContinuousClock.now
         let target = NSWorkspace.shared.frontmostApplication?.processIdentifier
         state = .transcribing
         await microphone.stop()
         do {
+            if discarding {
+                _ = try await session.finish()
+                await session.recover()
+                state = .ready
+                return
+            }
             let text = try await transcribe(session, since: stopped)
             if !text.isEmpty { await deliver(text, to: target) }
             _ = try await session.settle()

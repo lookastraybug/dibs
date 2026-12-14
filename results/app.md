@@ -17,9 +17,18 @@ Same text quality as the terminal version.
 | --- | --- |
 | Settings, popover, voice window | Built. Drawn and checked in a test |
 | Pill | Built. Appears on screen while working. Its live bars need the microphone |
-| Icon only, nothing | Built, not seen live |
+| Icon only | Built, not seen live |
 | Pulsing caret, edge glow | Built, not seen live. The caret depends on each app saying where its cursor is, and falls back to the pill |
-| Trackpad press, with the ring | Built, not tested. macOS may not share deep presses with other apps. ⌥ Space keeps working when it is chosen |
+| Hold the trackpad, with the ring | Built, not tested on a trackpad. ⌥ Space keeps working when it is chosen |
 | Microphone, shortcut, typing into other apps | Built, not tried live |
 
 DiCoW still writes without capitals or punctuation.
+
+## Hold the trackpad to talk
+
+Press deeply to start, keep the finger down, lift to stop. Easing off does not stop it. A press under half a second types nothing.
+
+- **How deep presses are found.** The first version used AppKit's global monitor, which [another project's physical test](https://github.com/subhb-hub/Click2Read) found delivered no presses. It now uses an event tap, which [a second project](https://github.com/jeethsuresh/forceclick) reports working. Not confirmed on this Mac.
+- **The first click still reaches the app.** Holding back every click until it is clear how deep it goes would make the whole Mac feel slow. So a press on a button also clicks it on release, and a press in text moves the cursor there.
+- **After that, dragging and Look Up are kept from the app,** so holding should not select text.
+- The app logs when it watches and when a press starts and ends, to see what happened: `log show --last 10m --predicate 'subsystem == "com.lookastraybug.speaker-lock"'`
