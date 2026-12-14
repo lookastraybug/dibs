@@ -4,13 +4,47 @@
 .g { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
 .p { position: absolute; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .p.two { -webkit-backface-visibility: visible; backface-visibility: visible; }
-.p svg { display: block; width: 100%; height: 100%; }
-.paper svg * { fill: #ddd5c9 !important; stroke: #ddd5c9 !important; }
-.paper svg .arc { opacity: 0 !important; }
+.p svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.fill { position: absolute; inset: 0; }
 
-.arc { transition: opacity 0.4s; }
-.quiet .arc { opacity: 0; }
+/* laptop screen */
+.scr {
+  position: absolute;
+  inset: 6px 6px 9px;
+  border-radius: 3px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 10px 9px;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f6fa 100%);
+}
+.scr-bar { display: flex; gap: 3px; align-items: center; height: 11px; margin: 0 -10px; padding: 0 6px; background: #eceef2; border-bottom: 1px solid #e0e3e8; }
+.scr-bar i { width: 4px; height: 4px; border-radius: 50%; background: #c9ccd2; }
+.scr-doc { flex: 1; display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
+.scr-doc b { display: block; height: 3px; width: 70%; border-radius: 2px; background: #e4e7ec; }
+.scr-doc b:first-child { width: 38%; height: 4px; background: #d6dae1; }
+#miniField {
+  font-size: 9px;
+  line-height: 1.4;
+  color: #1d1d1f;
+  border: 1px solid #d2d6dd;
+  border-radius: 6px;
+  padding: 5px 7px;
+  min-height: 30px;
+  background: #fff;
+}
+#miniField .t { color: #8e8e93; background: #ececf0; border-radius: 2px; padding: 0 1px; }
 
+/* steam over the pot */
+.steam { opacity: 0; animation: steam 3.3s linear infinite; }
+@keyframes steam {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.7, 0.8); }
+  30% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate3d(0, -46px, 0) scale(1.15, 1.1); }
+}
+
+/* word tiles: little paper chips */
 .tile {
   position: absolute;
   left: 0;
@@ -24,16 +58,13 @@
   will-change: transform, opacity;
 }
 
-.tile.you { background: var(--blue); color: #fff; box-shadow: 0 6px 16px rgba(54, 171, 243, 0.35); }
-.tile.them { background: #fff; color: var(--faint); border: 1px solid #dcdce1; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08); }
+.tile.you { background: linear-gradient(180deg, #4ab6f7, #2fa3ef); color: #fff; box-shadow: 0 1.5px 0 #1d86cc, 0 6px 14px rgba(27, 120, 190, 0.28); }
+.tile.them { background: linear-gradient(180deg, #ffffff, #f4f4f6); color: var(--faint); box-shadow: 0 0 0 1px #dcdce1, 0 1.5px 0 1px #cfcfd5, 0 6px 14px rgba(0, 0, 0, 0.08); }
 
-.bubble {
-  border-radius: 50%;
-  background: radial-gradient(circle closest-side, rgba(54, 171, 243, 0) 58%, rgba(54, 171, 243, 0.07) 78%, rgba(54, 171, 243, 0.3) 93%, rgba(54, 171, 243, 0.14) 96.5%, rgba(54, 171, 243, 0) 100%);
+@media (prefers-reduced-motion: reduce) {
+  .steam { animation: none; opacity: 0.45; }
 }
 
-.ring {
-  border-radius: 50%;
-  border: 3px solid rgba(54, 171, 243, 0.85);
-  box-shadow: 0 0 24px rgba(54, 171, 243, 0.5), inset 0 0 24px rgba(54, 171, 243, 0.35);
-}
+/* paper edge: a darker silhouette just behind a cut-out, seen from the side as its thickness */
+.edge svg * { fill: var(--edge) !important; stroke: var(--edge) !important; opacity: 1 !important; }
+.edge svg .s { display: none; }
