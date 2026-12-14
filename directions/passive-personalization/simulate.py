@@ -2,6 +2,8 @@
 
 Everyday speech is 24 pieces of about 5 s, half mine and half from other people, in shuffled order.
 Then fixed test pieces show how often I am rejected and someone else is accepted.
+
+    simulate.py <test seconds> <parquet>...
 """
 import json
 import random
@@ -56,14 +58,15 @@ def recorded(clip, seed, echoes, rng):
 
 
 if __name__ == "__main__":
+    SHORT = float(sys.argv[1])
     FOLDER.mkdir(parents=True, exist_ok=True)
     rng, echoes = random.Random(0), rooms(20, seed=5)
-    people = read(sys.argv[1:], limit=26)
+    people = read(sys.argv[2:], limit=26)
     people = {who: clips for who, clips in people.items() if len(clips) == 26}
     names = sorted(people)
     clips, about = [], []
     for seed, who in enumerate(names):
-        cut = lambda clip, seconds: clip[:seconds * RATE].astype("float32")
+        cut = lambda clip, seconds: clip[RATE:RATE + int(seconds * RATE)].astype("float32")
         others = [x for x in names if x != who]
         one = rng.choice(others)  # someone I often sit with, so half of the other pieces are theirs
         kinds = [("enroll", who, i) for i in (0, 1)]
@@ -72,7 +75,7 @@ if __name__ == "__main__":
         kinds += [("test me", who, i) for i in range(14, 26)]
         kinds += [("test other", one if i % 2 else rng.choice(others), i) for i in range(14, 26)]
         for kind, speaker, i in kinds:
-            clips.append(recorded(cut(people[speaker][i], 5), seed, echoes, rng))
+            clips.append(recorded(cut(people[speaker][i], SHORT if "test" in kind else 5), seed, echoes, rng))
             about.append((who, kind))
     prints = voiceprints(clips, "piece")
     np.savez(FOLDER / "prints.npz", prints=prints, about=np.array(about))

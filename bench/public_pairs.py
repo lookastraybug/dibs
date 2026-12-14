@@ -1,4 +1,4 @@
-"""Directions A, C, E and G on public voices (LibriSpeech test-clean), because my recordings have only one pair."""
+"""Directions A, C, D, E and G on public voices (LibriSpeech test-clean), because my recordings have only one pair."""
 import io
 import random
 import re
@@ -13,16 +13,17 @@ import harness
 
 METHOD, FIRST, COUNT = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 SECONDS = [int(x) for x in sys.argv[4:]] or [10, 30, 60]  # enrollment lengths
-# METHOD is gate, extraction, dicow or vad. One per run, because both do not fit in GPU memory together.
-sys.path += [str(harness.ROOT / "directions" / x) for x in ("extraction", "target-speaker-asr", "personal-vad")]
+# METHOD is gate, extraction, dicow, vad or filter. One per run, because both do not fit in GPU memory together.
+sys.path += [str(harness.ROOT / "directions" / x) for x in ("extraction", "target-speaker-asr")]
 sys.argv = [sys.argv[0]]
 if METHOD == "dicow":
     import dicow_v3
 elif METHOD == "extraction":
     sys.argv += ["--device", "mps", "--hop", "1", "--history", "3", "--ahead", "0.25"]
     import wesep_bsrnn
-elif METHOD == "vad":
-    import run as personal_vad
+elif METHOD in ("vad", "filter"):
+    sys.path.insert(0, str(harness.ROOT / "directions" / {"vad": "personal-vad", "filter": "voicefilter-lite"}[METHOD]))
+    import run as ours
     from mixtures import enrollment as voice_of
 
 LEVELS = [-10, 0]
@@ -72,9 +73,10 @@ for number in range(FIRST, FIRST + COUNT):
                 out.write_text(dicow_v3.transcribe(path, enroll_path)[0])
                 add((clip, "E", seconds), out, *scripts)
                 continue
-            if METHOD == "vad":
-                filtered = personal_vad.extract(audio, voice_of(enroll))
-                for label, threshold in {"G": -1, "G + gate": 0.5}.items():
+            if METHOD in ("vad", "filter"):
+                filtered = ours.extract(audio, voice_of(enroll))
+                letter = {"vad": "G", "filter": "D"}[METHOD]
+                for label, threshold in {letter: -1, f"{letter} + gate": 0.5}.items():
                     harness.transcribe(filtered, threshold, name, enroll_path, scripts)
                     add((clip, label, seconds), harness.RUNS / f"{name}.txt", *scripts)
                 continue

@@ -12,6 +12,7 @@ import numpy as np
 import soundfile as sf
 
 paths, name = sys.argv[2:], sys.argv[1]
+SECONDS = 60 if name.endswith("60") else 10  # enrollment length
 sys.argv = sys.argv[:1]
 import harness
 from mixtures import HOP, RATE, read, speech
@@ -30,7 +31,7 @@ for number, me in enumerate(order):
     them = order[(number + 1) % len(order)]
     mine, theirs = speakers[me][0].astype("float32"), speakers[them][1].astype("float32")
     enroll, clip = folder / "enroll.wav", folder / "clip.wav"
-    sf.write(enroll, np.concatenate(speakers[me][1:]).astype("float32")[:10 * RATE], RATE)
+    sf.write(enroll, np.concatenate(speakers[me][1:]).astype("float32")[:SECONDS * RATE], RATE)
     seat = harness.from_seat(theirs)
     active = [speech(mine), speech(theirs)]
     for kind, audio in {"me alone": mine, "other alone": seat, "-10 dB": harness.overlay(mine, seat, -10),
