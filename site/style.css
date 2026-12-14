@@ -88,23 +88,76 @@ nav a:not(.brand) { font-size: 14px; text-decoration: none; }
 @keyframes blink { 50% { opacity: 0; } }
 
 .button {
+  --b-top: #4ab6f7;
+  --b-bottom: #1b8ee2;
+  --b-edge: rgba(8, 92, 160, 0.42);
+  --b-glow: rgba(27, 142, 226, 0.34);
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-height: 48px;
   padding: 14px 26px;
+  border: 0;
   border-radius: 999px;
-  background: var(--ink);
+  background: linear-gradient(180deg, var(--b-top) 0%, var(--b-bottom) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 3px rgba(4, 70, 130, 0.22),
+    inset 0 0 0 1px var(--b-edge),
+    0 1px 2px rgba(6, 60, 110, 0.18),
+    0 8px 18px -6px var(--b-glow);
   color: #fff;
   text-decoration: none;
+  text-shadow: 0 1px 1px rgba(4, 60, 110, 0.28);
   font-size: 15px;
-  font-weight: 500;
-  transition: transform 160ms ease-out;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out, filter 160ms ease-out;
 }
 
-.button:active { transform: scale(0.97); }
+.button::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px 50%;
+  border-radius: 999px 999px 40% 40% / 999px 999px 100% 100%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
 
-.button svg { width: 16px; height: 16px; }
+.button:active {
+  transform: scale(0.97);
+  filter: brightness(0.96);
+  box-shadow:
+    inset 0 2px 4px rgba(4, 60, 110, 0.3),
+    inset 0 0 0 1px var(--b-edge),
+    0 1px 1px rgba(6, 60, 110, 0.16);
+}
+
+.button.plain {
+  --b-top: #ffffff;
+  --b-bottom: #eeeef1;
+  --b-edge: rgba(0, 0, 0, 0.11);
+  --b-glow: rgba(0, 0, 0, 0.1);
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -2px 3px rgba(0, 0, 0, 0.05),
+    inset 0 0 0 1px var(--b-edge),
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 8px 18px -8px var(--b-glow);
+}
+.button.plain::before { display: none; }
+.button.plain:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1), inset 0 0 0 1px var(--b-edge); }
+
+.button svg { position: relative; width: 16px; height: 16px; filter: drop-shadow(0 1px 1px rgba(4, 60, 110, 0.25)); }
+.button.plain svg { filter: none; }
+
+@media (hover: hover) {
+  .button:hover { filter: brightness(1.05) saturate(1.04); }
+  .button.plain:hover { filter: none; --b-bottom: #e8e8ec; }
+}
 
 .small { font-size: 13px; color: var(--muted); }
 
@@ -217,7 +270,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 }
 
 @media (hover: hover) {
-  nav a:not(.brand):hover, footer a:hover { color: var(--ink); }
+  nav a:not(.brand):not(.button):hover, footer a:hover { color: var(--ink); }
 }
 
 @media (max-width: 720px) {

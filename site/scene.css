@@ -1,0 +1,39 @@
+/* Dibs homepage: the 3D kitchen. Owned by scene.js. */
+
+.world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.g { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+.p { position: absolute; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.p.two { -webkit-backface-visibility: visible; backface-visibility: visible; }
+.p svg { display: block; width: 100%; height: 100%; }
+.paper svg * { fill: #ddd5c9 !important; stroke: #ddd5c9 !important; }
+.paper svg .arc { opacity: 0 !important; }
+
+.arc { transition: opacity 0.4s; }
+.quiet .arc { opacity: 0; }
+
+.tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 8px 13px;
+  border-radius: 999px;
+  will-change: transform, opacity;
+}
+
+.tile.you { background: var(--blue); color: #fff; box-shadow: 0 6px 16px rgba(54, 171, 243, 0.35); }
+.tile.them { background: #fff; color: var(--faint); border: 1px solid #dcdce1; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08); }
+
+.bubble {
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, rgba(54, 171, 243, 0) 58%, rgba(54, 171, 243, 0.07) 78%, rgba(54, 171, 243, 0.3) 93%, rgba(54, 171, 243, 0.14) 96.5%, rgba(54, 171, 243, 0) 100%);
+}
+
+.ring {
+  border-radius: 50%;
+  border: 3px solid rgba(54, 171, 243, 0.85);
+  box-shadow: 0 0 24px rgba(54, 171, 243, 0.5), inset 0 0 24px rgba(54, 171, 243, 0.35);
+}
