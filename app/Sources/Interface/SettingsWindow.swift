@@ -52,7 +52,7 @@ struct SettingsWindow: View {
                 heading("Model")
                 SegmentedPicker(
                     choices: Precision.allCases,
-                    selection: Binding { dictation.precision } set: { new in Task { await dictation.use(new) } }, label: \.label
+                    selection: Binding { dictation.precision } set: { new in Task { await dictation.use(new) } }, label: modelLabel
                 )
                 .disabled(!dictation.canRecordVoice)
             }
@@ -65,6 +65,13 @@ struct SettingsWindow: View {
         }
         .animation(.easeOut(duration: 0.15), value: preferences.display)
         .animation(.easeOut(duration: 0.15), value: preferences.trigger)
+    }
+
+    private func modelLabel(_ precision: Precision) -> String {
+        let download = dictation.download
+        guard precision == .full, !download.hasFull else { return precision.label }
+        if let progress = download.progress { return "Downloading \(progress.formatted(.percent.precision(.fractionLength(0))))" }
+        return "\(precision.label)   \(ModelDownload.fullSize.formatted(.byteCount(style: .file)))"
     }
 
     private func heading(_ text: String) -> some View {

@@ -76,6 +76,7 @@ final class Dictation {
         self.project = project
         self.folder = folder
         download = ModelDownload(folder: project.appending(path: "models"))
+        if !download.hasFull { precision = .standard }
     }
 
     var canRecordVoice: Bool { state == .ready || state == .needsVoice }
@@ -120,13 +121,14 @@ final class Dictation {
             try await download.get()
             await load()
         } catch is CancellationError {
-        } catch let error as URLError {
-            log.error("download failed: \(error, privacy: .public)")
-            problem = "The download stopped. Check the internet connection."
         } catch {
-            log.error("download failed: \(error, privacy: .public)")
-            problem = "\(error)"
+            problem = explain(error)
         }
+    }
+
+    private func explain(_ error: any Error) -> String {
+        log.error("download failed: \(error, privacy: .public)")
+        return error is URLError ? "The download stopped. Check the internet connection." : "\(error)"
     }
 
     private func loadRecognizer() async throws -> Recognizer {
@@ -136,7 +138,19 @@ final class Dictation {
         return recognizer
     }
 
+    /// Downloads the full model first if it is not here. Dictating goes on meanwhile, and choosing standard again cancels.
     func use(_ precision: Precision) async {
+        if precision == .standard, precision == self.precision { return download.cancel() }
+        if precision == .full, !download.hasFull {
+            do {
+                try await download.getFull()
+            } catch is CancellationError {
+                return
+            } catch {
+                return say(explain(error))
+            }
+            while state == .listening || state == .transcribing { try? await Task.sleep(for: .milliseconds(300)) }
+        }
         guard canRecordVoice, precision != self.precision else { return }
         let before = (state: state, precision: self.precision)
         state = .loading

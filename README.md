@@ -23,7 +23,7 @@ app/build.sh
 open app/build/Dibs.app
 ```
 
-The first launch downloads the speech models from their makers' public pages, 4.1 GB in total. It then turns DiCoW into two versions on the Mac: a half-size one (8 bits), used by default, and Full precision (16 bits), which can be chosen in Settings. Models already in `models/` are not downloaded again.
+The first launch downloads the speech models, 1.4 GB in total. DiCoW comes from [our 8-bit version](https://huggingface.co/aryabhushan/dibs-dicow-8bit) on Hugging Face, the others from FluidAudio's public pages. If ours is not available, Dibs gets the [original DiCoW](https://huggingface.co/BUT-FIT/DiCoW_v3_3) instead, 4.1 GB in total, and shrinks it on the Mac. Full precision (16 bits) in Settings also needs the original, a 3.57 GB download the first time. Models already in `models/` are not downloaded again.
 
 macOS asks for the microphone, for this Documents folder, and for Accessibility, which is what lets Dibs type. ⌥ Space starts and stops. Settings has the trackpad, hold to talk, live text and how it looks. Build again if this folder moves.
 

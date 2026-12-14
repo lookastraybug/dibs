@@ -15,20 +15,26 @@ nonisolated enum Precision: String, CaseIterable {
     }
 }
 
-/// Gets every speech model from its makers' public page, once. DiCoW is converted here for the GPU.
+/// Gets every speech model from its public page, once. DiCoW comes ready to use in 8 bits. The original, which is much
+/// larger, is only for full precision or when the small one is not available, and is converted here for the GPU.
 @Observable
 final class ModelDownload {
     /// Always these exact files, so a changed or broken one is never used.
-    private static let page = URL(string: "https://huggingface.co/BUT-FIT/DiCoW_v3_3/resolve/c34b64d9a9c5148c65fd355bb188d60343a6b44f")!
-    private static let fingerprints = [
-        "model.safetensors": "73dee45746bb4a6e5e99d8553f582a70b21b6f1499dea68433d6a7178eb4183b",
-        "vocab.json": "6788c80b082e9b0d1393147d3a3e62ba19285ac0c82ace8e5ef00f37ead58971",
-    ]
-    /// DiCoW is 3.57 GB of it.
-    static let size: Int64 = 4_110_000_000
-    private static let dicowShare = 0.87
-    /// The download and the converted DiCoW are both on disk for a moment.
-    private static let neededSpace: Int64 = 6_000_000_000
+    private struct Page {
+        var address: String, fingerprint: String
+    }
+    private static let small = Page(
+        address: "https://huggingface.co/aryabhushan/dibs-dicow-8bit/resolve/0b49f6f915707f58179c7a790821518f1279a935",
+        fingerprint: "3ffafc648851e6aaa097293534a455f3971f986dc26196e11d5c596012df9b29")
+    private static let original = Page(
+        address: "https://huggingface.co/BUT-FIT/DiCoW_v3_3/resolve/c34b64d9a9c5148c65fd355bb188d60343a6b44f",
+        fingerprint: "73dee45746bb4a6e5e99d8553f582a70b21b6f1499dea68433d6a7178eb4183b")
+    private static let vocabulary = "6788c80b082e9b0d1393147d3a3e62ba19285ac0c82ace8e5ef00f37ead58971"  // The same on both.
+
+    /// The small DiCoW is 0.87 GB of it.
+    static let size: Int64 = 1_410_000_000
+    static let fullSize: Int64 = 3_570_000_000
+    private static let dicowShare = 0.62
 
     /// From 0 to 1, or nil when nothing is downloading.
     private(set) var progress: Double?
@@ -37,18 +43,21 @@ final class ModelDownload {
     private let folder: URL
     private var getting: Task<Void, any Error>?
     /// Where a download that lost its connection can go on.
-    private var unfinished: Data?
+    private var unfinished: (address: URL, data: Data)?
 
     init(folder: URL) { self.folder = folder }
 
-    private var dicow: URL { folder.appending(path: "dicow-mlx") }
+    private var full: URL { folder.appending(path: "dicow-mlx") }
+    private var standard: URL { folder.appending(path: "dicow-mlx-8bit") }
+    private func isHere(_ model: URL) -> Bool { FileManager.default.fileExists(atPath: model.appending(path: "model.safetensors").path) }
 
-    /// Where DiCoW is. The standard one is made from the full one when it is missing, which takes less than a second.
+    var hasFull: Bool { isHere(full) }
+    var isDone: Bool { (hasFull || isHere(standard)) && ListeningSession.hasModels(in: folder) }
+
+    /// Where DiCoW is. The standard one is made from the full one when only that is here, which takes less than a second.
     func dicow(_ precision: Precision) async throws -> URL {
-        let standard = folder.appending(path: "dicow-mlx-8bit")
-        guard precision == .standard else { return dicow }
-        if FileManager.default.fileExists(atPath: standard.appending(path: "model.safetensors").path) { return standard }
-        try await make(standard) { [dicow] in try shrink(dicow, to: $0, bits: 8) }
+        if precision == .full { return full }
+        if !isHere(standard) { try await make(standard) { [full] in try shrink(full, to: $0, bits: 8) } }
         return standard
     }
 
@@ -63,13 +72,15 @@ final class ModelDownload {
         try FileManager.default.moveItem(at: partial, to: model)
     }
 
-    private var hasDiCoW: Bool { FileManager.default.fileExists(atPath: dicow.appending(path: "model.safetensors").path) }
-    var isDone: Bool { hasDiCoW && ListeningSession.hasModels(in: folder) }
+    /// Returns when everything the app needs is here. Throws `CancellationError` after `cancel()`.
+    func get() async throws { try await run { try await self.getAll() } }
 
-    /// Returns when everything is here. Throws `CancellationError` after `cancel()`.
-    func get() async throws {
-        guard getting == nil else { return }
-        let task = Task { try await getAll() }
+    /// Gets the original DiCoW, for full precision.
+    func getFull() async throws { try await run { try await self.getOriginal(from: 0) } }
+
+    private func run(_ work: @escaping () async throws -> Void) async throws {
+        guard getting == nil else { throw CancellationError() }
+        let task = Task { try await work() }
         getting = task
         progress = 0
         defer {
@@ -81,7 +92,6 @@ final class ModelDownload {
             try await task.value
         } catch {
             if task.isCancelled { throw CancellationError() }
-            unfinished = (error as? URLError)?.downloadTaskResumeData
             throw error
         }
     }
@@ -93,13 +103,22 @@ final class ModelDownload {
 
     private func getAll() async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let space = try folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
-        if !hasDiCoW, let space, space < Self.neededSpace { throw DictationError(description: "Needs 6 GB of free space.") }
+        try needSpace(3)
         try await ListeningSession.getModels(in: folder) { part in
             Task { @MainActor in self.report(part * (1 - Self.dicowShare)) }
         }
         try Task.checkCancellation()
-        if !hasDiCoW { try await getDiCoW() }
+        guard !hasFull, !isHere(standard) else { return }
+        do {
+            try await getSmall()
+        } catch is BadDownload {
+            try await getOriginal(from: 1 - Self.dicowShare)
+        }
+    }
+
+    private func needSpace(_ gigabytes: Int64) throws {
+        let space = try folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
+        if let space, space < gigabytes * 1_000_000_000 { throw DictationError(description: "Needs \(gigabytes) GB of free space.") }
     }
 
     private func report(_ part: Double) {
@@ -107,36 +126,62 @@ final class ModelDownload {
         self.progress = max(progress, part)
     }
 
-    private func getDiCoW() async throws {
-        let words = try await download("vocab.json")
-        defer { try? FileManager.default.removeItem(at: words) }
-        let checkpoint = try await download("model.safetensors", resuming: unfinished) { part in
-            Task { @MainActor in self.report(1 - Self.dicowShare + part * Self.dicowShare) }
+    private func getSmall() async throws {
+        let (weights, words) = try await files(of: Self.small, from: 1 - Self.dicowShare)
+        defer { for file in [weights, words] { try? FileManager.default.removeItem(at: file) } }
+        try await make(standard) { target in
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: weights, to: target.appending(path: "model.safetensors"))
+            try FileManager.default.moveItem(at: words, to: target.appending(path: "vocab.json"))
         }
-        defer { try? FileManager.default.removeItem(at: checkpoint) }
-        try await make(dicow) { try convert(checkpoint, words: words, to: $0) }
+    }
+
+    private func getOriginal(from start: Double) async throws {
+        try needSpace(6)  // The download and the converted one are both on disk for a moment.
+        let (weights, words) = try await files(of: Self.original, from: start)
+        defer { for file in [weights, words] { try? FileManager.default.removeItem(at: file) } }
+        try await make(full) { try convert(weights, words: words, to: $0) }
+    }
+
+    private func files(of page: Page, from start: Double) async throws -> (weights: URL, words: URL) {
+        let words = try await download("vocab.json", of: page, fingerprint: Self.vocabulary)
+        do {
+            let weights = try await download("model.safetensors", of: page, fingerprint: page.fingerprint) { part in
+                Task { @MainActor in self.report(start + part * (1 - start)) }
+            }
+            return (weights, words)
+        } catch {
+            try? FileManager.default.removeItem(at: words)
+            throw error
+        }
     }
 
     private func download(
-        _ name: String, resuming unfinished: Data? = nil, progress: @escaping @Sendable (Double) -> Void = { _ in }
+        _ name: String, of page: Page, fingerprint: String, progress: @escaping @Sendable (Double) -> Void = { _ in }
     ) async throws -> URL {
+        let address = URL(string: page.address)!.appending(path: name)
         let watcher = DownloadWatcher(report: progress)
-        let (download, response) =
-            if let unfinished {
-                try await URLSession.shared.download(resumeFrom: unfinished, delegate: watcher)
+        let download: URL, response: URLResponse
+        do {
+            if let unfinished, unfinished.address == address {
+                (download, response) = try await URLSession.shared.download(resumeFrom: unfinished.data, delegate: watcher)
             } else {
-                try await URLSession.shared.download(from: Self.page.appending(path: name), delegate: watcher)
+                (download, response) = try await URLSession.shared.download(from: address, delegate: watcher)
             }
+        } catch let error as URLError {
+            if let data = error.downloadTaskResumeData { unfinished = (address, data) }
+            throw error
+        }
         self.unfinished = nil
         // MLX goes by the file's extension.
         let file = download.deletingLastPathComponent().appending(path: "\(UUID().uuidString)-\(name)")
         try FileManager.default.moveItem(at: download, to: file)
         do {
             guard let status = (response as? HTTPURLResponse)?.statusCode, 200..<300 ~= status else {
-                throw DictationError(description: "The download page did not answer.")
+                throw BadDownload(description: "The download page did not answer.")
             }
             isPreparing = name == "model.safetensors"
-            guard try await Self.hash(of: file) == Self.fingerprints[name] else { throw DictationError(description: "The download was damaged.") }
+            guard try await Self.hash(of: file) == fingerprint else { throw BadDownload(description: "The download was damaged.") }
         } catch {
             try? FileManager.default.removeItem(at: file)
             throw error
@@ -154,6 +199,11 @@ final class ModelDownload {
         }
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
+}
+
+/// The page is gone, or has something else on it. Losing the connection is not one of these.
+private nonisolated struct BadDownload: Error, CustomStringConvertible {
+    var description: String
 }
 
 /// Reports every tenth of a percent.

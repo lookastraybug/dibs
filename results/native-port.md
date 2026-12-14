@@ -98,3 +98,15 @@ After the same download, on the MacBook M5 while charging. Three runs each, with
 | Wait on takes 1, 2 and 5 | 0.61, 0.79, 0.72 s | 0.54, 0.73, 0.62 s |
 
 Loading all the models in the app took 0.8 s with both. Memory and waits are one run each. After `both`, 62 s long, the wait with 8 bits was 1.6 to 1.8 s in three runs.
+
+## First launch with our own 8-bit file
+
+In the test copy, from an empty folder, without a Hugging Face login. One run each, on the same day and connection.
+
+| DiCoW from | Download | Time to ready |
+| --- | --- | --- |
+| [Our 8-bit page](https://huggingface.co/aryabhushan/dibs-dicow-8bit) | 1.4 GB | 4 min 52 s |
+| The original, when ours does not answer | 4.1 GB | 7 min 17 s |
+
+The time depends mostly on the connection, which was much slower at the start of the first run. The file that arrived is the same, byte for byte, as the one tested above. The second run was done while our page was still private, so it answered "not allowed". Losing the connection halfway is still not tested.
+Choosing Full precision in an app that only had the small one downloaded the original and switched to it, about 8 minutes in all. Switching back worked too.
