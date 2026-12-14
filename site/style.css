@@ -87,13 +87,13 @@ nav a:not(.brand) { font-size: 14px; text-decoration: none; }
 
 @keyframes blink { 50% { opacity: 0; } }
 
+/* Buttons: Liquid Glass. A tinted pane that blurs what is behind it, with a light rim
+   that catches the light on the top left and bottom right. */
 .button {
-  --b-top: color-mix(in srgb, var(--blue) 88%, #fff);
-  --b-bottom: color-mix(in srgb, var(--blue) 80%, #000);
-  --b-edge: color-mix(in srgb, var(--blue) 45%, rgba(0, 0, 0, 0.5));
-  --b-ink: color-mix(in srgb, var(--blue) 30%, #000);
-  --b-glow: color-mix(in srgb, var(--blue) 40%, transparent);
+  --tint: color-mix(in srgb, var(--blue) 76%, #00366e);
+  --rim: #fff;
   position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -101,63 +101,75 @@ nav a:not(.brand) { font-size: 14px; text-decoration: none; }
   padding: 14px 26px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(180deg, var(--b-top) 0%, var(--b-bottom) 100%);
+  background:
+    radial-gradient(90% 70% at 50% 118%, rgba(190, 240, 255, 0.5), rgba(190, 240, 255, 0) 70%),
+    radial-gradient(110% 80% at 30% -20%, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--tint) 80%, transparent), color-mix(in srgb, var(--tint) 94%, transparent));
+  -webkit-backdrop-filter: blur(14px) saturate(1.8);
+  backdrop-filter: blur(14px) saturate(1.8);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -2px 3px color-mix(in srgb, var(--b-ink) 22%, transparent),
-    inset 0 0 0 1px var(--b-edge),
-    0 1px 2px color-mix(in srgb, var(--b-ink) 18%, transparent),
-    0 8px 18px -6px var(--b-glow);
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.3),
+    inset 0 2px 6px -1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 6px -1px rgba(255, 255, 255, 0.3),
+    inset 3px 0 6px -3px rgba(255, 255, 255, 0.3),
+    inset -3px 0 6px -3px rgba(255, 255, 255, 0.2),
+    0 1px 2px rgba(10, 40, 70, 0.16),
+    0 12px 28px -12px color-mix(in srgb, var(--blue) 80%, transparent);
   color: #fff;
   text-decoration: none;
-  text-shadow: 0 1px 1px color-mix(in srgb, var(--b-ink) 28%, transparent);
+  text-shadow: 0 1px 2px rgba(0, 30, 60, 0.28);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.005em;
-  transition: transform 160ms ease-out, box-shadow 160ms ease-out, filter 160ms ease-out;
+  transition: transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 200ms ease-out, filter 200ms ease-out;
 }
 
+/* the rim: a thin edge, bright where the light hits */
 .button::before {
   content: "";
   position: absolute;
-  inset: 1px 1px 50%;
-  border-radius: 999px 999px 40% 40% / 999px 999px 100% 100%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0));
+  inset: 0;
+  z-index: -1;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(150deg, var(--rim) 0%, rgba(255, 255, 255, 0.35) 18%, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.4) 84%, var(--rim) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
 }
 
 .button:active {
-  transform: scale(0.97);
-  filter: brightness(0.96);
-  box-shadow:
-    inset 0 2px 4px color-mix(in srgb, var(--b-ink) 30%, transparent),
-    inset 0 0 0 1px var(--b-edge),
-    0 1px 1px color-mix(in srgb, var(--b-ink) 16%, transparent);
+  transform: scale(0.96);
+  filter: brightness(1.08);
 }
 
 .button.plain {
-  --b-top: #ffffff;
-  --b-bottom: #eeeef1;
-  --b-edge: rgba(0, 0, 0, 0.11);
-  --b-glow: rgba(0, 0, 0, 0.1);
+  --rim: #fff;
+  background:
+    radial-gradient(110% 80% at 30% -20%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(236, 242, 248, 0.45));
   color: var(--ink);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  text-shadow: none;
   box-shadow:
-    inset 0 1px 0 #fff,
-    inset 0 -2px 3px rgba(0, 0, 0, 0.05),
-    inset 0 0 0 1px var(--b-edge),
-    0 1px 2px rgba(0, 0, 0, 0.06),
-    0 8px 18px -8px var(--b-glow);
+    inset 0 -2px 6px -2px rgba(20, 40, 60, 0.12),
+    inset 3px 0 6px -4px rgba(20, 40, 60, 0.08),
+    inset -3px 0 6px -4px rgba(20, 40, 60, 0.08),
+    0 0 0 0.5px rgba(10, 30, 50, 0.16),
+    0 1px 2px rgba(10, 30, 50, 0.08),
+    0 12px 28px -14px rgba(10, 30, 50, 0.32);
 }
-.button.plain::before { display: none; }
-.button.plain:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1), inset 0 0 0 1px var(--b-edge); }
 
-.button svg { position: relative; width: 16px; height: 16px; filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--b-ink) 25%, transparent)); }
-.button.plain svg { filter: none; }
+.button svg { position: relative; width: 16px; height: 16px; }
 
 @media (hover: hover) {
-  .button:hover { filter: brightness(1.05) saturate(1.04); }
-  .button.plain:hover { filter: none; --b-bottom: #e8e8ec; }
+  .button:hover { transform: scale(1.03); filter: brightness(1.06); }
+  .button:active { transform: scale(0.96); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .button { background: var(--tint); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .button.plain { background: #fff; }
 }
 
 .small { font-size: 13px; color: var(--muted); }
