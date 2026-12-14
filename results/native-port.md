@@ -16,11 +16,12 @@ In the app:
 
 | | Python | Swift |
 | --- | --- | --- |
-| Loading | 4 to 9 s | 0.6 s, with the files already in memory |
+| Loading | 4.7 s at best, 13 to 26 s at low priority | 4.7 s the first time, then 0.6 s |
 | Memory while open | 2.9 GB | 1.9 GB, up to 2.5 GB while working |
-| Wait, 6 to 22 s takes | 0.5 to 1.4 s | 0.5 to 0.8 s |
+| Wait, the 5 real takes | 0.5 to 0.9 s | 0.5 to 0.8 s |
 | Wait, `both`, 62 s | 2.2 s | 2.1 s |
 
+- Loading was not timed side by side. The slow Python times are from background tests, the Swift ones are one run each.
 - The app no longer starts a second program, so the speech engine cannot stop on its own.
 - The model is 1.6 GB on disk. A smaller version (8 or 4 bits) is not tried.
 - Not tried on other Macs, or on macOS older than 27.
