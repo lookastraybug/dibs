@@ -15,12 +15,12 @@
   const ending = document.getElementById('ending');
 
   const scene = SpeakerScene.build(world);
-  const { LOCK, MOUTH_YOU, MOUTH_THEM, SCREEN, LIDTOP } = scene.anchors;
+  const { LOCK, MOUTH_YOU, MOUTH_THEM, SCREEN, LIDTOP, SURFACES } = scene.anchors;
   const tileLayer = scene.tileLayer, miniField = scene.miniField;
 
   // ---------- story timing ----------
   // parts: 0 hero, 1 you dictate, 2 they come in, 3 plain dictation, 4 Dibs, 5 nobody stopped, 6 the end
-  const CH = [0, 0.06, 0.17, 0.36, 0.56, 0.77, 0.90, 1.0001];
+  const CH = [0, 0.06, 0.15, 0.29, 0.45, 0.72, 0.88, 1.0001];
   const chapterAt = (p) => { for (let i = 0; i < CH.length - 1; i++) if (p < CH[i + 1]) return i; return CH.length - 2; };
 
   // camera: one view per chapter (yaw, pitch, distance, target), held with a slow drift, eased between chapters
@@ -56,19 +56,22 @@
   }
 
   // ---------- words ----------
-  const YOU = 'Look at the login page and find out why the button stays disabled after I enter my password.'.split(' ');
+  const YOU = 'Look at the login page and find out why the button stays disabled after I enter my password. It started after the last update.'.split(' ');
   const THEM = 'What should we cook tonight with rice, spinach, and leftover chicken?'.split(' ');
   let typed = [];        // [{w, who}]
   let yi = 0, ti = 0;    // next word indexes
-  let holdUntil = 0;     // pause after a full sentence
   let fieldMode = '';
   const tiles = [];
   let lastYou = 0, lastThem = 0, hitGlow = 0;
 
   function renderField() {
     const html = typed.map((t) => t.who === 'them' ? `<span class="t">${t.w}</span>` : t.w).join(' ');
-    fieldEl.innerHTML = html + '<span class="caret"></span>';
+    fieldEl.innerHTML = `<div class="tx">${html}<span class="caret"></span></div>`;
+    const tx = fieldEl.firstChild;
+    tx.scrollTop = tx.scrollHeight;
+    tx.classList.toggle('over', tx.scrollHeight > tx.clientHeight + 1);
     miniField.innerHTML = html;
+    miniField.scrollTop = miniField.scrollHeight;
   }
   function staticField(ch) {
     if (ch === 1) typed = YOU.slice(0, 9).map((w) => ({ w, who: 'you' }));
@@ -101,7 +104,8 @@
         if (Math.hypot(q[0] - LOCK.x, q[1] - LOCK.y, q[2] - LOCK.z) <= LOCK.r) {
           const prev = bez(from, ctrl, to, Math.max(0, s - 0.01));
           const n = [q[0] - LOCK.x, q[1] - LOCK.y, q[2] - LOCK.z].map((v) => v / LOCK.r);
-          tile.hit = { s, at: q, v: [(q[0] - prev[0]) * 30, (q[1] - prev[1]) * 30, (q[2] - prev[2]) * 30], n };
+          const k = 1 / 0.01 / (tile.dur / 1000);
+          tile.hit = { s, at: q, v: [(q[0] - prev[0]) * k, (q[1] - prev[1]) * k, (q[2] - prev[2]) * k], n };
           break;
         }
       }
@@ -110,27 +114,74 @@
     if (who === 'you') yi++; else ti = (ti + 1) % THEM.length;
   }
 
+  // a word that bounced off the lock falls, bounces off the dome and lands on whatever is under it, then lies flat
+  const G = 1500, HALF = 16;
+  function surfaceUnder(x, z, bottom) {
+    for (const [x0, x1, z0, z1, y] of SURFACES) if (x > x0 && x < x1 && z > z0 && z < z1 && bottom <= y + 2) return y;
+    return 0;
+  }
+  function physics(tl, dt, now) {
+    const P = tl.phys;
+    if (!P.rest) {
+      P.v[1] += G * dt;
+      const before = P.p[1] + HALF;
+      for (let k = 0; k < 3; k++) P.p[k] += P.v[k] * dt;
+      // the dome
+      const d = [P.p[0] - LOCK.x, P.p[1] - LOCK.y, P.p[2] - LOCK.z], dist = Math.hypot(d[0], d[1], d[2]);
+      if (dist < LOCK.r + 8 && P.p[1] < 0) {
+        const n = d.map((c) => c / dist), vn = P.v[0] * n[0] + P.v[1] * n[1] + P.v[2] * n[2];
+        for (let k = 0; k < 3; k++) P.p[k] = LOCK[['x', 'y', 'z'][k]] + n[k] * (LOCK.r + 8);
+        if (vn < 0) for (let k = 0; k < 3; k++) P.v[k] += (-1.5 * vn + 60) * n[k];
+        hitGlow = Math.max(hitGlow, 0.35);
+      }
+      // the walls of the box
+      if (P.p[2] < -384) { P.p[2] = -384; P.v[2] = Math.abs(P.v[2]) * 0.4; }
+      if (P.p[2] > 384) { P.p[2] = 384; P.v[2] = -Math.abs(P.v[2]) * 0.4; }
+      if (Math.abs(P.p[0]) > 680) { P.p[0] = Math.sign(P.p[0]) * 680; P.v[0] *= -0.4; }
+      // what is underneath
+      const top = surfaceUnder(P.p[0], P.p[2], before);
+      if (P.p[1] + HALF >= top) {
+        P.p[1] = top - HALF;
+        P.v[1] = -P.v[1] * 0.32; P.v[0] *= 0.55; P.v[2] *= 0.55;
+        if (Math.abs(P.v[1]) < 90) { P.rest = true; P.restAt = now; P.top = top; P.spin = ((P.spin % 360) + 540) % 360 - 180; }
+      }
+      P.spin += P.spinV * dt;
+    } else {
+      P.flat = Math.min(1, (now - P.restAt) / 260);
+    }
+  }
+
+  let lastTick = 0;
   function updateTiles(now, cam) {
+    const dt = Math.min(0.05, lastTick ? (now - lastTick) / 1000 : 0);
+    lastTick = now;
     const bill = `rotateY(${-cam.yaw}deg) rotateX(${-cam.pitch}deg)`;
     for (let i = tiles.length - 1; i >= 0; i--) {
       const tl = tiles[i];
       const s = (now - tl.t0) / tl.dur;
-      let pos, sc = 1, op = 1, spin = 0;
+      let pos, sc = 1, op = 1, spin = 0, orient = bill;
       if (tl.hit && s >= tl.hit.s) {
-        // bounce off the lock, then fall to the floor
-        const T = (now - tl.t0 - tl.hit.s * tl.dur) / 1000;
-        if (!tl.flashed) { tl.flashed = true; hitGlow = 1; }
-        const n = tl.hit.n, v = tl.hit.v;
-        const dot = v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
-        const r = v.map((c, k) => (c - 2 * dot * n[k]) * 0.35);
-        pos = [tl.hit.at[0] + r[0] * T, Math.min(-8, tl.hit.at[1] + r[1] * T + 900 * T * T), tl.hit.at[2] + r[2] * T];
-        spin = T * 220;
-        op = Math.max(0, 1 - Math.max(0, T - 0.9) / 0.6);
+        if (!tl.phys) {
+          hitGlow = 1;
+          const n = tl.hit.n, v = tl.hit.v;
+          const dot = v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
+          // bounce off and away from the dome
+          const r = v.map((c, k) => (c - 2 * dot * n[k]) * 0.45 + n[k] * 260);
+          r[1] -= 120;
+          tl.phys = { p: tl.hit.at.slice(), v: r, rest: false, flat: 0, spin: 0, spinV: (Math.random() < 0.5 ? -1 : 1) * (160 + Math.random() * 160), lie: (Math.random() - 0.5) * 40 };
+        }
+        physics(tl, dt, now);
+        const P = tl.phys, f = P.flat * P.flat * (3 - 2 * P.flat);
+        pos = [P.p[0], P.rest ? P.top - HALF + (HALF - 1.5) * f : P.p[1], P.p[2]];
+        spin = P.rest ? P.spin + (P.lie - P.spin) * f : P.spin;
+        orient = `rotateY(${-cam.yaw}deg) rotateX(${(-cam.pitch * (1 - f) + 90 * f).toFixed(2)}deg)`;
         sc = 0.92;
-        if (T > 1.6) { tl.el.remove(); tiles.splice(i, 1); continue; }
+        const restFor = P.rest ? (now - P.restAt) / 1000 : 0, life = (now - tl.t0) / 1000 - tl.hit.s * tl.dur / 1000;
+        op = Math.max(0, 1 - Math.max(0, restFor - 1.1, life - 3) / 0.5);
+        if (op <= 0) { tl.el.remove(); tiles.splice(i, 1); continue; }
       } else {
         if (s >= 1) {
-          if (!tl.bounce) { typed.push({ w: tl.word, who: tl.who }); renderField(); if (tl.who === 'you' && yi >= YOU.length && !holdUntil) holdUntil = now + 2200; }
+          if (!tl.bounce) { typed.push({ w: tl.word, who: tl.who }); renderField(); }
           tl.el.remove(); tiles.splice(i, 1); continue;
         }
         pos = bez(tl.from, tl.ctrl, tl.to, s);
@@ -138,14 +189,14 @@
         op = s < 0.08 ? s / 0.08 : 1;
       }
       tl.el.style.opacity = op;
-      tl.el.style.transform = `translate3d(${pos[0]}px,${pos[1]}px,${pos[2]}px) ${bill} translate(-50%,-50%) rotate(${spin}deg) scale(${sc})`;
+      tl.el.style.transform = `translate3d(${pos[0]}px,${pos[1]}px,${pos[2]}px) ${orient} translate(-50%,-50%) rotate(${spin}deg) scale(${sc})`;
     }
   }
 
   // ---------- autoplay ----------
   // After the first scroll the story plays to the end by itself. Scrolling, touch or keys take control;
   // a short while after the person stops, it carries on from wherever they are.
-  const SECONDS = [0.8, 2.4, 4.4, 5.4, 6.2, 3.6, 2.2];
+  const SECONDS = [0.8, 2.2, 3.0, 3.6, 6.4, 3.6, 2.2];
   const RESUME_AFTER = 2200;
   const auto = { started: false, finished: false, running: false, p: 0, lastSet: -10, userAt: 0, guardUntil: 0, tick: 0 };
   const span = () => story.offsetHeight - innerHeight;
@@ -173,7 +224,7 @@
     userMoved();
   }, { passive: true });
   function runAuto(now) {
-    const dt = Math.min(0.05, auto.tick ? (now - auto.tick) / 1000 : 0);
+    const dt = Math.min(0.1, auto.tick ? (now - auto.tick) / 1000 : 0);
     auto.tick = now;
     if (!auto.started || auto.finished) return;
     if (!auto.running) {
@@ -239,7 +290,7 @@
       modeEl.classList.toggle('lock', mode === 'lock');
       fieldEl.classList.toggle('lock', mode === 'lock');
       modeName.textContent = mode === 'lock' ? 'Dibs' : 'Plain dictation';
-      typed = []; yi = 0; ti = 0; holdUntil = 0;
+      typed = []; yi = 0; ti = 0;
       tiles.forEach((t) => t.el.remove()); tiles.length = 0;
       renderField();
     }
@@ -249,15 +300,14 @@
     const youTalks = ch >= 1 && ch <= 5;
     const themTalks = ch >= 2 && ch <= 6;
     if (!reduce && intro >= 1) {
-      if (holdUntil && now > holdUntil) { typed = []; yi = 0; holdUntil = 0; renderField(); }
-      if (youTalks && yi < YOU.length && !holdUntil && now - lastYou > 380) { lastYou = now; spawn('you', now, lockOn); }
+      if (youTalks && yi < YOU.length && now - lastYou > 380) { lastYou = now; spawn('you', now, lockOn); }
       if (themTalks && themIn > 0.9 && now - lastThem > 470) { lastThem = now; spawn('them', now, lockOn); }
     }
     updateTiles(now, cam);
 
     const lk = reduce ? (lockOn ? 1 : 0) : Math.min(1, Math.max(0, (p - CH[4]) / 0.035));
     hitGlow *= 0.92;
-    scene.update({ now, intro, cam, themIn, youTalks, themTalks, lock: lk, hit: hitGlow, screen: (ch >= 1 ? 0.5 : 0.2) + lk * 0.5 });
+    scene.update({ now, intro, cam, themIn, youTalks: youTalks && (reduce || yi < YOU.length), themTalks, lock: lk, hit: hitGlow, screen: (ch >= 1 ? 0.5 : 0.2) + lk * 0.5 });
   }
   renderField();
   requestAnimationFrame(frame);

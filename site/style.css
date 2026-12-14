@@ -88,10 +88,11 @@ nav a:not(.brand) { font-size: 14px; text-decoration: none; }
 @keyframes blink { 50% { opacity: 0; } }
 
 .button {
-  --b-top: #4ab6f7;
-  --b-bottom: #1b8ee2;
-  --b-edge: rgba(8, 92, 160, 0.42);
-  --b-glow: rgba(27, 142, 226, 0.34);
+  --b-top: color-mix(in srgb, var(--blue) 88%, #fff);
+  --b-bottom: color-mix(in srgb, var(--blue) 80%, #000);
+  --b-edge: color-mix(in srgb, var(--blue) 45%, rgba(0, 0, 0, 0.5));
+  --b-ink: color-mix(in srgb, var(--blue) 30%, #000);
+  --b-glow: color-mix(in srgb, var(--blue) 40%, transparent);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -103,13 +104,13 @@ nav a:not(.brand) { font-size: 14px; text-decoration: none; }
   background: linear-gradient(180deg, var(--b-top) 0%, var(--b-bottom) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -2px 3px rgba(4, 70, 130, 0.22),
+    inset 0 -2px 3px color-mix(in srgb, var(--b-ink) 22%, transparent),
     inset 0 0 0 1px var(--b-edge),
-    0 1px 2px rgba(6, 60, 110, 0.18),
+    0 1px 2px color-mix(in srgb, var(--b-ink) 18%, transparent),
     0 8px 18px -6px var(--b-glow);
   color: #fff;
   text-decoration: none;
-  text-shadow: 0 1px 1px rgba(4, 60, 110, 0.28);
+  text-shadow: 0 1px 1px color-mix(in srgb, var(--b-ink) 28%, transparent);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -129,9 +130,9 @@ nav a:not(.brand) { font-size: 14px; text-decoration: none; }
   transform: scale(0.97);
   filter: brightness(0.96);
   box-shadow:
-    inset 0 2px 4px rgba(4, 60, 110, 0.3),
+    inset 0 2px 4px color-mix(in srgb, var(--b-ink) 30%, transparent),
     inset 0 0 0 1px var(--b-edge),
-    0 1px 1px rgba(6, 60, 110, 0.16);
+    0 1px 1px color-mix(in srgb, var(--b-ink) 16%, transparent);
 }
 
 .button.plain {
@@ -151,7 +152,7 @@ nav a:not(.brand) { font-size: 14px; text-decoration: none; }
 .button.plain::before { display: none; }
 .button.plain:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1), inset 0 0 0 1px var(--b-edge); }
 
-.button svg { position: relative; width: 16px; height: 16px; filter: drop-shadow(0 1px 1px rgba(4, 60, 110, 0.25)); }
+.button svg { position: relative; width: 16px; height: 16px; filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--b-ink) 25%, transparent)); }
 .button.plain svg { filter: none; }
 
 @media (hover: hover) {
@@ -193,7 +194,7 @@ h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
   gap: 14px;
 }
 
-.out.lock { box-shadow: 0 0 0 1.5px rgba(54, 171, 243, 0.45), 0 10px 28px rgba(0, 0, 0, 0.055); }
+.out.lock { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--blue) 45%, transparent), 0 10px 28px rgba(0, 0, 0, 0.055); }
 
 .out h3 { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
 

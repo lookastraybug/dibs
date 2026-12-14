@@ -161,7 +161,9 @@
   transition: box-shadow 0.5s, border-color 0.5s;
 }
 
-.typed.lock { border-color: rgba(54, 171, 243, 0.55); box-shadow: 0 0 0 4px rgba(54, 171, 243, 0.12), 0 20px 50px rgba(54, 171, 243, 0.16); }
+.typed.lock { border-color: color-mix(in srgb, var(--blue) 55%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 12%, transparent), 0 20px 50px color-mix(in srgb, var(--blue) 16%, transparent); }
+.typed .tx { max-height: 4.5em; overflow: hidden; }
+.typed .tx.over { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1.1em); mask-image: linear-gradient(180deg, transparent 0, #000 1.1em); }
 .typed .t { color: var(--faint); background: #ececf0; border-radius: 5px; padding: 0 3px; }
 
 @media (max-width: 820px) {

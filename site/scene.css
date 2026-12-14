@@ -32,6 +32,8 @@
   border-radius: 6px;
   padding: 5px 7px;
   min-height: 30px;
+  max-height: 58px;
+  overflow: hidden;
   background: #fff;
 }
 #miniField .t { color: #8e8e93; background: #ececf0; border-radius: 2px; padding: 0 1px; }
@@ -58,8 +60,8 @@
   will-change: transform, opacity;
 }
 
-.tile.you { background: linear-gradient(180deg, #4ab6f7, #2fa3ef); color: #fff; box-shadow: 0 1.5px 0 #1d86cc, 0 6px 14px rgba(27, 120, 190, 0.28); }
-.tile.them { background: linear-gradient(180deg, #ffffff, #f4f4f6); color: var(--faint); box-shadow: 0 0 0 1px #dcdce1, 0 1.5px 0 1px #cfcfd5, 0 6px 14px rgba(0, 0, 0, 0.08); }
+.tile.you { background: var(--blue); color: #fff; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16), 0 6px 12px rgba(0, 0, 0, 0.1); }
+.tile.them { background: #fff; color: var(--faint); box-shadow: 0 0 0 1px #dcdce1, 0 2px 0 1px #d0d0d6, 0 6px 12px rgba(0, 0, 0, 0.06); }
 
 @media (prefers-reduced-motion: reduce) {
   .steam { animation: none; opacity: 0.45; }
