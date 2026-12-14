@@ -22,7 +22,7 @@ Same text quality as the terminal version.
 | Long-press the trackpad, with the ring | Works with simulated presses. Not tried with a finger yet. ⌥ Space keeps working when it is chosen |
 | Microphone, shortcut, typing into other apps | Used by arya, who says it mostly works |
 
-DiCoW still writes without capitals or punctuation.
+DiCoW writes without capitals or punctuation. See [below](#capitals-and-punctuation).
 
 ## Why it often did nothing (14 December)
 
@@ -105,3 +105,24 @@ The bar comes from 79 public people and `bench/phrases.py`. At 0.35 it turns dow
 ## Testing beside the real app
 
 `app/check.sh` and `app/rehearse.sh` build and use a separate copy, `app/build-test/Speaker Lock Test.app`. Opened by itself it quits, so it never takes the shortcut. Before this, every check put a second icon in the menu bar, and arya quit some of them, which cut tests short.
+
+## Capitals and punctuation
+
+DiCoW has none because it was trained without them: the [training settings](https://github.com/BUTSpeechFIT/TS-ASR-Whisper/blob/main/configs/base.yaml) clean the text with `train_text_norm: "whisper_nsf"`. Nothing in Dibs removed them.
+
+| Tried | Result |
+| --- | --- |
+| An example with punctuation before DiCoW starts writing | No capitals or punctuation, and take 3 came out empty |
+| Copying them from Parakeet, word by word | Works, used |
+
+Parakeet reads the same audio at the same time, with the parts where only others talk silenced. Its transcript is lined up with DiCoW's, and only capitals and marks are copied. Its words never are, so it cannot add a word or leak one. A mark counts only if the same words follow it. Every text starts with a capital and ends with a mark.
+
+| | Before | After |
+| --- | --- | --- |
+| Words in the 5 takes, `joined`, `other_solo` | | All the same |
+| Wait, 5 takes | 0.42 to 0.69 s | 0.40 to 0.70 s |
+| Wait, `both`, 62 s | 1.6 to 1.8 s | 1.6 s |
+| Memory, whole app | 1.2 GB, at most 1.7 GB | 1.3 GB, at most 1.8 GB |
+| Extra download | | None |
+
+Mistakes in the takes: take 5 got a full stop in the middle of a sentence ("being recorded. While you both"), and "k v r" stays in small letters. Scoring ignores capitals and punctuation, as before.

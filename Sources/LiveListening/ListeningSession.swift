@@ -217,6 +217,19 @@ public actor ListeningSession {
         return heard
     }
 
+    /// What Parakeet makes of it, for its capitals and punctuation. Its words are less reliable, so never type these.
+    public func roughText(of heard: Heard) async throws -> String {
+        let all = heard.clip.samples
+        var samples = all
+        for range in heard.speakers.filter({ !$0.isMe }).flatMap(\.ranges).map({ $0.clamped(to: all.indices) }) {
+            samples.replaceSubrange(range, with: repeatElement(0, count: range.count))
+        }
+        for range in heard.speakers.filter(\.isMe).flatMap(\.ranges).map({ $0.clamped(to: all.indices) }) {
+            samples.replaceSubrange(range, with: all[range])
+        }
+        return try await engine.text(for: AudioClip(samples: samples))
+    }
+
     /// When we take turns, the diarizer can mistake someone else for me. Phrases that do not sound like me become theirs.
     private func takeStranger(
         out me: inout Heard.Speaker, others: [Range<Int>], in clip: AudioClip, voice: LearnedVoice

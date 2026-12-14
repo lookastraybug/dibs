@@ -320,7 +320,10 @@ final class Dictation {
         let speakers = heard.speakers.flatMap { speaker in
             speaker.ranges.map { Speech(isMe: speaker.isMe, start: Double($0.lowerBound) / rate, end: Double($0.upperBound) / rate) }
         }
-        let text = await recognizer.text(of: heard.clip.samples, speakers: speakers)
+        // DiCoW writes no capitals or punctuation. Parakeet does, and runs beside it on the Neural Engine.
+        async let rough = try? session.roughText(of: heard)
+        let words = await recognizer.text(of: heard.clip.samples, speakers: speakers)
+        let text = punctuate(words, like: await rough ?? "")
         if text.isEmpty { say("Could not make out any words.") }
         try keep(heard, text: text, wait: (ContinuousClock.now - stopped) / .seconds(1))
         return text

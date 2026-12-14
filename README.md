@@ -9,9 +9,10 @@ Source: [lookastraybug/dibs](https://github.com/lookastraybug/dibs) (private). D
 1. You read a short text once, about 20 s, so Dibs knows your voice.
 2. While you talk, LS-EEND labels who speaks when.
 3. When you stop, each phrase labelled as you is compared with your voice. Phrases that do not match are dropped. When unsure, Dibs drops your words rather than type theirs.
-4. DiCoW, a Whisper model that is told who speaks when, writes your words, and Dibs types them into the app in front.
+4. DiCoW, a Whisper model that is told who speaks when, writes your words.
+5. Parakeet reads the same audio, and its capitals and punctuation are copied onto DiCoW's words. Dibs then types them into the app in front.
 
-Parakeet writes the rough live text and follows along during voice setup. DiCoW runs on the GPU with [MLX Swift](https://github.com/ml-explore/mlx-swift), and the other models come from [FluidAudio](https://github.com/FluidInference/FluidAudio). It is all Swift.
+Parakeet also writes the rough live text and follows along during voice setup. DiCoW runs on the GPU with [MLX Swift](https://github.com/ml-explore/mlx-swift), and the other models come from [FluidAudio](https://github.com/FluidInference/FluidAudio). It is all Swift.
 
 ## Build and run
 
@@ -61,7 +62,7 @@ Not tested yet:
 - More than one pair of real voices, other rooms, other microphones, and other Macs.
 - Losing the internet halfway through the first download.
 
-Known gaps: text has no capitals or punctuation, and live text can briefly show someone else's words.
+Known gaps: a comma or full stop can be missing or in the wrong place, numbers stay as words, and live text can briefly show someone else's words.
 
 More in [app](results/app.md) and [native-port](results/native-port.md).
 

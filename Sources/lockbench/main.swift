@@ -9,6 +9,7 @@ let usage = """
     lockbench run <my-enrollment.wav> <clip.wav> <threshold> <output.txt>
     lockbench track <my-enrollment.wav> <clip.wav> <ami|ch|dih2|dih3> <output.txt>
     lockbench labels <my-enrollment.wav> <clip.wav> <ami|ch|dih2|dih3>
+    lockbench text <clip.wav>...
     lockbench voiceprints <list-of-wavs.txt>
     lockbench mix <me.wav> <other.wav> <overlap 0-1> <other level dB> <out.wav>
     lockbench score <output.txt> <my-script.txt> <other-script.txt>
@@ -111,6 +112,15 @@ do {
                 print(String(format: "%@ %.3f %.3f", me.contains(index) ? "me" : "other",
                     Double(range.lowerBound) / 16_000, Double(range.upperBound) / 16_000))
             }
+        }
+    case ("text", 2...):
+        // Parakeet on whole clips, with its capitals and punctuation.
+        let engine = try await FluidModels(directory: models)
+        _ = try await engine.text(for: clip(arguments[1]))
+        for path in arguments.dropFirst() {
+            let clock = ContinuousClock(), input = try clip(path), start = clock.now
+            let text = try await engine.text(for: input)
+            print(String(format: "%.3f s\t%@", (clock.now - start) / .seconds(1), text))
         }
     case ("voiceprints", 2):
         // One line of numbers per file, for trying voiceprint rules outside the app.
