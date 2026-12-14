@@ -26,5 +26,5 @@ Newest last.
 - **Stay with the terminal version for now.** Chosen by arya. A menu bar app comes after a real-world test.
 - **Short scripts for checks.** The first ones take a minute to read, which is too long. The new ones are about 40 words and sound like real prompts. The long ones stay, so old results can be compared.
 - **Keeping a session's audio is off by default,** because it records other people too.
-- **E with F stays the direction after the first live take.** With the other person talking, it got 0% of my words wrong, typed none of theirs, and took 0.9 s. It is one take, so a longer real session comes before the native app.
+- **E with F stays the direction after the first live take.** With the other person talking, it got 0% of my words wrong, typed none of theirs, and took 0.9 s. A later take in free speech probably leaked, so a longer real session, and a fix for that, come before the native app.
 - **The limits for picking me stay as they are** until there is kept audio of both of us to test on.
