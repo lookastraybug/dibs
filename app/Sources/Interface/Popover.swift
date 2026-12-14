@@ -26,7 +26,7 @@ struct Popover: View {
             if dictation.untypedText != nil { Button("Copy text") { dictation.copyUntypedText() } }
             if !dictation.canType { Button("Allow typing…") { Typing.askPermission() } }
             Button("Settings…", action: openSettings).keyboardShortcut(",")
-            Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q").foregroundStyle(Theme.quietText)
+            Button("Quit Dibs") { NSApp.terminate(nil) }.keyboardShortcut("q").foregroundStyle(Theme.quietText)
         }
         .buttonStyle(RowButton())
         .font(.system(size: 14))

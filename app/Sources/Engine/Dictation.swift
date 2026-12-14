@@ -55,7 +55,7 @@ final class Dictation {
     /// A recording to play in place of the microphone, for trying the whole app without anyone talking.
     @ObservationIgnored var playsInstead: URL?
 
-    private let log = Logger(subsystem: "com.lookastraybug.speaker-lock", category: "dictation")
+    private let log = Logger(subsystem: "com.lookastraybug.dibs", category: "dictation")
     private let project: URL
     private let folder: URL
     private var recognizer: Recognizer?
@@ -92,7 +92,8 @@ final class Dictation {
     }
 
     private func loadRecognizer() async throws -> Recognizer {
-        let folder = project.appending(path: "models/dicow-mlx")
+        // The full-size model is models/dicow-mlx. `defaults write com.lookastraybug.dibs model dicow-mlx` switches to it.
+        let folder = project.appending(path: "models").appending(path: UserDefaults.standard.string(forKey: "model") ?? "dicow-mlx-8bit")
         guard FileManager.default.fileExists(atPath: folder.path) else {
             throw DictationError(description: "The speech model is missing. See the README.")
         }

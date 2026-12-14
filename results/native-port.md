@@ -53,4 +53,4 @@ The same 78 clips:
 | Time for all clips | 54 s | 43 s | 38 s |
 | GPU memory at most | 2.3 GB | 1.6 GB | 1.2 GB |
 
-8 bits looks like the one to ship. The app still uses 16 bits. `dicow-native shrink 8 models/dicow-mlx models/dicow-mlx-8bit` makes the small one.
+The app uses 8 bits. `dicow-native shrink 8 models/dicow-mlx models/dicow-mlx-8bit` makes the small one.

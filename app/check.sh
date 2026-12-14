@@ -7,4 +7,4 @@ app/build.sh test >&2
 ENROLL=$1; shift
 CLIPS=$(IFS=,; echo "$*")
 trap 'rm -rf recordings/app-check' EXIT
-"app/build-test/Speaker Lock Test.app/Contents/MacOS/SpeakerLock" -folder recordings/app-check -enroll "$ENROLL" -check "$CLIPS" -keepsAudio NO
+"app/build-test/Dibs Test.app/Contents/MacOS/Dibs" -folder recordings/app-check -enroll "$ENROLL" -check "$CLIPS" -keepsAudio NO

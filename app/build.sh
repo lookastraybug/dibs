@@ -1,15 +1,15 @@
 #!/bin/sh
-# Builds "app/build/Speaker Lock.app", or with `test` a separate copy for testing. It uses the models in this folder, so build again if the folder moves.
+# Builds "app/build/Dibs.app", or with `test` a separate copy for testing. It uses the models in this folder, so build again if the folder moves.
 set -e
 cd "$(dirname "$0")/.."
 export GIT_TERMINAL_PROMPT=0
-nice -n 19 swift build -c release --disable-keychain -j 4 --product SpeakerLock ${SCRATCH:+--scratch-path "$SCRATCH"}
+nice -n 19 swift build -c release --disable-keychain -j 4 --product Dibs ${SCRATCH:+--scratch-path "$SCRATCH"}
 
-APP="app/build/Speaker Lock.app"
-[ "$1" = test ] && APP="app/build-test/Speaker Lock Test.app"
+APP="app/build/Dibs.app"
+[ "$1" = test ] && APP="app/build-test/Dibs Test.app"
 mkdir -p "$APP/Contents/MacOS"
-rm -f "$APP/Contents/MacOS/SpeakerLock"  # Writing over a running copy would make macOS stop it.
-cp "${SCRATCH:-.build}/release/SpeakerLock" "$APP/Contents/MacOS/SpeakerLock"
+rm -f "$APP/Contents/MacOS/Dibs"  # Writing over a running copy would make macOS stop it.
+cp "${SCRATCH:-.build}/release/Dibs" "$APP/Contents/MacOS/Dibs"
 GPU="$APP/Contents/Resources/mlx-swift_Cmlx.bundle"
 mkdir -p "$GPU"
 rm -f "$GPU/default.metallib"
@@ -17,8 +17,8 @@ directions/native-port/gpu.sh "${SCRATCH:-.build}" "${SCRATCH:-.build}/mlx.metal
 cp "${SCRATCH:-.build}/mlx.metallib" "$GPU/default.metallib"
 cp app/Info.plist "$APP/Contents/Info.plist"
 if [ "$1" = test ]; then
-    plutil -replace CFBundleIdentifier -string com.lookastraybug.speaker-lock.test "$APP/Contents/Info.plist"
-    plutil -replace CFBundleName -string "Speaker Lock Test" "$APP/Contents/Info.plist"
+    plutil -replace CFBundleIdentifier -string com.lookastraybug.dibs.test "$APP/Contents/Info.plist"
+    plutil -replace CFBundleName -string "Dibs Test" "$APP/Contents/Info.plist"
 fi
 plutil -replace ProjectFolder -string "$PWD" "$APP/Contents/Info.plist"
 

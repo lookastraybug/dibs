@@ -29,7 +29,7 @@ struct LongPress {
 /// already reached the app in front, since holding every click back would slow the whole Mac down. After that, dragging
 /// is kept from the app until the finger lifts.
 enum TrackpadPress {
-    private static let log = Logger(subsystem: "com.lookastraybug.speaker-lock", category: "trackpad")
+    private static let log = Logger(subsystem: "com.lookastraybug.dibs", category: "trackpad")
     private static var clicks: CFMachPort?
     /// On only during a long press, so ordinary dragging never passes through this app.
     private static var drags: CFMachPort?

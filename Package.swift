@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "SpeakerLock",
+    name: "Dibs",
     platforms: [.macOS(.v15)],
     dependencies: [
         // Only the diarizer is needed. This leaves out text to speech and the prebuilt text normalizer.
@@ -20,10 +20,10 @@ let package = Package(
         .target(name: "LiveListening", dependencies: ["LockCore", "VoiceprintGate", "FluidModels"]),
         .executableTarget(name: "locklive", dependencies: ["LockCore", "LiveListening"]),
         .executableTarget(
-            name: "SpeakerLock", dependencies: ["LockCore", "LiveListening", .product(name: "DiCoW", package: "native-port")], path: "app/Sources",
+            name: "Dibs", dependencies: ["LockCore", "LiveListening", .product(name: "DiCoW", package: "native-port")], path: "app/Sources",
             swiftSettings: [.defaultIsolation(MainActor.self), .enableUpcomingFeature("NonisolatedNonsendingByDefault")]),
         .testTarget(
-            name: "SpeakerLockTests", dependencies: ["SpeakerLock"], swiftSettings: [.defaultIsolation(MainActor.self)]),
+            name: "DibsTests", dependencies: ["Dibs"], swiftSettings: [.defaultIsolation(MainActor.self)]),
         .testTarget(name: "LockCoreTests", dependencies: ["LockCore", "VoiceprintGate", "StreamingDiarization"]),
     ]
 )

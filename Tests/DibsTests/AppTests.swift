@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 import Testing
-@testable import SpeakerLock
+@testable import Dibs
 
 @Test(arguments: ["", "hello", "so this is a much longer sentence than one event can carry", "👩‍👩‍👧‍👦 family 👩‍👩‍👧‍👦 café"])
 func typedPiecesKeepEveryCharacter(text: String) {

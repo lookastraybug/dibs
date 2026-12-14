@@ -1,9 +1,10 @@
 import AppKit
 
 @main
-enum SpeakerLockApp {
+enum DibsApp {
     static func main() {
         let settings = UserDefaults.standard
+        bringSettings(to: settings)
         let path = settings.string(forKey: "project") ?? Bundle.main.object(forInfoDictionaryKey: "ProjectFolder") as? String
         let project = URL(fileURLWithPath: path ?? FileManager.default.currentDirectoryPath, isDirectory: true)
         let folder = project.appending(path: settings.string(forKey: "folder") ?? "recordings/live")
@@ -62,5 +63,15 @@ enum SpeakerLockApp {
             Task { await dictation.watchPermission() }
         }
         withExtendedLifetime(interface) { app.run() }
+    }
+
+    /// The app was called Speaker Lock before. Keeps what was chosen there, unless it is chosen here already.
+    private static func bringSettings(to settings: UserDefaults) {
+        guard Bundle.main.bundleIdentifier == "com.lookastraybug.dibs",
+            let old = UserDefaults(suiteName: "com.lookastraybug.speaker-lock")
+        else { return }
+        for key in ["display", "trigger", "textAppears", "talking", "keepsAudio"] where settings.object(forKey: key) == nil {
+            if let value = old.object(forKey: key) { settings.set(value, forKey: key) }
+        }
     }
 }

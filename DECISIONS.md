@@ -49,3 +49,5 @@ Newest last.
 - **Free and open source, fully on-device.** Chosen by arya. Before launch the repo goes public and gets a code license that fits the model licenses.
 - **The site lives on a subdomain of straybug.com.** Chosen by arya, so no new domain is needed.
 - **The app now uses the Swift version of DiCoW.** It matched the Python version, which stays only for comparing.
+- **The app is called Dibs.** Chosen by arya. The repository and this folder keep their names. Older results still say Speaker Lock.
+- **The app uses DiCoW in 8 bits,** 0.87 GB instead of 1.62. On 78 clips, 74 had the same text as the Python version (76 in 16 bits), own WER was 4.7% on the recordings (4.9%), and the leak was the same 0.8%. 4 bits was worse, with 49 the same. The 16 bit model stays on disk, and `defaults write com.lookastraybug.dibs model dicow-mlx` switches back.

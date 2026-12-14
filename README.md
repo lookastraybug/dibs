@@ -103,14 +103,15 @@ swift build -c release --disable-keychain
 
 For real recordings, follow the [quick session](docs/recording.md#quick-session), then run `./scripts/real-check.sh`.
 
-### Menu bar app
+### Dibs, the menu bar app
 
 Needs the steps above and DiCoW in `models/dicow/`. The app itself is all Swift. Python, set up as in [extraction](results/extraction.md), is needed once, to convert the model:
 
 ```sh
 bench/.venv/bin/python directions/native-port/convert.py
+"$(directions/native-port/build.sh)" shrink 8 models/dicow-mlx models/dicow-mlx-8bit
 app/build.sh
-open "app/build/Speaker Lock.app"
+open "app/build/Dibs.app"
 ```
 
 ⌥ Space starts and stops a dictation, and the text is typed into the app in front. macOS asks for the microphone, for this Documents folder, and for Accessibility, which is what lets it type. If it cannot type, the text waits in the menu. It shares my voice with the terminal version, in `recordings/live`. Build again if this folder moves.
