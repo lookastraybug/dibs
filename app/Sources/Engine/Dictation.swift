@@ -9,6 +9,11 @@ struct DictationError: Error, CustomStringConvertible {
     var description: String
 }
 
+/// What a click on a message does.
+nonisolated enum Remedy {
+    case getModels, setUpVoice, allowTyping, copyText
+}
+
 /// Everything the interface needs: one state, a few facts, and what can be done. It knows nothing about views.
 @Observable
 final class Dictation {
@@ -34,8 +39,8 @@ final class Dictation {
 
     private(set) var state = State.loading
     private(set) var problem: String?
-    /// What to copy when it could not be typed.
-    private(set) var untypedText: String?
+    /// The last dictation, whether it could be typed or not. Only kept while Dibs is open.
+    private(set) var lastText: String?
     /// How loud the microphone is right now, from 0 to 1.
     private(set) var level = 0.0
     /// Rough words while I talk. May hold someone else's, and is never typed.
@@ -52,7 +57,7 @@ final class Dictation {
     }
 
     /// Shows a short message on screen, whatever the display style is.
-    @ObservationIgnored var notify: (String) -> Void = { _ in }
+    @ObservationIgnored var notify: (String, Remedy?) -> Void = { _, _ in }
     /// A recording to play in place of the microphone, for trying the whole app without anyone talking.
     @ObservationIgnored var playsInstead: URL?
 
@@ -180,17 +185,17 @@ final class Dictation {
     private func explainWhyNot() {
         log.notice("asked to start while \(String(describing: self.state), privacy: .public)")
         switch state {
-        case .needsModels: notify("Download the speech models first.")
-        case .loading: notify("Still loading.")
-        case .needsVoice: notify("Set up your voice first.")
-        case .failed: notify(problem ?? "Not working.")
+        case .needsModels: notify("Download the speech models first.", .getModels)
+        case .loading: notify("Still loading.", nil)
+        case .needsVoice: notify("Set up your voice first.", .setUpVoice)
+        case .failed: notify(problem ?? "Not working.", nil)
         default: break
         }
     }
 
-    private func say(_ problem: String) {
+    private func say(_ problem: String, remedy: Remedy? = nil) {
         self.problem = problem
-        notify(problem)
+        notify(problem, remedy)
     }
 
     /// Push to talk: listens while held, and types on release.
@@ -260,11 +265,10 @@ final class Dictation {
         canType = true
     }
 
-    func copyUntypedText() {
-        guard let untypedText else { return }
+    func copyLastText() {
+        guard let lastText else { return }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(untypedText, forType: .string)
-        self.untypedText = nil
+        NSPasteboard.general.setString(lastText, forType: .string)
         problem = nil
     }
 
@@ -305,7 +309,7 @@ final class Dictation {
             if discarding {
                 _ = try await session.finish()
                 await session.recover()
-                notify("Hold to talk.")
+                notify("Hold to talk.", nil)
                 state = .ready
                 return
             }
@@ -325,7 +329,7 @@ final class Dictation {
             voices: \(voices.joined(separator: ", "), privacy: .public)
             """)
         guard heard.speakers.contains(where: \.isMe) else {
-            say(heard.speakers.isEmpty ? "Heard nothing." : "Did not recognize your voice.")
+            if heard.speakers.isEmpty { say("Heard nothing.") } else { say("Did not recognize your voice.", remedy: .setUpVoice) }
             try keep(heard, text: "", wait: 0)
             return ""
         }
@@ -344,17 +348,16 @@ final class Dictation {
     }
 
     private func deliver(_ text: String, to target: pid_t?) async {
-        untypedText = text
+        lastText = text
         canType = Typing.isAllowed
         if !canType {
-            say("Typing is not allowed yet. Your text is in the menu.")
+            say("Typing is not allowed yet. Your text is in the menu.", remedy: .allowTyping)
         } else if let front = NSWorkspace.shared.frontmostApplication?.processIdentifier,
             front != target || (playsInstead != nil && front != getpid())  // A rehearsal only types into itself.
         {
-            say("You switched apps. Your text is in the menu.")
+            say("You switched apps. Click to copy your text.", remedy: .copyText)
         } else {
             await Typing.type(text + " ")
-            untypedText = nil
         }
     }
 
@@ -413,6 +416,16 @@ final class Dictation {
 }
 
 extension Dictation {
+    /// Looks like this, for taking pictures of the screens. Nothing is listening.
+    func pretend(_ state: State, level: Double = 0, liveText: String = "", wordsRead: Int = 0) {
+        self.state = state
+        self.level = level
+        self.liveText = liveText
+        showsLiveText = !liveText.isEmpty
+        reading = ReadAlong(script: Self.script)
+        reading.hear(reading.words.prefix(wordsRead).joined(separator: " "), speech: Double(wordsRead) / 3, quiet: 0)
+    }
+
     /// Runs recordings through the same steps as a dictation, without the microphone or typing.
     func check(_ clips: [URL], enrollment: URL?) async throws {
         if let enrollment, let session {

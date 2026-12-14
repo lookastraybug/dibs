@@ -28,7 +28,6 @@ enum Rehearsal {
         window.makeFirstResponder(field)
         try await Task.sleep(for: .seconds(1))
 
-        print("menu next to its icon: \(try await interface.menuOffset())")
         print("menu and settings on screen: \(try await interface.showWindows())")
 
         let pointer = NSEvent.mouseLocation
@@ -41,9 +40,10 @@ enum Rehearsal {
         try await Task.sleep(for: .seconds(0.5))
         TrackpadPress.handle(interface.pressed)
         TrackpadPress.setEnabled(true)
-        let before = preferences.talking
+        let before = (preferences.talking, preferences.display)
+        preferences.display = .pill
         defer {
-            preferences.talking = before
+            (preferences.talking, preferences.display) = before
             if window.isKeyWindow { mouse(.mouseMoved, at: pointer) }
         }
 
@@ -51,6 +51,28 @@ enum Rehearsal {
             ("shortcut", .tap, press), ("shortcut", .hold, press),
             ("trackpad", .tap, touch), ("trackpad", .hold, touch),
         ]
+        if let clip = clips.first {  // Stops with a click on the pill. The field has to keep the keyboard.
+            field.string = ""
+            dictation.playsInstead = clip
+            preferences.talking = .tap
+            press(true); press(false)
+            try await Task.sleep(for: .seconds(0.6 + AudioClip(contentsOf: clip).duration))
+            let pill = interface.overlay.bubblePanel
+            let middle = CGPoint(x: pill.bubbleFrame.midX, y: pill.bubbleFrame.midY)
+            print("clicks pass beside the pill: \(pill.panel.ignoresMouseEvents)")
+            mouse(.mouseMoved, at: middle)
+            try await Task.sleep(for: .seconds(0.2))
+            guard window.isKeyWindow, !pill.panel.ignoresMouseEvents else { throw Interrupted() }
+            mouse(.leftMouseDown, at: middle)
+            mouse(.leftMouseUp, at: middle)
+            try await Task.sleep(for: .seconds(0.3))
+            print("after a click on the pill: \(dictation.state), field still has the keyboard: \(window.isKeyWindow)")
+            while dictation.state == .transcribing { try await Task.sleep(for: .milliseconds(100)) }
+            try await Task.sleep(for: .seconds(0.3))
+            print("typed: \(field.string)")
+            mouse(.mouseMoved, at: CGPoint(x: window.frame.midX, y: window.frame.midY))
+            if dictation.state == .listening { dictation.toggle(); try await Task.sleep(for: .seconds(5)) }
+        }
         for clip in clips {
             for (name, talking, set) in ways {
                 guard window.isKeyWindow, NSApp.isActive else { throw Interrupted() }

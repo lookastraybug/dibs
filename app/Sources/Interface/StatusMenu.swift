@@ -1,0 +1,78 @@
+import AppKit
+
+/// The menu under the menu bar icon. What it offers depends on what Dibs can do right now.
+final class StatusMenu: NSObject, NSMenuDelegate {
+    private let dictation: Dictation
+    private let openSettings: () -> Void, openSetup: () -> Void
+    let menu = NSMenu()
+
+    init(dictation: Dictation, openSettings: @escaping () -> Void, openSetup: @escaping () -> Void) {
+        self.dictation = dictation
+        self.openSettings = openSettings
+        self.openSetup = openSetup
+        super.init()
+        menu.autoenablesItems = false
+        menu.delegate = self
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        switch dictation.state {
+        case .ready:
+            if let problem = dictation.problem { add(problem) }
+            add("Start Dictation", key: " ", with: .option) { [dictation] in dictation.toggle() }
+        case .startingMicrophone, .listening: add("Stop Dictation", key: " ", with: .option) { [dictation] in dictation.toggle() }
+        case .transcribing: add("Typing…")
+        case .loading: add("Loading…")
+        case .needsModels: add("Set Up Dibs…", action: openSetup)
+        case .needsVoice, .recordingVoice, .checkingVoice: add("Set Up My Voice…", action: openSetup)
+        case .failed:
+            add("Could not load the speech models")
+            add("Try Again") { [dictation] in Task { await dictation.load() } }
+        }
+        if !dictation.canType { add("Allow Typing…") { Typing.askPermission() } }
+        if dictation.lastText != nil { add("Copy Last Text") { [dictation] in dictation.copyLastText() } }
+        menu.addItem(.separator())
+        add("Settings…", key: ",", action: openSettings)
+        add("Quit Dibs", key: "q") { NSApp.terminate(nil) }
+    }
+
+    /// Without an action it only says something.
+    private func add(_ title: String, key: String = "", with modifiers: NSEvent.ModifierFlags = .command, action: (() -> Void)? = nil) {
+        let item = NSMenuItem(title: title, action: #selector(choose), keyEquivalent: key)
+        item.keyEquivalentModifierMask = modifiers
+        item.target = self
+        item.representedObject = action
+        item.isEnabled = action != nil
+        menu.addItem(item)
+    }
+
+    @objc private func choose(_ item: NSMenuItem) { (item.representedObject as? () -> Void)?() }
+}
+
+extension Dictation {
+    var status: String {
+        switch state {
+        case .needsModels: download.progress == nil ? "Download needed" : "Downloading"
+        case .loading: "Loading"
+        case .needsVoice: "Set up your voice"
+        case .ready: "Ready"
+        case .startingMicrophone, .listening, .recordingVoice: "Listening"
+        case .checkingVoice: "Checking"
+        case .transcribing: "Typing"
+        case .failed: "Not working"
+        }
+    }
+
+    /// The menu bar icon.
+    var symbol: String {
+        switch state {
+        case .needsModels where download.progress != nil: "ellipsis"
+        case .needsModels, .needsVoice, .failed: "mic.badge.xmark"
+        case .ready where problem != nil: "mic.badge.xmark"
+        case .startingMicrophone, .listening, .recordingVoice: "mic.fill"
+        case .loading, .checkingVoice, .transcribing: "ellipsis"
+        case .ready: "mic"
+        }
+    }
+}

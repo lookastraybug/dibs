@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Dibs",
-    platforms: [.macOS(.v15)],
+    platforms: [.macOS(.v26)],
     dependencies: [
         // Only the diarizer is needed. This leaves out text to speech and the prebuilt text normalizer.
         .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7", traits: ["Diarizer"]),

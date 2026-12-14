@@ -6,10 +6,10 @@ enum Display: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .icon: "Icon only"
+        case .icon: "Icon"
         case .pill: "Pill"
-        case .caret: "Pulsing caret"
-        case .glow: "Edge glow"
+        case .caret: "Caret"
+        case .glow: "Glow"
         }
     }
 }
@@ -19,8 +19,8 @@ enum Trigger: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .keyboard: "Shortcut"
-        case .trackpad: "Long-press the trackpad"
+        case .keyboard: Shortcut.name
+        case .trackpad: "Trackpad press"
         }
     }
 }
@@ -30,8 +30,8 @@ enum Talking: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .tap: "Tap on, tap off"
-        case .hold: "Hold to talk"
+        case .tap: "Tap"
+        case .hold: "Hold"
         }
     }
 }
@@ -41,8 +41,8 @@ enum TextAppears: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .after: "When I stop"
-        case .live: "As I talk"
+        case .after: "At the end"
+        case .live: "Live"
         }
     }
 }

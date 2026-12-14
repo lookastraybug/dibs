@@ -66,7 +66,12 @@ enum DibsApp {
             let interface = showInterface()
             Task {
                 try? await Task.sleep(for: .seconds(1))
-                print((try? await interface.menuOffset()) as Any)
+                print((try? await interface.showWindows()) as Any)
+                exit(0)
+            }
+        } else if let folder = files("screens")?.first {
+            Task {
+                do { try await Screens.save(to: folder, dictation: dictation, preferences: preferences) } catch { print("failed: \(error)") }
                 exit(0)
             }
         } else if settings.bool(forKey: "glow") {

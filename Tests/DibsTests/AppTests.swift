@@ -42,39 +42,16 @@ func typedPiecesKeepEveryCharacter(text: String) {
     #expect(!dragStarted && !dragEnded)
 }
 
-/// Draws each screen to a file, to look at a design change: SCREENS=<folder> swift test --filter screens
-@Test(.enabled(if: ProcessInfo.processInfo.environment["SCREENS"] != nil))
-func screens() async throws {
-    let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENS"] ?? "")
+@Test(arguments: [
+    (Dictation.State.ready, "Start Dictation"), (.listening, "Stop Dictation"), (.needsVoice, "Set Up My Voice…"),
+    (.needsModels, "Set Up Dibs…"), (.failed, "Could not load the speech models"),
+])
+func theMenuStartsWithWhatCanBeDone(state: Dictation.State, first: String) {
+    let folder = FileManager.default.temporaryDirectory
     let dictation = Dictation(project: folder, folder: folder)
-    let preferences = Preferences()
-    func draw(_ name: String, _ view: some View) throws {
-        let renderer = ImageRenderer(content: view.padding(SoftWindow.margin).background(Color(hex: 0xC9D1DA)))
-        renderer.scale = 2
-        let image = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
-        try image.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "\(name).png"))
-    }
-    try draw("settings", SettingsWindow(dictation: dictation, preferences: preferences, window: nil) {})
-    try draw("popover", Popover(dictation: dictation, preferences: preferences) {} openWelcome: {})
-    await dictation.load()  // The folder has no models.
-    try draw("welcome", WelcomeWindow(dictation: dictation, window: nil))
-    try draw("voice", VoiceWindow(dictation: dictation, window: nil))
-    try draw("pill", Pill(isListening: true, level: 0.8))
-    try draw("pill-short", Pill(isListening: true, level: 0.8, text: "Next would be"))
-    try draw("pill-long", Pill(isListening: true, level: 0.8, text: String(repeating: "Next would be to close the open window and check. ", count: 4)))
-    try draw("notice", Notice(text: "Did not recognize your voice."))
-    try draw("ring", PressRing(dictation: dictation).frame(width: 18, height: 18))
-    if let screen = NSScreen.main {
-        let size = screen.frame.size, outline = EdgeGlow.outline(of: screen)
-        for (name, color, strength) in [("glow", Theme.blue, 1.0), ("glow-quiet", Theme.grey, 0.5)] {
-            let light = try #require(EdgeGlow.draw(outline, size: size, scale: 2, color: NSColor(color), strength: strength))
-            for (kind, back) in [("light", Color.white), ("dark", Color(hex: 0x1E1E22))] {
-                try draw("\(name)-\(kind)", ZStack {
-                    back
-                    Image(decorative: light.far, scale: 0.5)
-                    Image(decorative: light.near, scale: 2)
-                }.frame(width: size.width, height: size.height).clipShape(Path(outline).applying(.init(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: size.height))).background(.black))
-            }
-        }
-    }
+    dictation.pretend(state)
+    let menu = StatusMenu(dictation: dictation, openSettings: {}, openSetup: {})
+    menu.menuNeedsUpdate(menu.menu)
+    #expect(menu.menu.items.first?.title == first)
+    #expect(menu.menu.items.suffix(2).map(\.title) == ["Settings…", "Quit Dibs"])
 }

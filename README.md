@@ -16,7 +16,7 @@ Parakeet also writes the rough live text and follows along during voice setup. D
 
 ## Build and run
 
-Needs Xcode 26 or later with its Metal toolchain. Tested only on a MacBook M5 with macOS 27.
+Needs macOS 26 or later, and Xcode 26 or later with its Metal toolchain. Tested only on a MacBook M5 with macOS 27.
 
 ```sh
 app/build.sh

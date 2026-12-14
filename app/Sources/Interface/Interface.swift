@@ -4,41 +4,42 @@ import SwiftUI
 final class Interface: NSObject, NSWindowDelegate {
     private let dictation: Dictation
     private let preferences: Preferences
-    private let overlay: Overlay
+    let overlay: Overlay
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private var menuClosed = Date.distantPast
-
-    private lazy var menu = SoftWindow(movable: false) { window in
-        Popover(dictation: dictation, preferences: preferences) { [weak self, weak window] in
-            window?.close()
-            self?.settings.showInFront()
-        } openWelcome: { [weak self, weak window] in
-            window?.close()
-            self?.welcome.showInFront()
-        }
+    private lazy var menu = StatusMenu(dictation: dictation) { [weak self] in
+        self?.settings.showInFront()
+    } openSetup: { [weak self] in
+        self?.openSetup()
     }
-    private lazy var settings = SoftWindow(movable: true) { window in
-        SettingsWindow(dictation: dictation, preferences: preferences, window: window) { [weak self] in self?.voice.showInFront() }
-    }
-    private lazy var welcome = SoftWindow(movable: true) { window in WelcomeWindow(dictation: dictation, window: window) }
-    private lazy var voice = {
-        let window = SoftWindow(movable: true) { window in VoiceWindow(dictation: dictation, window: window) }
+    private let setup: Setup
+    private var hasOfferedSetup = false
+    private lazy var settings = {
+        let window = NSWindow(title: "Dibs Settings", SettingsView(dictation: dictation, preferences: preferences) { [weak self] in
+            self?.openSetup(onlyVoice: true)
+        })
+        window.setFrameAutosaveName("Settings")
+        return window
+    }()
+    private lazy var setupWindow = {
+        let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup))
         window.delegate = self
+        setup.close = { [weak window] in window?.close() }
         return window
     }()
 
     init(dictation: Dictation, preferences: Preferences) {
         self.dictation = dictation
         self.preferences = preferences
+        setup = Setup(dictation: dictation)
         overlay = Overlay(dictation: dictation, preferences: preferences)
         super.init()
-        dictation.notify = { [overlay] in overlay.notice($0) }
-        item.button?.target = self
-        item.button?.action = #selector(toggleMenu)
-        follow({ [dictation] in dictation.symbol }) { [weak self] symbol in
-            let image = NSImage(systemSymbolName: symbol, accessibilityDescription: dictation.status)
-            let red = NSImage.SymbolConfiguration(paletteColors: [.systemRed])
-            self?.item.button?.image = symbol == "mic.fill" ? image?.withSymbolConfiguration(red) : image
+        dictation.notify = { [weak self] text, remedy in
+            self?.overlay.notice(text, action: remedy.map { remedy in { self?.act(on: remedy) } })
+        }
+        item.menu = menu.menu
+        makeMainMenu()
+        follow({ [dictation] in dictation.symbol }) { [weak self, dictation] symbol in
+            self?.item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: dictation.status)
         }
         follow({ [preferences] in preferences.textAppears == .live }) { [dictation] in dictation.showsLiveText = $0 }
         follow({ [preferences] in preferences.display == .glow }) { [dictation, overlay] isGlow in
@@ -48,9 +49,19 @@ final class Interface: NSObject, NSWindowDelegate {
         follow({ [dictation] in dictation.hearsSomeoneElse }) { [overlay] _ in overlay.updateGlow() }
         follow({ [dictation] in dictation.state }) { [weak self] state in
             self?.overlay.update()
-            if state == .needsModels { self?.welcome.showInFront() }
-            if state == .needsVoice || state == .ready, self?.welcome.isVisible == true { self?.welcome.close() }
-            if state == .needsVoice { self?.voice.showInFront() }
+            // Once per launch, or closing the window would bring it back.
+            if state == .needsModels || state == .needsVoice, self?.hasOfferedSetup == false {
+                self?.hasOfferedSetup = true
+                self?.openSetup()
+            }
+        }
+        follow({ [setup] in setup.step }) { [weak self, setup] step in
+            guard let self, setupWindow.isVisible else { return }
+            titleSetup()
+            if step == .typing, dictation.canType { setupWindow.close() }
+        }
+        follow({ [dictation] in dictation.canType }) { [weak self, setup] canType in
+            if canType, setup.step == .typing { self?.setupWindow.close() }
         }
     }
 
@@ -62,62 +73,76 @@ final class Interface: NSObject, NSWindowDelegate {
     }
 
     func pressed(_ isDown: Bool) {
-        if isDown, dictation.state == .needsVoice { voice.showInFront() }
-        if isDown, dictation.state == .needsModels { welcome.showInFront() }
+        if isDown, dictation.state == .needsVoice || dictation.state == .needsModels { openSetup() }
         switch preferences.talking {
         case .tap: if isDown { dictation.toggle() }
         case .hold: isDown ? dictation.hold() : dictation.release()
         }
     }
 
-    /// How far the open menu is from the icon's left edge, and from the menu bar.
-    func menuOffset() async throws -> (left: Double, gap: Double) {
-        item.button?.performClick(nil)
-        try await Task.sleep(for: .seconds(0.5))
-        defer { menu.close() }
-        let content = menu.frame.insetBy(dx: SoftWindow.margin, dy: SoftWindow.margin), icon = item.button?.window?.frame ?? .zero
-        return (content.minX - icon.minX, icon.minY - content.maxY)
+    private func act(on remedy: Remedy) {
+        switch remedy {
+        case .getModels: openSetup()
+        case .setUpVoice: openSetup(onlyVoice: dictation.state != .needsVoice)
+        case .allowTyping: Typing.askPermission()
+        case .copyText: dictation.copyLastText()
+        }
     }
 
-    /// Opens the menu and the settings for a moment. Returns whether each showed up, fully on screen.
-    func showWindows() async throws -> [Bool] {
-        item.button?.performClick(nil)
-        try await Task.sleep(for: .seconds(0.5))
-        let menuShown = isOnScreen(menu)
-        menu.close()
+    private func openSetup(onlyVoice: Bool = false) {
+        setup.isOnlyVoice = onlyVoice
+        titleSetup()
+        setupWindow.showInFront()
+    }
+
+    private func titleSetup() {
+        setupWindow.title = setup.isOnlyVoice ? "My Voice" : "Set Up Dibs"
+        setupWindow.subtitle = setup.isOnlyVoice ? "" : "\(setup.step.rawValue) of 3"
+    }
+
+    /// Opens the settings for a moment. Returns what the menu offers, and whether the settings were fully on screen.
+    func showWindows() async throws -> (menu: [String], settings: Bool) {
+        menu.menuNeedsUpdate(menu.menu)
         settings.showInFront()
         try await Task.sleep(for: .seconds(0.5))
-        let settingsShown = isOnScreen(settings)
-        settings.close()
-        return [menuShown, settingsShown]
+        defer { settings.close() }
+        let isShown = settings.isVisible && NSScreen.screens.contains { $0.frame.contains(settings.frame) }
+        return (menu.menu.items.map(\.title), isShown)
     }
 
-    private func isOnScreen(_ window: NSWindow) -> Bool {
-        let content = window.frame.insetBy(dx: SoftWindow.margin, dy: SoftWindow.margin)
-        return window.isVisible && content.width > 100 && NSScreen.screens.contains { $0.frame.contains(content) }
+    /// An app without a menu bar of its own still needs one for these keys.
+    private func makeMainMenu() {
+        let keys = NSMenu()
+        keys.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
+        keys.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
+        keys.addItem(withTitle: "Quit Dibs", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        let main = NSMenu()
+        main.addItem(withTitle: "Dibs", action: nil, keyEquivalent: "").submenu = keys
+        NSApp.mainMenu = main
     }
 
-    @objc private func toggleMenu() {
-        // Clicking the icon takes focus from an open menu, which has closed it by now.
-        guard Date.now.timeIntervalSince(menuClosed) > 0.2, let icon = item.button?.window?.frame else { return }
-        menu.delegate = self
-        menu.layoutIfNeeded()
-        let size = menu.frame.size, margin = SoftWindow.margin
-        let edge = (item.button?.window?.screen ?? NSScreen.main)?.visibleFrame.maxX ?? icon.maxX
-        // Where macOS puts its own menus, measured on macOS 27.
-        menu.setFrameTopLeftPoint(NSPoint(
-            x: min(icon.minX - 5, edge - size.width + 2 * margin) - margin, y: icon.minY - 1 + margin))
-        menu.makeKeyAndOrderFront(nil)
-    }
+    @objc private func openSettings() { settings.showInFront() }
 
     func windowWillClose(_ notification: Notification) {
-        if notification.object as? NSWindow === voice { dictation.cancelVoice() }
+        if notification.object as? NSWindow === setupWindow { dictation.cancelVoice() }
+    }
+}
+
+extension NSWindow {
+    /// A standard window that fits its content.
+    convenience init(title: String, _ content: some View) {
+        let host = NSHostingController(rootView: content)
+        host.sizingOptions = .preferredContentSize
+        self.init(contentViewController: host)
+        self.title = title
+        styleMask = [.titled, .closable]
+        isReleasedWhenClosed = false
+        center()
     }
 
-    func windowDidResignKey(_ notification: Notification) {
-        guard notification.object as? NSWindow === menu else { return }
-        menu.close()
-        menuClosed = .now
+    func showInFront() {
+        NSApp.activate()
+        makeKeyAndOrderFront(nil)
     }
 }
 

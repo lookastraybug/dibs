@@ -39,7 +39,7 @@ Newest last.
 - **Tap or hold is a setting,** for the shortcut and the trackpad. Asked for by arya.
 - **The trackpad uses a long press, not a deep press.** macOS does not pass deep presses on to other apps.
 - **Failures always show on screen,** whatever the display style.
-- **Look:** light, quiet and rounded, with one blue. arya asked for tasteful and not over the top, so no gloss or heavy shadows.
+- **Look:** light, quiet and rounded, with one blue. arya asked for tasteful and not over the top, so no gloss or heavy shadows. Replaced by the native look below.
 - **Voice setup follows the words, not a clock.** arya did not like the timed recording.
 - **Text while talking is shown, never typed.** It is rough and can hold someone else's words for a moment.
 - **Move DiCoW from Python to Swift with MLX.** Chosen by arya. Python stays in the app until the Swift version matches it.
@@ -56,3 +56,6 @@ Newest last.
 - **Capitals and punctuation come from Parakeet, words only from DiCoW.** DiCoW was trained without them. Copying only the marks costs no download and no measurable wait, and cannot let in someone else's words.
 - **Every build is signed with the same certificate,** so macOS keeps the permissions after a rebuild. A Developer ID is used once there is one, and Apple Development until then. Notarizing waits until the interface settles.
 - **Dibs keeps its files in Application Support,** so it never needs access to Documents. Only the test copy uses this folder.
+- **The app looks like the rest of the Mac by default,** with standard windows and menus, Liquid Glass for the pill, light and dark mode, and the accent color chosen in System Settings. Chosen by arya. Aqua Gel and Sky Glass come as other themes.
+- **Dibs needs macOS 26.** Chosen by arya, so there is one version of the glass and no fallback.
+- **The pill takes clicks, only on itself,** and never takes the keyboard from the app in front. Chosen by arya. A click stops the dictation, and a click on a message does what it asks for.
