@@ -16,7 +16,13 @@ let package = Package(
             name: "FluidModels",
             dependencies: ["LockCore", .product(name: "FluidAudio", package: "FluidAudio")]),
         .executableTarget(name: "lockbench", dependencies: ["LockCore", "VoiceprintGate", "StreamingDiarization", "FluidModels"]),
-        .executableTarget(name: "locklive", dependencies: ["LockCore", "VoiceprintGate", "FluidModels"]),
+        .target(name: "LiveListening", dependencies: ["LockCore", "VoiceprintGate", "FluidModels"]),
+        .executableTarget(name: "locklive", dependencies: ["LockCore", "LiveListening"]),
+        .executableTarget(
+            name: "SpeakerLock", dependencies: ["LockCore", "LiveListening"], path: "app/Sources",
+            swiftSettings: [.defaultIsolation(MainActor.self), .enableUpcomingFeature("NonisolatedNonsendingByDefault")]),
+        .testTarget(
+            name: "SpeakerLockTests", dependencies: ["SpeakerLock"], swiftSettings: [.defaultIsolation(MainActor.self)]),
         .testTarget(name: "LockCoreTests", dependencies: ["LockCore", "VoiceprintGate", "StreamingDiarization"]),
     ]
 )

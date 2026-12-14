@@ -1,0 +1,163 @@
+import FluidModels
+import Foundation
+import LockCore
+import VoiceprintGate
+
+private func seconds(since start: ContinuousClock.Instant) -> Double { (ContinuousClock.now - start) / .seconds(1) }
+
+/// One dictation: who spoke when, and which of them is me.
+public struct Heard: Sendable {
+    public struct Speaker: Sendable {
+        public var isMe: Bool
+        public var linked: Bool
+        public var match: Float?
+        public var ranges: [Range<Int>]
+    }
+
+    public var clip: AudioClip
+    public var speakers: [Speaker]
+    public var timings: [String: Double]
+
+    /// Plain values for JSON, in the shape the Python side expects.
+    public var labels: [[Any]] {
+        let rate = Double(AudioClip.sampleRate)
+        return speakers.flatMap { speaker in
+            speaker.ranges.map { [speaker.isMe ? "me" : "other", Double($0.lowerBound) / rate, Double($0.upperBound) / rate] }
+        }
+    }
+
+    public var matches: [[String: Any]] {
+        speakers.map { ["me": $0.isMe, "linked": $0.linked, "match": $0.match.map { $0 as Any } ?? NSNull()] }
+    }
+}
+
+/// Knows my voice, follows who is speaking while I dictate, and learns from dictations where only I am heard.
+public actor ListeningSession {
+    private nonisolated let folder: URL
+    private let engine: FluidModels
+    private let tracker: StreamingSpeakerTracker
+    private var voice: LearnedVoice?
+    private var latest: Heard?
+    private var listening: Task<(AudioClip, Double), Error>?
+
+    public nonisolated var enrollmentFile: URL { folder.appending(path: "enroll.wav") }
+    private var voiceFile: URL { folder.appending(path: "voice.json") }
+
+    public var isEnrolled: Bool { voice != nil }
+    public var learned: Int { voice?.pieces ?? 0 }
+
+    public init(folder: URL, models: URL) async throws {
+        self.folder = folder
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        engine = try await FluidModels(directory: models)
+        tracker = try await StreamingSpeakerTracker(directory: models, variant: "dih3")
+        if let data = try? Data(contentsOf: voiceFile), let clip = try? AudioClip(contentsOf: enrollmentFile) {
+            voice = try JSONDecoder().decode(LearnedVoice.self, from: data)
+            await tracker.enroll(clip)
+            try await tracker.begin()
+        }
+    }
+
+    /// Gets ready again after something went wrong.
+    public func recover() async {
+        listening = nil
+        if voice != nil { try? await tracker.begin() }
+    }
+
+    private func save() throws { try JSONEncoder().encode(voice).write(to: voiceFile, options: .atomic) }
+
+    public func enroll(_ clip: AudioClip) async throws {
+        let speech = try await engine.speech(in: clip).reduce(0) { $0 + $1.count }
+        let heard = Double(speech) / Double(AudioClip.sampleRate)
+        guard heard >= 6 else { throw ListeningError.tooLittleSpeech(heard) }
+        voice = LearnedVoice(enrollment: try await averageVoiceprint(of: clip, with: engine))
+        try clip.write(to: enrollmentFile)
+        try save()
+        await tracker.enroll(clip)
+        try await tracker.begin()
+    }
+
+    public func forget() throws {
+        voice?.forget()
+        try save()
+    }
+
+    /// Labels speakers while the audio arrives, so little is left to do when I stop.
+    /// `level` gets the loudness of every piece of audio, in dB.
+    public func listen(to stream: AsyncStream<[Float]>, level: @escaping @Sendable (Float) -> Void = { _ in }) throws {
+        guard voice != nil else { throw ListeningError.notEnrolled }
+        let tracker = tracker
+        listening = Task {
+            var clip = AudioClip(samples: [])
+            var waiting: [Float] = []
+            var busy = 0.0
+            let step = AudioClip.sampleRate / 10
+            for await samples in stream {
+                clip.samples += samples
+                level(AudioClip(samples: samples).loudness)
+                waiting += samples
+                while waiting.count >= step {
+                    let start = ContinuousClock.now
+                    try await tracker.add(Array(waiting.prefix(step)))
+                    waiting.removeFirst(step)
+                    busy += seconds(since: start)
+                }
+            }
+            if !waiting.isEmpty { try await tracker.add(waiting) }
+            return (clip, busy)
+        }
+    }
+
+    /// Who spoke when. Call `settle` after using the answer.
+    public func finish() async throws -> Heard {
+        guard let listening, let voice else { throw ListeningError.notRecording }
+        self.listening = nil
+        let (clip, busy) = try await listening.value
+        var mark = ContinuousClock.now
+        func lap() -> Double {
+            defer { mark = .now }
+            return seconds(since: mark)
+        }
+
+        let speakers = try await tracker.finish().filter { !$0.ranges.isEmpty }
+        let labelling = lap()
+        var matches: [SpeakerMatch] = []
+        for (index, speaker) in speakers.enumerated() {
+            let others = speakers.enumerated().filter { $0.offset != index }.flatMap(\.element.ranges)
+            let solo = alone(speaker.ranges, without: others, in: clip)
+            let match = solo.duration >= 1
+                ? try await cosineSimilarity(voice.voiceprint, engine.voiceprint(of: solo)) : nil
+            matches.append(SpeakerMatch(enrolled: speaker.enrolled, match: match))
+        }
+        let me = pickMe(from: matches)
+        let heard = Heard(
+            clip: clip,
+            speakers: zip(speakers, matches).enumerated().map { index, pair in
+                .init(isMe: me.contains(index), linked: pair.1.enrolled, match: pair.1.match, ranges: pair.0.ranges)
+            },
+            timings: ["labels_while_talking": busy, "labels_finish": labelling, "voice_check": lap()])
+        latest = heard
+        return heard
+    }
+
+    /// Learns from the last dictation and gets ready for the next one. Returns how many pieces it learned.
+    public func settle() async throws -> Int {
+        var learned = 0
+        // Learn only when nobody else is heard. A quiet second voice can hide in pieces labelled as mine alone,
+        // and learning from those makes that person match better.
+        if let latest, var updated = voice, latest.speakers.count == 1, latest.speakers[0].isMe {
+            let solo = alone(latest.speakers[0].ranges, without: [], in: latest.clip)
+            for range in chunks(of: [0..<solo.samples.count]) where range.count >= 3 * AudioClip.sampleRate {
+                let print = try await engine.voiceprint(of: solo[range])
+                if updated.learn(print, match: try cosineSimilarity(updated.voiceprint, print)) { learned += 1 }
+            }
+            if learned > 0 {
+                voice = updated
+                try save()
+            }
+        }
+        latest = nil
+        try await tracker.begin()
+        return learned
+    }
+}

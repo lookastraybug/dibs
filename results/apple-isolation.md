@@ -1,6 +1,6 @@
 # Apple's voice isolation
 
-Does macOS Voice Isolation already make this app redundant? Tested 2026-12-14 with Apple's built-in Sound Isolation effect on existing recordings, using [isolate.swift](../directions/apple-isolation/isolate.swift). It may not behave the same as the Voice Isolation switch in Control Center, which has not been tested.
+Does macOS Voice Isolation already make this app redundant? Tested 2026-12-14 with Apple's built-in Sound Isolation effect on existing recordings, using [isolate.swift](../directions/apple-isolation/isolate.swift). It may not behave the same as the Voice Isolation mode macOS offers for the microphone. I tried that one myself on the same day, and it does not work well for this either.
 
 The effect has two settings, "high quality voice" and "voice". The text comes from Parakeet with no speaker lock, except in the last two rows.
 

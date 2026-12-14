@@ -72,11 +72,12 @@ On public voices, 10 s of enrollment works about as well as 60 s for A, C and E.
 - `directions/<name>`: one folder per direction
 - `Sources/FluidModels`: FluidAudio's models behind the shared interfaces
 - `Sources/lockbench`: command-line tool
-- `Sources/locklive` and `live/`: the live version
+- `Sources/LiveListening`: microphone, speaker labels and learning, shared by the app and the live version
+- `Sources/locklive` and `live/`: the live version, in the terminal
 - `results/`: one log per direction
 - `bench/`: Python or MLX model comparisons, when needed. Not part of the app
 
-The SwiftUI menu bar app will use whichever direction wins.
+- `app/`: the menu bar app. `Sources/Engine` listens, transcribes and types. `Sources/Interface` is only views, so the design can change on its own
 
 ## Run
 
@@ -100,6 +101,24 @@ swift build -c release --disable-keychain
 `mix` overlaps the other speaker with the last 50% of my clip, 5 dB quieter than me. The number in `run` is the voice match threshold. Use -1 to keep everything.
 
 For real recordings, follow the [quick session](docs/recording.md#quick-session), then run `./scripts/real-check.sh`.
+
+### Menu bar app
+
+Needs the steps above, the Python setup in [extraction](results/extraction.md) and DiCoW in `models/dicow/`.
+
+```sh
+app/build.sh
+open "app/build/Speaker Lock.app"
+```
+
+⌥ Space starts and stops a dictation, and the text is typed into the app in front. macOS asks for the microphone, for this Documents folder, and for Accessibility, which is what lets it type. If it cannot type, the text waits in the menu. It shares my voice with the terminal version, in `recordings/live`. Build again if this folder moves.
+
+Keep audio saves every dictation in `recordings/sessions`, including anyone else's voice, so ask them first. It is off by default, and `live/run.sh --review` reads what it saves. What was tested is in [results/app.md](results/app.md).
+
+```sh
+app/check.sh enroll.m4a clip.m4a     # recordings instead of the microphone, and no typing
+SCREENS=<folder> swift test --disable-keychain --filter screens    # draw the screens to files
+```
 
 ### Dictate live
 
