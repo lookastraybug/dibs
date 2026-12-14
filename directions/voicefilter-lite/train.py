@@ -3,9 +3,11 @@
 It turns down the parts of the sound that are not me, 10 ms at a time, without looking ahead.
 Google filters the recognizer's own features. This filters the sound, so any recognizer can follow it.
 """
+import random
 import sys
 from pathlib import Path
 
+import pyarrow.parquet as pq
 import torch
 from torch import nn
 
@@ -51,23 +53,38 @@ def difference(net, mix, mine, voice):
     return (torch.where(gap > 0, 3.0, 1.0) * gap ** 2).mean()
 
 
+def keep_all(size, voice):
+    """Does nothing, for comparison."""
+    return torch.ones_like(size)
+
+
 if __name__ == "__main__":
-    minutes, paths = float(sys.argv[1]), sys.argv[2:]
+    # Add --resume to continue from the saved version, at a lower learning rate.
+    resume = "--resume" in sys.argv
+    minutes, *paths = [x for x in sys.argv[1:] if x != "--resume"]
     sys.argv = sys.argv[:1]
-    data = Mixtures(paths)
-    unseen = Mixtures([TEST], limit=12, room_count=10, seed=1)
+    torch.set_num_threads(2)
+    data = Mixtures(paths, limit=16, realistic=True, seed=100 if resume else 0)
+    # The first 20 people of public_pairs.py pick the best version. The rest stay unseen for the final test.
+    people = sorted(set(pq.read_table(TEST, columns=["speaker_id"])["speaker_id"].to_pylist()))
+    random.Random(0).shuffle(people)
+    unseen = Mixtures([TEST], limit=12, room_count=10, seed=1, only=set(people[:20]), realistic=True)
     print(len(data.speakers), "training voices,", len(unseen.speakers), "validation voices", flush=True)
     validation = [unseen.batch(10_000 + i, 16) for i in range(10)]
     net = VoiceFilterLite().to(DEVICE)
+    if resume:
+        net.load_state_dict(torch.load(OUT, weights_only=True))
     print(sum(p.numel() for p in net.parameters()), "parameters", flush=True)
 
     def loss_of(net, batch):
-        mix, mine, _, voice, *_ = batch
-        return difference(net, mix, mine, voice)
+        # Every mix is learned twice, once with each person as me, so the voiceprint cannot be ignored.
+        mix, mine, _, voice, _, other, theirs = batch
+        return difference(net, mix.repeat(2, 1), torch.cat([mine, theirs]), torch.cat([voice, other]))
 
     def check(net):
         loss = sum(difference(net, mix.to(DEVICE), mine.to(DEVICE), voice.to(DEVICE)).item()
                    for mix, mine, _, voice, *_ in validation) / len(validation)
-        return -loss, f"unseen voices {loss:.4f}"
+        return -loss, f"error on unseen voices {100 * loss / untouched:.1f}% of doing nothing"
 
-    train(net, loss_of, check, OUT, minutes, data, rate=1e-3)
+    untouched = sum(difference(keep_all, mix, mine, voice).item() for mix, mine, _, voice, *_ in validation) / len(validation)
+    train(net, loss_of, check, OUT, float(minutes), data, rate=3e-4 if resume else 1e-3)

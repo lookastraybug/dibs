@@ -9,6 +9,7 @@ let usage = """
     lockbench run <my-enrollment.wav> <clip.wav> <threshold> <output.txt>
     lockbench track <my-enrollment.wav> <clip.wav> <ami|ch|dih2|dih3> <output.txt>
     lockbench labels <my-enrollment.wav> <clip.wav> <ami|ch|dih2|dih3>
+    lockbench voiceprints <list-of-wavs.txt>
     lockbench mix <me.wav> <other.wav> <overlap 0-1> <other level dB> <out.wav>
     lockbench score <output.txt> <my-script.txt> <other-script.txt>
     """
@@ -110,6 +111,13 @@ do {
                 print(String(format: "%@ %.3f %.3f", me.contains(index) ? "me" : "other",
                     Double(range.lowerBound) / 16_000, Double(range.upperBound) / 16_000))
             }
+        }
+    case ("voiceprints", 2):
+        // One line of numbers per file, for trying voiceprint rules outside the app.
+        let engine = try await FluidModels(directory: models)
+        for path in try text(arguments[1]).split(separator: "\n") {
+            let values = try await averageVoiceprint(of: clip(String(path)), with: engine)
+            print(values.map { String($0) }.joined(separator: " "))
         }
     case ("mix", 6):
         guard let overlap = Double(arguments[3]), let level = Float(arguments[4]) else { fail(usage) }

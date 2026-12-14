@@ -79,6 +79,27 @@ def rooms(count, seed=0):
     return result
 
 
+def microphone(audio, rng):
+    """Random microphone and distance colour: a smooth curve of up to 10 dB, less bass, and sometimes dull highs."""
+    spectrum = np.fft.rfft(audio)
+    pitch = np.fft.rfftfreq(len(audio), 1 / RATE)
+    points = np.array([60, 150, 300, 700, 1500, 3000, 5000, 8000])
+    curve = np.interp(np.log(pitch + 1), np.log(points), rng.uniform(-10, 10, len(points)))
+    curve -= 20 * np.log10(1 + (rng.uniform(20, 150) / (pitch + 1)) ** 2)
+    if rng.random() < 0.5:
+        curve -= 20 * np.log10(1 + (pitch / rng.uniform(3500, 8000)) ** 4)
+    return np.fft.irfft(spectrum * 10 ** (curve / 20), len(audio)).astype("float32")
+
+
+def room_noise(size, rng):
+    """Steady noise that is louder in the bass, like a fan or a room, with slow changes in level."""
+    spectrum = np.fft.rfft(rng.normal(size=size))
+    spectrum /= (np.fft.rfftfreq(size, 1 / RATE) + 30) ** rng.uniform(0, 1.2)
+    noise = np.fft.irfft(spectrum, size)
+    drift = np.interp(np.arange(size), np.linspace(0, size, 8), 10 ** (rng.uniform(-4, 4, 8) / 20))
+    return (noise * drift / noise.std()).astype("float32")
+
+
 def speech(audio):
     """Frames within 35 dB of the clip's loud parts count as speech. Only valid on clean recordings."""
     frames = audio[:len(audio) // HOP * HOP].reshape(-1, HOP)
@@ -88,17 +109,28 @@ def speech(audio):
 
 
 class Mixtures:
-    def __init__(self, paths, limit=24, room_count=60, seed=0, seconds=10, only=None):
+    def __init__(self, paths, limit=24, room_count=60, seed=0, seconds=10, only=None, realistic=False):
         self.speakers = read(paths, limit, only)
         self.rooms = rooms(room_count, seed)
         self.size = seconds * RATE
+        self.realistic = realistic
+        random_numbers = np.random.default_rng(seed)
+
+        def recorded(clip):
+            """An enrollment clip, as another microphone in another room would hear it."""
+            if not realistic:
+                return clip
+            echo = self.rooms[random_numbers.integers(len(self.rooms))][0]
+            clip = microphone(fftconvolve(clip, echo)[:len(clip)].astype("float32"), random_numbers)
+            return clip + clip.std() * 10 ** (-random_numbers.uniform(12, 35) / 20) * room_noise(len(clip), random_numbers)
+
         # Two clips per voice and speed are kept for enrollment and never used in a mix.
-        self.prints = {(who, speed): [voiceprint(resample_poly(c.astype("float32"), *ratio)) for c in clips[:2]]
+        self.prints = {(who, speed): [voiceprint(recorded(resample_poly(c.astype("float32"), *ratio))) for c in clips[:2]]
                        for who, clips in self.speakers.items() for speed, ratio in SPEEDS.items()}
 
     def example(self, rng):
         """Mix, my voice alone, per-frame label (0 silence, 1 me, 2 other), my voiceprint.
-        Then the label and voiceprint for the same mix with the other person as the target."""
+        Then the label, voiceprint and voice alone for the same mix with the other person as the target."""
         me, other = rng.sample(sorted(self.speakers), 2)
         room, size = rng.choice(self.rooms), self.size
         speeds = [rng.choice(list(SPEEDS)) for _ in range(2)]
@@ -116,12 +148,24 @@ class Mixtures:
             frames = speech(piece)
             active[i, start // HOP:start // HOP + len(frames)] = frames
             tracks[i, start:start + len(piece)] = fftconvolve(piece, room[i])[:len(piece)]
-        noise = np.random.default_rng(rng.randrange(1 << 30)).normal(0, 10 ** rng.uniform(-4.5, -2.9), size)
-        gain = 10 ** rng.uniform(-0.8, 0.5)
+        random_numbers = np.random.default_rng(rng.randrange(1 << 30))
+        if self.realistic:
+            # One microphone hears both voices, so both get the same colour.
+            state = random_numbers.bit_generator.state
+            for i in range(2):
+                random_numbers.bit_generator.state = state
+                tracks[i] = microphone(tracks[i], random_numbers)
+            level = max(tracks[0].std(), tracks[1].std(), 1e-3)
+            noise = level * 10 ** (-random_numbers.uniform(10, 35) / 20) * room_noise(size, random_numbers)
+            gain = 10 ** rng.uniform(-1.5, 0.5)
+        else:
+            noise = random_numbers.normal(0, 10 ** rng.uniform(-4.5, -2.9), size)
+            gain = 10 ** rng.uniform(-0.8, 0.5)
         label, swapped = (torch.from_numpy(np.where(a, 1, np.where(b, 2, 0))) for a, b in (active, active[::-1]))
         mix = (tracks.sum(0) + noise).astype("float32") * gain
         return (torch.from_numpy(mix), torch.from_numpy(tracks[0] * np.float32(gain)), label,
-                rng.choice(self.prints[me, speeds[0]]), swapped, rng.choice(self.prints[other, speeds[1]]))
+                rng.choice(self.prints[me, speeds[0]]), swapped, rng.choice(self.prints[other, speeds[1]]),
+                torch.from_numpy(tracks[1] * np.float32(gain)))
 
     def batch(self, seed, size=32):
         return [torch.stack(x) for x in zip(*(self.example(random.Random(seed * 1000 + i)) for i in range(size)))]

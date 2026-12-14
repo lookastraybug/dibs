@@ -60,7 +60,7 @@ if __name__ == "__main__":
 
     def loss_of(net, batch):
         # Every mix is learned twice, once with each person as me, so the voiceprint cannot be ignored.
-        mix, _, label, voice, swapped, other = batch
+        mix, _, label, voice, swapped, other, _ = batch
         x = features(mix).repeat(2, 1, 1)
         guess = net(x, torch.cat([voice, other])).flatten(0, 1)
         return nn.functional.cross_entropy(guess, torch.cat([label, swapped]).flatten())
