@@ -2,7 +2,7 @@
 
 A native Mac dictation app that types only the enrolled speaker's words, even when someone else talks at the same time.
 
-Source: [lookastraybug/speaker-locked-dictation](https://github.com/lookastraybug/speaker-locked-dictation) (private).
+Source: [lookastraybug/dibs](https://github.com/lookastraybug/dibs) (private).
 
 ## Question
 
@@ -105,11 +105,9 @@ For real recordings, follow the [quick session](docs/recording.md#quick-session)
 
 ### Dibs, the menu bar app
 
-Needs the steps above and DiCoW in `models/dicow/`. The app itself is all Swift. Python, set up as in [extraction](results/extraction.md), is needed once, to convert the model:
+All Swift. The first launch downloads whatever speech models are missing in `models/`, 4.1 GB in total:
 
 ```sh
-bench/.venv/bin/python directions/native-port/convert.py
-"$(directions/native-port/build.sh)" shrink 8 models/dicow-mlx models/dicow-mlx-8bit
 app/build.sh
 open "app/build/Dibs.app"
 ```

@@ -44,7 +44,7 @@ func typedPiecesKeepEveryCharacter(text: String) {
 
 /// Draws each screen to a file, to look at a design change: SCREENS=<folder> swift test --filter screens
 @Test(.enabled(if: ProcessInfo.processInfo.environment["SCREENS"] != nil))
-func screens() throws {
+func screens() async throws {
     let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENS"] ?? "")
     let dictation = Dictation(project: folder, folder: folder)
     let preferences = Preferences()
@@ -55,7 +55,9 @@ func screens() throws {
         try image.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "\(name).png"))
     }
     try draw("settings", SettingsWindow(dictation: dictation, preferences: preferences, window: nil) {})
-    try draw("popover", Popover(dictation: dictation, preferences: preferences) {})
+    try draw("popover", Popover(dictation: dictation, preferences: preferences) {} openWelcome: {})
+    await dictation.load()  // The folder has no models.
+    try draw("welcome", WelcomeWindow(dictation: dictation, window: nil))
     try draw("voice", VoiceWindow(dictation: dictation, window: nil))
     try draw("pill", Pill(isListening: true, level: 0.8))
     try draw("pill-short", Pill(isListening: true, level: 0.8, text: "Next would be"))

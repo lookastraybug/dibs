@@ -73,6 +73,31 @@ enum Rehearsal {
         }
     }
 
+    /// The first launch, for real: cancelled early, then to the end.
+    static func getModels(_ dictation: Dictation) async {
+        func tell(_ text: String) { print(Date.now.formatted(date: .omitted, time: .standard), text) }
+        await dictation.load()
+        tell("\(dictation.state)")
+        async let first: Void = dictation.getModels()
+        try? await Task.sleep(for: .seconds(8))
+        tell("at \(dictation.download.progress ?? -1), cancelling")
+        dictation.download.cancel()
+        await first
+        tell("\(dictation.state) \(dictation.problem ?? "no problem")")
+        let watch = Task {
+            var last = -1
+            while !Task.isCancelled {
+                let now = dictation.download.isPreparing ? 100 : Int((dictation.download.progress ?? 0) * 10) * 10
+                if now != last { tell("\(now)%") }
+                last = now
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+        }
+        await dictation.getModels()
+        watch.cancel()
+        tell("\(dictation.state) \(dictation.problem ?? "no problem")")
+    }
+
     /// Shows every look of the edge glow for a few seconds. It lets clicks through and takes no keys.
     static func showGlow() async {
         let glow = EdgeGlow()

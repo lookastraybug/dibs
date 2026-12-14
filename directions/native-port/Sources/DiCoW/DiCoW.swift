@@ -24,7 +24,7 @@ struct Network {
     let weights: [String: MLXArray]
 
     private func weight(_ name: String) -> MLXArray {
-        guard let found = weights[name] else { fatalError("Missing \(name). Run convert.py again.") }
+        guard let found = weights[name] else { fatalError("Missing \(name). Convert the model again.") }
         return found
     }
 

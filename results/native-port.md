@@ -38,7 +38,7 @@ On disk, in GB:
 | The app itself | 0.04 | 0.04 | 0.04 |
 | **Total** | **2.2** | **1.5** | **1.1** |
 
-Only the files the app uses, not compressed. The app does not contain the models yet, it reads them from `models/`.
+Only the files the app uses, not compressed. The app itself is 0.04 GB and downloads the models on first launch.
 
 The same 78 clips:
 
@@ -53,4 +53,29 @@ The same 78 clips:
 | Time for all clips | 54 s | 43 s | 38 s |
 | GPU memory at most | 2.3 GB | 1.6 GB | 1.2 GB |
 
-The app uses 8 bits. `dicow-native shrink 8 models/dicow-mlx models/dicow-mlx-8bit` makes the small one.
+The app uses 16 bits, the full-size model. `dicow-native shrink 8 models/dicow-mlx models/dicow-mlx-8bit` makes the small one.
+
+## First launch
+
+With nothing there, the test copy downloaded everything from the public pages and was ready after 7.5 minutes on this connection. That is 4.1 GB: 3.57 for DiCoW and about 0.54 for the rest. Converting DiCoW took about 2 s after that. The result is the same, number for number, as the one made with Python. Cancelling and starting again worked. Losing the connection halfway was not tried.
+
+DiCoW is published in 32 bits only, so the download is larger than what stays on disk. A smaller download needs our own converted files online: 1.62 GB in 16 bits or 0.87 GB in 8 bits. 8 bits without our own files is possible too, by shrinking on the Mac after the same 3.57 GB download.
+
+## DiCoW alone, without Parakeet
+
+Would save 0.48 GB of the download. `-onlyDiCoW YES` switches to it, and it is off. Live text was compared with arya's new voice setup. On its own it made up text when two people talked, so it now also gets a rough guess of who is speaking.
+
+| | Parakeet (now) | DiCoW |
+| --- | --- | --- |
+| Working out one update of the live text, middle value | 0.11 s | 0.33 to 0.43 s |
+| Longest | 0.31 s | 2.3 s |
+| Live text on `both`, own words wrong | 32.0% | 28.7% |
+| Live text on `both`, their words shown | 0 of 143 | 3 of 143 |
+| Wait for the final text, 5 real takes | 0.4 to 0.8 s | 0.4 to 1.1 s |
+| Voice setup, 5 recordings | 5 of 5 done | 5 of 5 done |
+| Memory while working | 2.0 GB | 2.3 GB |
+
+- Live text reads better with DiCoW on takes 2 and 5, and worse on take 4, where it made up a sentence. The final text was the same with both on all 5 takes.
+- The speed and memory are from one run each. Memory was measured before DiCoW got the speaker guess.
+- The voice setup recordings are arya's own setup, three computer voices with the text, and one with other words.
+- It keeps the GPU busy while I talk, which Parakeet does not. Battery use was not measured.

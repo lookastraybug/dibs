@@ -53,6 +53,19 @@ public actor StreamingSpeakerTracker: SpeakerTracker {
         _ = try diarizer.process(samples: samples, sourceSampleRate: Double(AudioClip.sampleRate))
     }
 
+    /// Everyone heard so far, including what may still change.
+    public func soFar() -> [Speaker] {
+        guard let diarizer else { return [] }
+        let rate = Double(AudioClip.sampleRate)
+        return diarizer.timeline.speakers.values.map { speaker in
+            let ranges: [Range<Int>] = (speaker.finalizedSegments + speaker.tentativeSegments).compactMap {
+                let start = max(0, Int(Double($0.startTime) * rate)), end = Int(Double($0.endTime) * rate)
+                return end > start ? start..<end : nil
+            }
+            return Speaker(enrolled: speaker.index == me, ranges: ranges)
+        }
+    }
+
     /// Everyone who spoke since `begin`. Their ranges can overlap.
     public func finish() throws -> [Speaker] {
         guard let diarizer else { throw FluidModelsError.notEnrolled }

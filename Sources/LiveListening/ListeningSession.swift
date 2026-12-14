@@ -41,6 +41,7 @@ public actor ListeningSession {
     private var listening: Task<(AudioClip, Double), Error>?
     private var showing: Task<Void, Never>?
     private var reading: ReadAlong?
+    private let read: Reader
 
     public nonisolated var enrollmentFile: URL { folder.appending(path: "enroll.wav") }
     private var voiceFile: URL { folder.appending(path: "voice.json") }
@@ -48,10 +49,25 @@ public actor ListeningSession {
     public var isEnrolled: Bool { voice != nil }
     public var learned: Int { voice?.pieces ?? 0 }
 
-    public init(folder: URL, models: URL) async throws {
+    /// Whether `getModels` has finished before.
+    public static func hasModels(in folder: URL) -> Bool {
+        FluidModels.areDownloaded(in: folder) && FileManager.default.fileExists(atPath: folder.appending(path: "ls-eend/dih3").path)
+    }
+
+    /// Downloads what is missing. `progress` goes from 0 to 1.
+    public static func getModels(in folder: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
+        _ = try await StreamingSpeakerTracker(directory: folder, variant: "dih3")
+        try Task.checkCancellation()
+        _ = try await FluidModels(directory: folder, download: true) { progress(0.1 + 0.9 * $0) }
+    }
+
+    /// `read` writes the rough text. Without it Parakeet does, which then has to be loaded too.
+    public init(folder: URL, models: URL, read: Reader? = nil) async throws {
         self.folder = folder
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        engine = try await FluidModels(directory: models)
+        let engine = try await FluidModels(directory: models, reads: read == nil)
+        self.engine = engine
+        self.read = read ?? { clip, _ in try await engine.text(for: clip) }
         tracker = try await StreamingSpeakerTracker(directory: models, variant: "dih3")
         if let data = try? Data(contentsOf: voiceFile), let clip = try? AudioClip(contentsOf: enrollmentFile) {
             voice = try JSONDecoder().decode(LearnedVoice.self, from: data)
@@ -85,7 +101,7 @@ public actor ListeningSession {
         _ script: String, from stream: AsyncStream<[Float]>, progress: @escaping @Sendable (ReadAlong) -> Void
     ) async throws -> AudioClip {
         reading = ReadAlong(script: script)
-        let live = LiveText(engine: engine, voiceprint: nil)
+        let live = LiveText(engine: engine, voiceprint: nil, read: read)
         let following = Task { await live.run { await self.follow($0, progress) } }
         defer {
             following.cancel()
@@ -134,7 +150,7 @@ public actor ListeningSession {
         guard let voice else { throw ListeningError.notEnrolled }
         let tracker = tracker
         let report = live
-        let live = report.map { _ in LiveText(engine: engine, voiceprint: voice.voiceprint, words: words) }
+        let live = report.map { _ in LiveText(engine: engine, voiceprint: voice.voiceprint, read: words ? read : nil, tracker: tracker) }
         if let live, let report { showing = Task(priority: .utility) { await live.run { report($0) } } }
         listening = Task {
             var clip = AudioClip(samples: [])

@@ -20,7 +20,7 @@ public actor Recognizer {
     private let filters: MLXArray
     private let words: [Data?]
 
-    /// `folder` holds what `convert.py` writes.
+    /// `folder` holds what `convert` writes.
     public init(folder: URL) throws {
         var weights = try loadArrays(url: folder.appending(path: "model.safetensors"))
         guard let filters = weights.removeValue(forKey: "mel_filters") else { throw CocoaError(.fileReadCorruptFile) }
@@ -30,6 +30,9 @@ public actor Recognizer {
         Memory.cacheLimit = 256 << 20  // Otherwise it holds on to several times what the next dictation needs.
         words = try Self.readWords(folder.appending(path: "vocab.json"))
     }
+
+    /// The most GPU memory used so far, in GB.
+    public static var memory: Double { (Double(Memory.peakMemory) / 1e8).rounded() / 10 }
 
     /// The first run is slow, so do it before it matters.
     public func warmUp() {

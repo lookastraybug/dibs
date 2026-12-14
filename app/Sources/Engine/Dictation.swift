@@ -13,6 +13,7 @@ struct DictationError: Error, CustomStringConvertible {
 @Observable
 final class Dictation {
     nonisolated enum State: Equatable {
+        case needsModels
         case loading
         case needsVoice
         case startingMicrophone
@@ -58,6 +59,7 @@ final class Dictation {
     private let log = Logger(subsystem: "com.lookastraybug.dibs", category: "dictation")
     private let project: URL
     private let folder: URL
+    let download: ModelDownload
     private var recognizer: Recognizer?
     private let microphone = Microphone()
     private var session: ListeningSession?
@@ -72,15 +74,34 @@ final class Dictation {
     init(project: URL, folder: URL) {
         self.project = project
         self.folder = folder
+        download = ModelDownload(folder: project.appending(path: "models"))
     }
 
     var canRecordVoice: Bool { state == .ready || state == .needsVoice }
 
     func load() async {
+        guard download.isDone else {
+            state = .needsModels
+            return
+        }
+        state = .loading
         do {
-            async let recognizer = loadRecognizer()
-            let session = try await ListeningSession(folder: folder, models: project.appending(path: "models"))
-            self.recognizer = try await recognizer
+            let models = project.appending(path: "models")
+            let recognizer: Recognizer, session: ListeningSession
+            if UserDefaults.standard.bool(forKey: "onlyDiCoW") {  // A test: no Parakeet.
+                recognizer = try await loadRecognizer()
+                session = try await ListeningSession(folder: folder, models: models) { clip, speakers in
+                    let rate = Double(AudioClip.sampleRate)
+                    return await recognizer.text(of: clip.samples, speakers: speakers.map {
+                        Speech(isMe: $0.isMe, start: Double($0.range.lowerBound) / rate, end: Double($0.range.upperBound) / rate)
+                    })
+                }
+            } else {
+                async let loading = loadRecognizer()
+                session = try await ListeningSession(folder: folder, models: models)
+                recognizer = try await loading
+            }
+            self.recognizer = recognizer
             self.session = session
             log.notice("loaded in \(Date.now.timeIntervalSince(self.launched), format: .fixed(precision: 1)) s")
             state = await session.isEnrolled ? .ready : .needsVoice
@@ -91,12 +112,24 @@ final class Dictation {
         }
     }
 
-    private func loadRecognizer() async throws -> Recognizer {
-        // The full-size model is models/dicow-mlx. `defaults write com.lookastraybug.dibs model dicow-mlx` switches to it.
-        let folder = project.appending(path: "models").appending(path: UserDefaults.standard.string(forKey: "model") ?? "dicow-mlx-8bit")
-        guard FileManager.default.fileExists(atPath: folder.path) else {
-            throw DictationError(description: "The speech model is missing. See the README.")
+    func getModels() async {
+        guard state == .needsModels else { return }
+        problem = nil
+        do {
+            try await download.get()
+            await load()
+        } catch is CancellationError {
+        } catch let error as URLError {
+            log.error("download failed: \(error, privacy: .public)")
+            problem = "The download stopped. Check the internet connection."
+        } catch {
+            log.error("download failed: \(error, privacy: .public)")
+            problem = "\(error)"
         }
+    }
+
+    private func loadRecognizer() async throws -> Recognizer {
+        let folder = download.dicow
         let recognizer = try await Task.detached { try Recognizer(folder: folder) }.value
         await recognizer.warmUp()
         return recognizer
@@ -114,6 +147,7 @@ final class Dictation {
     private func explainWhyNot() {
         log.notice("asked to start while \(String(describing: self.state), privacy: .public)")
         switch state {
+        case .needsModels: notify("Download the speech models first.")
         case .loading: notify("Still loading.")
         case .needsVoice: notify("Set up your voice first.")
         case .failed: notify(problem ?? "Not working.")
@@ -358,7 +392,7 @@ extension Dictation {
             let began = ContinuousClock.now
             let show: @Sendable (LiveText.Update) -> Void = { update in
                 Task { @MainActor in
-                    if update.text != self.liveText { print("  live: \(update.text)") }
+                    if update.text != self.liveText { print("  live \(ContinuousClock.now - began) took \(update.took): \(update.text)") }
                     if update.isSomeoneElse != self.hearsSomeoneElse {
                         print("  \(update.isSomeoneElse ? "someone else" : "me") from \(ContinuousClock.now - began)")
                     }

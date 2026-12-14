@@ -35,7 +35,7 @@ struct VoiceWindow: View {
             Label("Got it", systemImage: "checkmark").font(.system(size: 15, weight: .medium)).frame(maxWidth: .infinity)
         } else {
             switch dictation.state {
-            case .recordingVoice, .checkingVoice: SpeechBar(progress: dictation.reading.progress)
+            case .recordingVoice, .checkingVoice: SoftBar(progress: dictation.reading.progress)  // Fills with speech, not time.
             case .startingMicrophone: ProgressView().controlSize(.small).frame(maxWidth: .infinity)
             default:
                 Button("Start") {
@@ -52,22 +52,5 @@ struct VoiceWindow: View {
                 .disabled(!dictation.canRecordVoice)
             }
         }
-    }
-}
-
-/// Fills with speech, not time.
-private struct SpeechBar: View {
-    let progress: Double
-
-    var body: some View {
-        GeometryReader { space in
-            Capsule().fill(Theme.softBlue).frame(width: max(space.size.height, space.size.width * progress))
-        }
-        .frame(height: 12)
-        .background(Theme.well, in: .capsule)
-        .animation(.easeOut(duration: 0.4), value: progress)
-        .accessibilityElement()
-        .accessibilityLabel("Progress")
-        .accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))
     }
 }

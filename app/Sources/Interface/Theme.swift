@@ -115,6 +115,22 @@ struct SegmentedPicker<Choice: Hashable>: View {
     }
 }
 
+struct SoftBar: View {
+    let progress: Double
+
+    var body: some View {
+        GeometryReader { space in
+            Capsule().fill(Theme.softBlue).frame(width: max(space.size.height, space.size.width * progress))
+        }
+        .frame(height: 12)
+        .background(Theme.well, in: .capsule)
+        .animation(.easeOut(duration: 0.4), value: progress)
+        .accessibilityElement()
+        .accessibilityLabel("Progress")
+        .accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))
+    }
+}
+
 /// Close and minimize. The third is grey because these windows have one size.
 struct WindowDots: View {
     let window: NSWindow?

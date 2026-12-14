@@ -6,7 +6,8 @@ enum DibsApp {
         let settings = UserDefaults.standard
         bringSettings(to: settings)
         let path = settings.string(forKey: "project") ?? Bundle.main.object(forInfoDictionaryKey: "ProjectFolder") as? String
-        let project = URL(fileURLWithPath: path ?? FileManager.default.currentDirectoryPath, isDirectory: true)
+        // Without a project folder, as in a released copy, everything is where Mac apps keep their files.
+        let project = path.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? .applicationSupportDirectory.appending(path: "Dibs")
         let folder = project.appending(path: settings.string(forKey: "folder") ?? "recordings/live")
         let dictation = Dictation(project: project, folder: folder)
         let app = NSApplication.shared
@@ -39,6 +40,11 @@ enum DibsApp {
             Task {
                 await dictation.load()
                 for clip in clips { print(clip.lastPathComponent, await dictation.rehearseVoice(clip), dictation.problem ?? "") }
+                exit(0)
+            }
+        } else if settings.bool(forKey: "getModels") {
+            Task {
+                await Rehearsal.getModels(dictation)
                 exit(0)
             }
         } else if let clips = files("rehearse") {

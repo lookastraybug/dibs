@@ -12,11 +12,15 @@ final class Interface: NSObject, NSWindowDelegate {
         Popover(dictation: dictation, preferences: preferences) { [weak self, weak window] in
             window?.close()
             self?.settings.showInFront()
+        } openWelcome: { [weak self, weak window] in
+            window?.close()
+            self?.welcome.showInFront()
         }
     }
     private lazy var settings = SoftWindow(movable: true) { window in
         SettingsWindow(dictation: dictation, preferences: preferences, window: window) { [weak self] in self?.voice.showInFront() }
     }
+    private lazy var welcome = SoftWindow(movable: true) { window in WelcomeWindow(dictation: dictation, window: window) }
     private lazy var voice = {
         let window = SoftWindow(movable: true) { window in VoiceWindow(dictation: dictation, window: window) }
         window.delegate = self
@@ -44,6 +48,8 @@ final class Interface: NSObject, NSWindowDelegate {
         follow({ [dictation] in dictation.hearsSomeoneElse }) { [overlay] _ in overlay.updateGlow() }
         follow({ [dictation] in dictation.state }) { [weak self] state in
             self?.overlay.update()
+            if state == .needsModels { self?.welcome.showInFront() }
+            if state == .needsVoice || state == .ready, self?.welcome.isVisible == true { self?.welcome.close() }
             if state == .needsVoice { self?.voice.showInFront() }
         }
     }
@@ -57,6 +63,7 @@ final class Interface: NSObject, NSWindowDelegate {
 
     func pressed(_ isDown: Bool) {
         if isDown, dictation.state == .needsVoice { voice.showInFront() }
+        if isDown, dictation.state == .needsModels { welcome.showInFront() }
         switch preferences.talking {
         case .tap: if isDown { dictation.toggle() }
         case .hold: isDown ? dictation.hold() : dictation.release()

@@ -4,6 +4,7 @@ struct Popover: View {
     let dictation: Dictation
     let preferences: Preferences
     let openSettings: () -> Void
+    let openWelcome: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -25,6 +26,7 @@ struct Popover: View {
             }
             if dictation.untypedText != nil { Button("Copy text") { dictation.copyUntypedText() } }
             if !dictation.canType { Button("Allow typing…") { Typing.askPermission() } }
+            if dictation.state == .needsModels { Button("Show download", action: openWelcome) }
             Button("Settings…", action: openSettings).keyboardShortcut(",")
             Button("Quit Dibs") { NSApp.terminate(nil) }.keyboardShortcut("q").foregroundStyle(Theme.quietText)
         }
@@ -40,7 +42,7 @@ struct Popover: View {
         switch dictation.state {
         case .listening, .recordingVoice: Theme.red
         case .ready: dictation.problem == nil ? Theme.green : Theme.amber
-        case .needsVoice, .failed: Theme.amber
+        case .needsModels, .needsVoice, .failed: Theme.amber
         default: Theme.grey
         }
     }
@@ -62,6 +64,7 @@ private struct RowButton: ButtonStyle {
 extension Dictation {
     var status: String {
         switch state {
+        case .needsModels: download.progress.map { "Downloading \($0.formatted(.percent.precision(.fractionLength(0))))" } ?? "Download needed"
         case .loading: "Loading"
         case .needsVoice: "Set up your voice"
         case .ready: "Ready"
@@ -75,6 +78,7 @@ extension Dictation {
     /// The menu bar icon.
     var symbol: String {
         switch state {
+        case .needsModels: download.progress == nil ? "mic.slash" : "arrow.down"
         case .needsVoice, .failed: "mic.slash"
         case .ready where problem != nil: "mic.badge.xmark"
         case .startingMicrophone, .listening, .recordingVoice: "mic.fill"
