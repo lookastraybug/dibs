@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// The menu bar icon, the windows, and what opens them.
-final class Interface: NSObject, NSWindowDelegate {
+final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     private let dictation: Dictation
     private let preferences: Preferences
     let overlay: Overlay
-    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private lazy var menu = StatusMenu(dictation: dictation) { [weak self] in
         self?.settings.showInFront()
     } openSetup: { [weak self] in
@@ -13,15 +13,17 @@ final class Interface: NSObject, NSWindowDelegate {
     }
     private let setup: Setup
     private var hasOfferedSetup = false
-    private lazy var settings = {
-        let window = NSWindow(title: "Dibs Settings", SettingsView(dictation: dictation, preferences: preferences) { [weak self] in
+    private let login = LoginItem()
+    private var watchingIcon: NSKeyValueObservation?
+    private(set) lazy var settings = {
+        let window = SettingsWindow(dictation: dictation, preferences: preferences, login: login) { [weak self] in
             self?.openSetup(onlyVoice: true)
-        })
+        }
         window.setFrameAutosaveName("Settings")
         return window
     }()
     private lazy var setupWindow = {
-        let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup, preferences: preferences))
+        let window = SetupWindow(title: "Set Up Dibs", SetupView(setup: setup, preferences: preferences))
         window.delegate = self
         setup.close = { [weak window] in window?.close() }
         return window
@@ -34,10 +36,17 @@ final class Interface: NSObject, NSWindowDelegate {
         overlay = Overlay(dictation: dictation, preferences: preferences)
         super.init()
         dictation.notify = { [weak self] text, remedy in
-            self?.overlay.notice(text, action: remedy.map { remedy in { self?.act(on: remedy) } })
+            self?.overlay.notice(text, label: remedy?.label, action: remedy.map { remedy in { self?.act(on: remedy) } })
         }
         item.menu = menu.menu
         makeMainMenu()
+        NSApp.delegate = self
+        // The icon can be dragged out of the menu bar with ⌘, like the system's own.
+        item.behavior = .removalAllowed
+        follow({ [preferences] in preferences.showsInMenuBar }) { [item] in item.isVisible = $0 }
+        watchingIcon = item.observe(\.isVisible) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.iconChanged() }
+        }
         follow({ [dictation] in dictation.icon }) { [weak self, dictation] icon in
             self?.item.button?.image = NSImage(named: icon)
             self?.item.button?.setAccessibilityLabel("Dibs, \(dictation.status)")
@@ -73,6 +82,10 @@ final class Interface: NSObject, NSWindowDelegate {
         }
     }
 
+    private func iconChanged() {
+        if preferences.showsInMenuBar != item.isVisible { preferences.showsInMenuBar = item.isVisible }
+    }
+
     func listenForTriggers() {
         // The shortcut keeps working when the trackpad is chosen.
         if !Shortcut.register(pressed) { overlay.notice("\(Shortcut.name) is not available.") }
@@ -92,8 +105,13 @@ final class Interface: NSObject, NSWindowDelegate {
         switch remedy {
         case .getModels: openSetup()
         case .setUpVoice: openSetup(onlyVoice: dictation.state != .needsVoice)
-        case .allowTyping: Typing.askPermission()
+        case .allowTyping:
+            Typing.askPermission()
+            if dictation.lastText != nil {
+                overlay.notice("Your text was not typed.", label: Remedy.copyText.label) { [dictation] in dictation.copyLastText() }
+            }
         case .copyText: dictation.copyLastText()
+        case .tryAgain: Task { await dictation.load() }
         }
     }
 
@@ -131,9 +149,25 @@ final class Interface: NSObject, NSWindowDelegate {
 
     @objc private func openSettings() { settings.showInFront() }
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Without an icon, this is the only sign that Dibs opened.
+        if !preferences.showsInMenuBar, !LoginItem.isLaunching, !setupWindow.isVisible { settings.showInFront() }
+    }
+
+    /// Opened again while it runs. This is the way back when the icon is hidden.
+    func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if dictation.state == .needsModels || dictation.state == .needsVoice { openSetup() } else { settings.showInFront() }
+        return false
+    }
+
     func windowWillClose(_ notification: Notification) {
         if notification.object as? NSWindow === setupWindow { dictation.cancelVoice() }
     }
+}
+
+/// Escape closes it, which also stops the recording.
+final class SetupWindow: NSWindow {
+    override func cancelOperation(_ sender: Any?) { performClose(sender) }
 }
 
 extension NSWindow {
@@ -155,6 +189,10 @@ extension NSWindow {
         if theme == .native { styleMask.remove(.fullSizeContentView) } else { styleMask.insert(.fullSizeContentView) }
         isOpaque = theme != .sky
         backgroundColor = theme == .sky ? .clear : .windowBackgroundColor
+        guard let settings = self as? SettingsWindow else { return }
+        settings.titlebarAppearsTransparent = true  // Its page starts with the icon, so no line above it.
+        settings.titlebarSeparatorStyle = .none
+        settings.fit()
     }
 
     func showInFront() {

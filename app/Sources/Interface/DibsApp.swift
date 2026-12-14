@@ -70,6 +70,12 @@ enum DibsApp {
                 } catch { print("failed: \(error)") }
                 exit(0)
             }
+        } else if settings.bool(forKey: "settings") {
+            let interface = showInterface()
+            Task {
+                do { try await Rehearsal.settings(dictation: dictation, preferences: preferences, interface: interface) } catch { print("failed: \(error)") }
+                exit(0)
+            }
         } else if settings.bool(forKey: "menu") {
             let interface = showInterface()
             Task {

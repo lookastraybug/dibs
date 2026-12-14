@@ -73,6 +73,58 @@ enum Rehearsal {
         }
     }
 
+    /// Goes through the settings: the panes, hiding the icon, and opening the app again. Run `open` on the app when it says so.
+    static func settings(dictation: Dictation, preferences: Preferences, interface: Interface) async throws {
+        dictation.pretend(.ready)
+        let window = interface.settings
+        UserDefaults.standard.set(false, forKey: "showsAdvanced")
+        for theme in Theme.allCases {
+            preferences.theme = theme
+            window.showInFront()
+            try await Task.sleep(for: .seconds(1))
+            let top = window.frame.maxY, row = window.frame.minY + (theme == .sky ? 48 : 40)
+            for (name, x) in [("label", window.frame.minX + 70), ("middle", window.frame.midX), ("chevron", window.frame.maxX - 50)] {
+                // Opened with a click on one part of the row, and closed again with the same click.
+                let place = CGPoint(x: x, y: row), closed = window.frame.height
+                let local = window.convertPoint(fromScreen: place)
+                var heights: [Int] = [], states: [Bool] = []
+                for _ in 0..<2 {
+                    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                        guard let event = NSEvent.mouseEvent(
+                            with: type, location: CGPoint(x: local.x, y: local.y + window.frame.height - closed), modifierFlags: [],
+                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                            clickCount: 1, pressure: 1) else { continue }
+                        NSApp.postEvent(event, atStart: false)
+                        try await Task.sleep(for: .milliseconds(30))
+                    }
+                    for _ in 0..<8 {
+                        heights.append(Int(window.frame.height))
+                        try await Task.sleep(for: .milliseconds(50))
+                    }
+                    states.append(UserDefaults.standard.bool(forKey: "showsAdvanced"))
+                }
+                print("\(theme.label), Advanced clicked on its \(name): open \(states), heights \(heights), top moved \(window.frame.maxY - top)")
+            }
+        }
+        preferences.theme = .native
+        window.close()
+        let before = preferences.display
+        preferences.display = .icon
+        preferences.showsInMenuBar = false
+        try await Task.sleep(for: .seconds(0.5))
+        print("hidden: icon \(interface.item.isVisible), shows \(preferences.display) instead")
+        interface.item.isVisible = true  // Like someone putting it back from outside.
+        try await Task.sleep(for: .seconds(0.5))
+        print("back: setting \(preferences.showsInMenuBar)")
+        preferences.showsInMenuBar = false
+        print("OPEN")
+        fflush(stdout)
+        for _ in 0..<100 where !window.isVisible { try await Task.sleep(for: .milliseconds(100)) }
+        print("opened again: settings \(window.isVisible), icon \(interface.item.isVisible)")
+        preferences.showsInMenuBar = true
+        preferences.display = before
+    }
+
     /// Stops a dictation with a click on the pill, then clicks a message. Only this app gets the clicks, so it needs no
     /// permission. The pointer is made up too. The app in front has to stay in front.
     static func click(through clip: URL, enrollment: URL?, dictation: Dictation, preferences: Preferences, interface: Interface) async throws {
@@ -88,8 +140,8 @@ enum Rehearsal {
             try await Task.sleep(for: .seconds(0.3))
             return NSWindow.windowNumber(at: place, belowWindowWithWindowNumber: 0) == pill.panel.windowNumber
         }
-        func click() async throws {
-            let frame = pill.bubbleFrame, place = CGPoint(x: frame.midX, y: frame.midY)
+        func click(atEnd: Bool = false) async throws {
+            let frame = pill.bubbleFrame, place = CGPoint(x: atEnd ? frame.maxX - 24 : frame.midX, y: frame.midY)
             print("  takes clicks beside it: \(try await point(at: CGPoint(x: frame.minX - 30, y: frame.midY))), on it: \(try await point(at: place))")
             let front = inFront()
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
@@ -116,6 +168,14 @@ enum Rehearsal {
         try await click()
         try await Task.sleep(for: .seconds(0.5))
         print("  then open: \(NSApp.windows.filter { $0.isVisible && !$0.title.isEmpty }.map(\.title))")
+        dictation.notify("You switched apps.", .copyText)
+        try await Task.sleep(for: .seconds(6))
+        print("a message with an action, after 6 s: \(interface.overlay.bubble.content)")
+        try await click(atEnd: true)
+        print("  closed: \(interface.overlay.bubble.content)")
+        dictation.notify("Heard nothing.", nil)
+        try await Task.sleep(for: .seconds(6))
+        print("a message without one, after 6 s: \(interface.overlay.bubble.content)")
     }
 
     /// The first launch, for real: cancelled early, then to the end.

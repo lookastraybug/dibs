@@ -6,7 +6,11 @@ final class Overlay {
     private let preferences: Preferences
     private var panels: [NSPanel] = []
     private var following: Task<Void, Never>?
-    private let bubble = Bubble()
+    private(set) lazy var bubble = {
+        let bubble = Bubble()
+        bubble.close = { [weak self] in self?.put(.nothing) }
+        return bubble
+    }()
     /// The bubble's next step: going away, or closing once it has faded.
     private var leaving: Task<Void, Never>?
     private(set) lazy var bubblePanel = BubblePanel(bubble: bubble, dictation: dictation, preferences: preferences)
@@ -47,15 +51,16 @@ final class Overlay {
         }
     }
 
-    /// A message that goes away by itself.
-    func notice(_ text: String, action: (() -> Void)? = nil) {
-        put(.notice(text), action: action.map { act in { [weak self] in
+    /// A message that asks for something stays until it is clicked, closed, or I dictate again. Others go away by themselves.
+    func notice(_ text: String, label: String? = nil, action: (() -> Void)? = nil) {
+        put(.notice(text, label: label), action: action.map { act in { [weak self] in
             self?.put(.nothing)
             act()
         } })
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
-            .announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue,
+            .announcement: [text, label].compactMap(\.self).joined(separator: " "), .priority: NSAccessibilityPriorityLevel.high.rawValue,
         ])
+        guard action == nil else { return }
         leaving = Task {
             try? await Task.sleep(for: .seconds(4))
             if !Task.isCancelled { put(.nothing) }

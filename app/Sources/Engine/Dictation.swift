@@ -11,7 +11,17 @@ struct DictationError: Error, CustomStringConvertible {
 
 /// What a click on a message does.
 nonisolated enum Remedy {
-    case getModels, setUpVoice, allowTyping, copyText
+    case getModels, setUpVoice, allowTyping, copyText, tryAgain
+
+    var label: String {
+        switch self {
+        case .getModels: "Download…"
+        case .setUpVoice: "Set Up My Voice…"
+        case .allowTyping: "Allow Typing…"
+        case .copyText: "Copy Text"
+        case .tryAgain: "Try Again"
+        }
+    }
 }
 
 /// Everything the interface needs: one state, a few facts, and what can be done. It knows nothing about views.
@@ -114,7 +124,7 @@ final class Dictation {
             state = await session.isEnrolled ? .ready : .needsVoice
         } catch {
             log.error("load failed: \(error, privacy: .public)")
-            say("\(error)")
+            say("\(error)", remedy: .tryAgain)
             state = .failed
         }
     }
@@ -185,11 +195,9 @@ final class Dictation {
     private func explainWhyNot() {
         log.notice("asked to start while \(String(describing: self.state), privacy: .public)")
         switch state {
-        case .needsModels: notify("Download the speech models first.", .getModels)
         case .loading: notify("Still loading.", nil)
-        case .needsVoice: notify("Set up your voice first.", .setUpVoice)
-        case .failed: notify(problem ?? "Not working.", nil)
-        default: break
+        case .failed: notify(problem ?? "Not working.", .tryAgain)
+        default: break  // Needs setting up, and then that window opens.
         }
     }
 
@@ -257,6 +265,12 @@ final class Dictation {
             state = before
             return false
         }
+    }
+
+    /// When my voice was set up.
+    var voiceDate: Date? {
+        _ = state  // It can be set up again.
+        return try? folder.appending(path: "voice.json").resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 
     /// Notices when the permission is given, however that happens.
@@ -351,11 +365,11 @@ final class Dictation {
         lastText = text
         canType = Typing.isAllowed
         if !canType {
-            say("Typing is not allowed yet. Your text is in the menu.", remedy: .allowTyping)
+            say("Typing is not allowed yet.", remedy: .allowTyping)
         } else if let front = NSWorkspace.shared.frontmostApplication?.processIdentifier,
             front != target || (playsInstead != nil && front != getpid())  // A rehearsal only types into itself.
         {
-            say("You switched apps. Click to copy your text.", remedy: .copyText)
+            say("You switched apps.", remedy: .copyText)
         } else {
             await Typing.type(text + " ")
         }

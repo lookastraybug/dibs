@@ -67,7 +67,7 @@ private struct ModelsStep: View {
         if let progress = download.progress {
             ThemedProgress(value: progress)
             Text(progress, format: .percent.precision(.fractionLength(0))).monospacedDigit()
-            Button("Cancel") { download.cancel() }.themedButton().disabled(download.isPreparing)
+            Button("Cancel") { download.cancel() }.keyboardShortcut(.cancelAction).themedButton().disabled(download.isPreparing)
         } else if dictation.state == .needsModels {
             Button("Download \(ModelDownload.size.formatted(.byteCount(style: .file)))") { Task { await dictation.getModels() } }
                 .themedButton(isMain: true)

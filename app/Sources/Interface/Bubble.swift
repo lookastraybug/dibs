@@ -3,10 +3,11 @@ import SwiftUI
 /// The pill, and short messages. One shape that stretches from one into the other.
 @Observable
 final class Bubble {
-    enum Content: Hashable { case nothing, pill, notice(String) }
+    enum Content: Hashable { case nothing, pill, notice(String, label: String?) }
     var content = Content.nothing
     /// What a click does, if anything.
     var action: (() -> Void)?
+    var close: () -> Void = {}
     /// Where it is in its panel, from the top left.
     @ObservationIgnored var frame = CGRect.zero
 }
@@ -21,13 +22,25 @@ struct BubbleView: View {
     var body: some View {
         GlassEffectContainer {
             if bubble.content != .nothing {
-                Button { bubble.action?() } label: {
-                    inside
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 12)
-                        .contentShape(shape)
+                HStack(spacing: 0) {
+                    Button { bubble.action?() } label: {
+                        inside
+                            .padding(.leading, 20)
+                            .padding(.trailing, canClose ? 8 : 20)
+                            .padding(.vertical, 12)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(spoken)
+                    if canClose {
+                        Button { bubble.close() } label: {
+                            Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).frame(width: 32, height: 32).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Close")
+                        .padding(.trailing, 8)
+                    }
                 }
-                .buttonStyle(.plain)
                 .modifier(BubbleSurface(shape: shape, isLive: isLive, isClickable: bubble.action != nil, level: dictation.level))
                 .glassEffectID("pill", in: space)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bubble.frame = $0 }
@@ -41,6 +54,19 @@ struct BubbleView: View {
         .themed(preferences.theme)
     }
 
+    private var canClose: Bool {
+        if case .notice(_, .some) = bubble.content { true } else { false }
+    }
+
+    /// What a click does, for VoiceOver.
+    private var spoken: String {
+        switch bubble.content {
+        case .nothing: ""
+        case .pill: dictation.state == .listening ? "Stop Dictation" : "Typing"
+        case .notice(let text, let label): [text, label].compactMap(\.self).joined(separator: " ")
+        }
+    }
+
     private var isLive: Bool { bubble.content == .pill && dictation.state == .listening }
 
     /// A capsule for one line. With more lines the corners stay the same.
@@ -52,7 +78,11 @@ struct BubbleView: View {
         case .pill:
             PillContent(
                 isListening: dictation.state == .listening, level: dictation.level, text: dictation.showsLiveText ? dictation.liveText : "")
-        case .notice(let text): Text(text).lineLimit(2).frame(maxWidth: 480).fixedSize()
+        case .notice(let text, let label):
+            HStack(spacing: 12) {
+                Text(text).lineLimit(3).frame(maxWidth: 400).fixedSize()
+                if let label { Text(label).fontWeight(.semibold).fixedSize() }
+            }
         }
     }
 }

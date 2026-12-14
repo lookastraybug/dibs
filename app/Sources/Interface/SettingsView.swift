@@ -3,13 +3,17 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var dictation: Dictation
     @Bindable var preferences: Preferences
+    let login: LoginItem
     let setUpVoice: () -> Void
+    let resize: (CGFloat) -> Void
     @AppStorage("showsAdvanced") private var showsAdvanced = false
+    @Environment(\.accessibilityReduceMotion) private var still
 
     private var theme: Theme { preferences.theme }
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            Header(level: dictation.state == .listening ? dictation.level : 0)
             if theme == .native {
                 Form { groups }.formStyle(.grouped).scrollDisabled(true)
             } else {
@@ -17,73 +21,60 @@ struct SettingsView: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .frame(width: 420)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { resize($0 + (theme == .sky ? 8 : 0)) }
+        // The top stays in place while the window grows or shrinks.
+        .frame(width: theme == .sky ? 424 : 440)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .clipped()
         .modifier(WindowBackground())
         .themed(theme)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in login.refresh() }
     }
 
     @ViewBuilder private var groups: some View {
-        group {
-            picker("Show", $preferences.display, \.label)
-            picker("Start with", $preferences.trigger, \.label)
-            picker("Talking", $preferences.talking, \.label)
-            picker("Text appears", $preferences.textAppears, \.label)
-            picker("Theme", $preferences.theme, \.label)
+        SettingsGroup {
+            LabeledContent("Listening indicator") {
+                HStack(spacing: 10) {
+                    IndicatorPreview(display: preferences.display)
+                    Choice("Listening indicator", $preferences.display, of: preferences.displays, hidesTitle: true, \.label)
+                }
+            }
+            Choice("Shortcut", $preferences.trigger, \.label)
+            Choice("Talk mode", $preferences.talking, \.label)
+            Choice("Typing", $preferences.textAppears, \.label)
         }
-        group {
-            DisclosureGroup("Advanced", isExpanded: $showsAdvanced) {}
-            if showsAdvanced {  // Inside the disclosure group they would not look like the rows above.
+        SettingsGroup {
+            Choice("Theme", $preferences.theme, \.label)
+            Switch("Show in menu bar", $preferences.showsInMenuBar)
+            Switch("Open at login", Binding { login.isOn } set: { login.set($0) })
+        }
+        SettingsGroup {
+            Button { showsAdvanced.toggle() } label: {
+                HStack(spacing: 8) {
+                    Text("Advanced")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(showsAdvanced ? 90 : 0))
+                        .animation(still ? nil : .easeInOut(duration: 0.2), value: showsAdvanced)
+                }
+                .frame(minHeight: 24)
+                .contentShape(.rect.inset(by: -10))
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(showsAdvanced ? "Expanded" : "Collapsed")
+            if showsAdvanced {
                 LabeledContent("My voice") {
-                    Button("Set Up Again…", action: setUpVoice).themedButton().disabled(!dictation.canRecordVoice)
+                    HStack(spacing: 10) {
+                        if let date = dictation.voiceDate {
+                            Text(date, format: .dateTime.day().month().year()).foregroundStyle(.secondary)
+                        }
+                        Button("Set Up Again…", action: setUpVoice).themedButton().disabled(!dictation.canRecordVoice)
+                    }
                 }
                 model
-                if theme == .native {
-                    Toggle("Keep recordings", isOn: $dictation.keepsAudio).toggleStyle(.switch).controlSize(.mini)
-                } else {
-                    LabeledContent("Keep recordings") {
-                        Toggle("Keep recordings", isOn: $dictation.keepsAudio).toggleStyle(RaisedCheckbox())
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func group(@ViewBuilder _ rows: () -> some View) -> some View {
-        if theme == .native {
-            Section(content: rows)
-        } else {
-            let colors = theme.colors, shape = RoundedRectangle(cornerRadius: theme == .aqua ? 6 : 5)
-            VStack(spacing: 0) {
-                Group(subviews: rows()) { rows in
-                    ForEach(rows) { row in
-                        if row.id != rows.first?.id { Color(colors.hairline).opacity(0.6).frame(height: 1) }
-                        row.frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
-                    }
-                }
-            }
-            .padding(.horizontal, 12)
-            .background(Color(colors.surface), in: shape)
-            .overlay { shape.strokeBorder(Color(colors.hairline)) }
-        }
-    }
-
-    @ViewBuilder private func picker<Choice: Hashable & CaseIterable>(
-        _ title: String, _ selection: Binding<Choice>, _ label: @escaping (Choice) -> String
-    ) -> some View where Choice.AllCases: RandomAccessCollection {
-        let picker = Picker(title, selection: selection) {
-            ForEach(Choice.allCases, id: \.self) { Text(label($0)) }
-        }
-        if theme == .native {
-            picker.pickerStyle(.menu).tint(nil)  // Or the values turn blue.
-        } else {
-            LabeledContent(title) {
-                Menu { picker.pickerStyle(.inline).labelsHidden() } label: { Text(label(selection.wrappedValue)) }
-                    .menuStyle(.button)
-                    .buttonStyle(PopUpStyle())
-                    .menuIndicator(.hidden)
-                    .fixedSize()
-                    .accessibilityLabel(title)
-                    .accessibilityValue(label(selection.wrappedValue))
+                Switch("Keep recordings", $dictation.keepsAudio)
             }
         }
     }
@@ -99,11 +90,168 @@ struct SettingsView: View {
             }
         } else {
             let choice = Binding { dictation.precision } set: { new in Task { await dictation.use(new) } }
-            picker("Model", choice) { precision in
+            Choice("Model", choice) { precision in
                 guard precision == .full, !download.hasFull else { return precision.label }
                 return "\(precision.label) (\(ModelDownload.fullSize.formatted(.byteCount(style: .file))) download)"
             }
             .disabled(!dictation.canRecordVoice)
+        }
+    }
+}
+
+/// The app's icon and name. The gel lights up with my voice while I dictate.
+private struct Header: View {
+    let level: Double
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 64, height: 64)
+                .brightness(0.12 * level)
+                .shadow(color: Color(theme.colors.accent).opacity(0.7 * level), radius: 10)
+                .scaleEffect(still ? 1 : 1 + 0.06 * level)
+                .animation(.easeOut(duration: 0.15), value: level)
+                .accessibilityHidden(true)
+            Text("Dibs").font(theme.font(.title).weight(.semibold)).accessibilityAddTraits(.isHeader)
+        }
+        .padding(.top, theme == .sky ? 16 : 0)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// A tiny screen that shows the chosen indicator at work.
+private struct IndicatorPreview: View {
+    let display: Display
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.controlActiveState) private var window
+
+    var body: some View {
+        let accent = Color(theme.colors.accent), shape = RoundedRectangle(cornerRadius: 5)
+        TimelineView(.animation(minimumInterval: 1 / 24, paused: still || window == .inactive)) { time in
+            let beat = still ? 0.8 : 0.5 + 0.5 * sin(time.date.timeIntervalSinceReferenceDate * 4)
+            ZStack {
+                shape.fill(scheme == .dark ? Color(white: 0.28) : Color(white: 0.87))
+                switch display {
+                case .icon:
+                    Rectangle().fill(.primary.opacity(0.15)).frame(height: 7).frame(maxHeight: .infinity, alignment: .top)
+                    Circle().fill(accent).frame(width: 5, height: 5).opacity(0.5 + 0.5 * beat)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 1).padding(.trailing, 6)
+                case .pill:
+                    HStack(spacing: 1.5) {
+                        ForEach(0..<4) { bar in
+                            Capsule().fill(.white).frame(width: 1.5, height: 2 + 4 * (bar.isMultiple(of: 2) ? beat : 1 - beat))
+                        }
+                    }
+                    .frame(width: 22, height: 9).background(accent, in: .capsule)
+                    .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 3)
+                case .caret:
+                    HStack(spacing: 2) {
+                        Capsule().fill(.primary.opacity(0.35)).frame(width: 15, height: 2)
+                        Capsule().fill(accent).frame(width: 2, height: 10 + 5 * beat).opacity(1 - 0.5 * beat)
+                    }
+                case .glow:
+                    shape.stroke(accent, lineWidth: 7).blur(radius: 3).opacity(0.6 + 0.4 * beat)
+                    shape.strokeBorder(accent.opacity(0.6))
+                }
+            }
+            .clipShape(shape)
+        }
+        .frame(width: 42, height: 26)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct SettingsGroup<Rows: View>: View {
+    @ViewBuilder let rows: Rows
+    @Environment(\.theme) private var theme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        if theme == .native {
+            Section { rows }
+        } else {
+            let colors = theme.colors, shape = RoundedRectangle(cornerRadius: theme == .aqua ? 6 : 5)
+            let line = Color(contrast == .increased ? colors.secondary : colors.hairline)
+            VStack(spacing: 0) {
+                Group(subviews: rows) { rows in
+                    ForEach(rows) { row in
+                        if row.id != rows.first?.id { line.opacity(0.6).frame(height: 1) }
+                        row.frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .background(Color(colors.surface), in: shape)
+            .overlay { shape.strokeBorder(line) }
+        }
+    }
+}
+
+/// A pop-up button with its label.
+private struct Choice<Value: Hashable>: View {
+    let title: String
+    @Binding var selection: Value
+    let values: [Value]
+    let hidesTitle: Bool
+    let label: (Value) -> String
+    @Environment(\.theme) private var theme
+
+    init(_ title: String, _ selection: Binding<Value>, of values: [Value], hidesTitle: Bool = false, _ label: @escaping (Value) -> String) {
+        self.title = title
+        _selection = selection
+        self.values = values
+        self.hidesTitle = hidesTitle
+        self.label = label
+    }
+
+    init(_ title: String, _ selection: Binding<Value>, _ label: @escaping (Value) -> String) where Value: CaseIterable {
+        self.init(title, selection, of: Array(Value.allCases), label)
+    }
+
+    var body: some View {
+        let picker = Picker(title, selection: $selection) {
+            ForEach(values, id: \.self) { Text(label($0)) }
+        }
+        if theme == .native {
+            if hidesTitle { picker.pickerStyle(.menu).tint(nil).labelsHidden().fixedSize() } else { picker.pickerStyle(.menu).tint(nil) }
+        } else if hidesTitle {
+            popUp(picker)
+        } else {
+            LabeledContent(title) { popUp(picker) }
+        }
+    }
+
+    private func popUp(_ picker: some View) -> some View {
+        Menu { picker.pickerStyle(.inline).labelsHidden() } label: { Text(label(selection)) }
+            .menuStyle(.button)
+            .buttonStyle(PopUpStyle())
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel(title)
+            .accessibilityValue(label(selection))
+    }
+}
+
+private struct Switch: View {
+    let title: String
+    @Binding var isOn: Bool
+    @Environment(\.theme) private var theme
+
+    init(_ title: String, _ isOn: Binding<Bool>) {
+        self.title = title
+        _isOn = isOn
+    }
+
+    var body: some View {
+        if theme == .native {
+            Toggle(title, isOn: $isOn).toggleStyle(.switch).controlSize(.mini)
+        } else {
+            LabeledContent(title) { Toggle(title, isOn: $isOn).toggleStyle(RaisedCheckbox()) }
         }
     }
 }

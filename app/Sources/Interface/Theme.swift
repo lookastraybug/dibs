@@ -114,6 +114,7 @@ struct Raised<S: InsettableShape>: View {
     var isColored = false
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var base: Color {
         if isColored { return Color(theme.colors.accent) }
@@ -134,7 +135,7 @@ struct Raised<S: InsettableShape>: View {
                         .mask(alignment: .top) { Rectangle().frame(height: space.size.height / 2) }
                 }
             }
-            .overlay { shape.strokeBorder(color.mix(with: .black, by: isColored ? 0.4 : 0.3), lineWidth: 0.5) }
+            .overlay { if contrast == .increased { shape.strokeBorder(Color(theme.colors.text)) } else { shape.strokeBorder(color.mix(with: .black, by: isColored ? 0.4 : 0.3), lineWidth: 0.5) } }
     }
 }
 
@@ -149,11 +150,13 @@ private struct RaisedButton: ButtonStyle {
         configuration.label
             .foregroundStyle(Color(isColored ? theme.colors.textOnAccent : theme.colors.text))
             .padding(.horizontal, size == .large ? 20 : 12)
-            .frame(minHeight: size == .large ? 28 : 22)
+            .frame(minHeight: size == .large ? 32 : 24)
             .background {
-                Raised(shape: RoundedRectangle(cornerRadius: theme == .aqua ? 14 : 4), isColored: isColored)
+                Raised(shape: RoundedRectangle(cornerRadius: theme == .aqua ? 16 : 4), isColored: isColored)
                     .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
             }
+            .contentShape(.interaction, .rect.inset(by: -2))
+            .contentShape(.focusEffect, .rect(cornerRadius: theme == .aqua ? 16 : 4))
             .brightness(configuration.isPressed ? -0.1 : 0)
             .opacity(isEnabled ? 1 : 0.5)
     }
@@ -165,18 +168,20 @@ struct PopUpStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: theme == .aqua ? 11 : 4)
+        let shape = RoundedRectangle(cornerRadius: theme == .aqua ? 12 : 4)
         HStack(spacing: 8) {
             configuration.label
             Image(systemName: "chevron.up.chevron.down")
                 .font(.system(size: 9, weight: .bold))
                 .foregroundStyle(Color(theme.colors.textOnAccent))
-                .frame(width: 22, height: 22)
+                .frame(width: 24, height: 24)
                 .background { Raised(shape: Rectangle(), isColored: true) }
         }
         .padding(.leading, 12)
         .background { Raised(shape: shape) }
         .clipShape(shape)
+        .contentShape(.interaction, .rect.inset(by: -2))
+        .contentShape(.focusEffect, shape)
         .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
         .brightness(configuration.isPressed ? -0.1 : 0)
         .opacity(isEnabled ? 1 : 0.5)
@@ -196,6 +201,8 @@ struct RaisedCheckbox: ToggleStyle {
                 }
                 .frame(width: 18, height: 18)
                 .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
+                .contentShape(.interaction, .rect.inset(by: -5))
+                .contentShape(.focusEffect, .rect(cornerRadius: 4))
         }
         .buttonStyle(.plain)
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }

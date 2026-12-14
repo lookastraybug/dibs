@@ -25,9 +25,10 @@ enum Screens {
                 window.orderOut(nil)
             }
             dictation.pretend(.ready)
+            let settings = SettingsWindow(dictation: dictation, preferences: preferences, login: LoginItem()) {}
             for (title, isOpen) in [("settings", false), ("settings-advanced", true)] {
                 UserDefaults.standard.set(isOpen, forKey: "showsAdvanced")
-                try await shoot(title, NSWindow(title: "Dibs Settings", SettingsView(dictation: dictation, preferences: preferences) {}.environment(\.controlActiveState, .key)))
+                try await shoot(title, settings)
             }
             for (title, state, words) in [("setup-models", Dictation.State.needsModels, 0), ("setup-voice", .recordingVoice, 18), ("setup-typing", .ready, 0)] {
                 dictation.pretend(state, wordsRead: words)
@@ -36,7 +37,7 @@ enum Screens {
                 try await shoot(title, window)
             }
             let long = "Next would be to close the open window and check whether they are ok with being recorded while you both prompt your agents."
-            for (title, content, text) in [("pill", Bubble.Content.pill, ""), ("pill-live", .pill, long), ("notice", .notice("Did not recognize your voice."), "")] {
+            for (title, content, text) in [("status", Bubble.Content.notice("Heard nothing.", label: nil), ""), ("pill", Bubble.Content.pill, ""), ("pill-live", .pill, long), ("notice", .notice("Did not recognize your voice.", label: Remedy.setUpVoice.label), "")] {
                 dictation.pretend(.listening, level: 0.8, liveText: text)
                 bubble.content = content
                 let panel = BubblePanel(bubble: bubble, dictation: dictation, preferences: preferences).panel
