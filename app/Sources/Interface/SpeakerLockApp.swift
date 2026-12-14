@@ -3,7 +3,6 @@ import AppKit
 @main
 enum SpeakerLockApp {
     static func main() {
-        signal(SIGPIPE, SIG_IGN)  // Writing to a stopped speech engine should throw, not quit the app.
         let settings = UserDefaults.standard
         let path = settings.string(forKey: "project") ?? Bundle.main.object(forInfoDictionaryKey: "ProjectFolder") as? String
         let project = URL(fileURLWithPath: path ?? FileManager.default.currentDirectoryPath, isDirectory: true)

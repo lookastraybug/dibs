@@ -1,8 +1,6 @@
-"""Turns dictations into text for the app. It reads one JSON line per dictation on stdin and answers with one on stdout.
+"""The Python version, to compare with. The app used this until the Swift version matched it. It reads one JSON line per dictation on stdin and answers with one on stdout.
 
     {"audio": "clip.wav", "labels": [["me", 0.5, 2.1], ["other", 1.0, 3.0]]}  ->  {"text": "..."}
-
-It opens no network port, and stops when the app closes the pipe.
 """
 import json
 import os
@@ -10,7 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path += [str(ROOT / "bench"), str(ROOT / "directions/target-speaker-asr")]
 os.environ["HF_HUB_OFFLINE"] = "1"
 

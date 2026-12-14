@@ -1,8 +1,13 @@
 import AppKit
+import DiCoW
 import LiveListening
 import LockCore
 import Observation
 import os
+
+struct DictationError: Error, CustomStringConvertible {
+    var description: String
+}
 
 /// Everything the interface needs: one state, a few facts, and what can be done. It knows nothing about views.
 @Observable
@@ -53,7 +58,7 @@ final class Dictation {
     private let log = Logger(subsystem: "com.lookastraybug.speaker-lock", category: "dictation")
     private let project: URL
     private let folder: URL
-    private let transcriber: Transcriber
+    private var recognizer: Recognizer?
     private let microphone = Microphone()
     private var session: ListeningSession?
     private let launched = Date.now
@@ -67,16 +72,15 @@ final class Dictation {
     init(project: URL, folder: URL) {
         self.project = project
         self.folder = folder
-        transcriber = Transcriber(project: project)
     }
 
     var canRecordVoice: Bool { state == .ready || state == .needsVoice }
 
     func load() async {
         do {
-            async let engine: Void = transcriber.start()
+            async let recognizer = loadRecognizer()
             let session = try await ListeningSession(folder: folder, models: project.appending(path: "models"))
-            try await engine
+            self.recognizer = try await recognizer
             self.session = session
             log.notice("loaded in \(Date.now.timeIntervalSince(self.launched), format: .fixed(precision: 1)) s")
             state = await session.isEnrolled ? .ready : .needsVoice
@@ -85,6 +89,16 @@ final class Dictation {
             say("\(error)")
             state = .failed
         }
+    }
+
+    private func loadRecognizer() async throws -> Recognizer {
+        let folder = project.appending(path: "models/dicow-mlx")
+        guard FileManager.default.fileExists(atPath: folder.path) else {
+            throw DictationError(description: "The speech model is missing. See the README.")
+        }
+        let recognizer = try await Task.detached { try Recognizer(folder: folder) }.value
+        await recognizer.warmUp()
+        return recognizer
     }
 
     /// The shortcut: starts a dictation, or stops it and types.
@@ -247,10 +261,12 @@ final class Dictation {
             try keep(heard, text: "", wait: 0)
             return ""
         }
-        let audio = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
-        defer { try? FileManager.default.removeItem(at: audio) }
-        try heard.clip.write(to: audio)
-        let text = try await transcriber.transcribe(audio, labels: heard.labels)
+        guard let recognizer else { throw DictationError(description: "Not loaded.") }
+        let rate = Double(AudioClip.sampleRate)
+        let speakers = heard.speakers.flatMap { speaker in
+            speaker.ranges.map { Speech(isMe: speaker.isMe, start: Double($0.lowerBound) / rate, end: Double($0.upperBound) / rate) }
+        }
+        let text = await recognizer.text(of: heard.clip.samples, speakers: speakers)
         if text.isEmpty { say("Could not make out any words.") }
         try keep(heard, text: text, wait: (ContinuousClock.now - stopped) / .seconds(1))
         return text
@@ -333,7 +349,7 @@ extension Dictation {
             try await session.enroll(clip[0..<10 * AudioClip.sampleRate])
             state = .ready
         }
-        guard let session else { throw TranscriberError(description: problem ?? "Not loaded.") }
+        guard let session else { throw DictationError(description: problem ?? "Not loaded.") }
         activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Checking")
         defer { endActivity() }
         for clip in clips {

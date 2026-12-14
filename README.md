@@ -105,9 +105,10 @@ For real recordings, follow the [quick session](docs/recording.md#quick-session)
 
 ### Menu bar app
 
-Needs the steps above, the Python setup in [extraction](results/extraction.md) and DiCoW in `models/dicow/`.
+Needs the steps above and DiCoW in `models/dicow/`. The app itself is all Swift. Python, set up as in [extraction](results/extraction.md), is needed once, to convert the model:
 
 ```sh
+bench/.venv/bin/python directions/native-port/convert.py
 app/build.sh
 open "app/build/Speaker Lock.app"
 ```
