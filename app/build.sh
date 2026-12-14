@@ -22,7 +22,8 @@ if [ "$1" = test ]; then
 fi
 plutil -replace ProjectFolder -string "$PWD" "$APP/Contents/Info.plist"
 
-# A real certificate keeps the permissions after a rebuild. Without one they have to be given again.
-IDENTITY=$(security find-identity -v -p codesigning | awk '/Apple Development/ { print $2; exit }')
-codesign --force --sign "${IDENTITY:--}" "$APP"
+# The same certificate every time keeps the permissions after a rebuild. Without one they have to be given again.
+IDENTITY=$(security find-identity -v -p codesigning | awk '/Developer ID Application/ { id = $2; exit } /Apple Development/ && !id { id = $2 } END { print id }')
+# The hardened runtime is needed for notarizing later. With it, the microphone has to be asked for in the entitlements.
+codesign --force --timestamp=none --options runtime --entitlements app/Dibs.entitlements --sign "${IDENTITY:--}" "$APP"
 echo "$APP"
