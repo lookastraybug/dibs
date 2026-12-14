@@ -43,3 +43,4 @@ Newest last.
 - **Voice setup follows the words, not a clock.** arya did not like the timed recording.
 - **Text while talking is shown, never typed.** It is rough and can hold someone else's words for a moment.
 - **Move DiCoW from Python to Swift with MLX.** Chosen by arya. Python stays in the app until the Swift version matches it.
+- **Distribute from a website, not the Mac App Store.** Chosen by arya. Sign with a Developer ID and notarize once the app is ready. The site is in `site/` and is not deployed.

@@ -78,6 +78,7 @@ On public voices, 10 s of enrollment works about as well as 60 s for A, C and E.
 - `bench/`: Python or MLX model comparisons, when needed. Not part of the app
 
 - `app/`: the menu bar app. `Sources/Engine` listens, transcribes and types. `Sources/Interface` is only views, so the design can change on its own
+- `site/`: the product website
 
 ## Run
 
@@ -132,6 +133,16 @@ live/run.sh
 The first time, it records 10 s of my voice. Then Enter starts and stops a dictation. `--check` shows `scripts/short-a.txt` to read and scores it, while the other person reads `scripts/short-b.txt`. `--check long` uses recording scripts A and B. `--enroll` records my voice again, and `--forget` drops what it learned. Everything stays in `recordings/live`, and only the last dictation's audio is kept. The log there includes the typed text.
 
 For a real session without scripts, `--keep` saves the audio and text in `recordings/sessions`, including anyone else's voice, so ask them first. `--review` then shows the typed text next to drafts of what each of us said. To score a take, save the right words as `NNN-mine.txt` in the session folder and run it again.
+
+### Website
+
+`site/` is the product website: plain HTML and CSS, no build step. Text in square brackets is still to confirm before launch.
+
+```sh
+python3 -m http.server 8090 -d site
+```
+
+Then open http://localhost:8090. Nothing is deployed.
 
 ## Speed techniques to test
 
