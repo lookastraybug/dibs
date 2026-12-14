@@ -29,28 +29,53 @@ public actor StreamingSpeakerTracker: SpeakerTracker {
         public var ranges: [Range<Int>]
     }
 
-    /// Everyone who speaks in the clip. Their ranges can overlap.
-    public func speakers(in clip: AudioClip) throws -> [Speaker] {
+    private var diarizer: LSEENDDiarizer?
+    private var me: Int?
+    private var received = 0
+
+    /// Gets ready for a new recording. Takes a few tenths of a second, so call it before I start talking.
+    public func begin() throws {
         guard let enrollment else { throw FluidModelsError.notEnrolled }
         var diarizer = try LSEENDDiarizer(model: model)
         let rate = Double(AudioClip.sampleRate)
-        let me = try diarizer.enrollSpeaker(withAudio: enrollment.samples, sourceSampleRate: rate, named: "me")
+        let speaker = try diarizer.enrollSpeaker(withAudio: enrollment.samples, sourceSampleRate: rate, named: "me")
         // It hears no speaker at all in some people's enrollment. Then nobody is linked, and the voiceprint decides.
-        if me == nil { diarizer = try LSEENDDiarizer(model: model) }
-        // Feed the clip after the enrollment in small steps, the way a microphone would.
-        let step = AudioClip.sampleRate / 10
-        for start in stride(from: 0, to: clip.samples.count, by: step) {
-            let end = min(start + step, clip.samples.count)
-            _ = try diarizer.process(samples: Array(clip.samples[start..<end]), sourceSampleRate: rate)
-        }
+        if speaker == nil { diarizer = try LSEENDDiarizer(model: model) }
+        self.diarizer = diarizer
+        me = speaker?.index
+        received = 0
+    }
+
+    /// Adds the next audio, about 100 ms at a time.
+    public func add(_ samples: [Float]) throws {
+        guard let diarizer else { throw FluidModelsError.notEnrolled }
+        received += samples.count
+        _ = try diarizer.process(samples: samples, sourceSampleRate: Double(AudioClip.sampleRate))
+    }
+
+    /// Everyone who spoke since `begin`. Their ranges can overlap.
+    public func finish() throws -> [Speaker] {
+        guard let diarizer else { throw FluidModelsError.notEnrolled }
+        defer { self.diarizer = nil }
         _ = try diarizer.finalizeSession()
+        let rate = Double(AudioClip.sampleRate)
         return diarizer.timeline.speakers.values.map { speaker in
             let ranges: [Range<Int>] = speaker.finalizedSegments.compactMap {
                 let start = max(0, Int(Double($0.startTime) * rate))
-                let end = min(clip.samples.count, Int(Double($0.endTime) * rate))
+                let end = min(received, Int(Double($0.endTime) * rate))
                 return end > start ? start..<end : nil
             }
-            return Speaker(enrolled: speaker.index == me?.index, ranges: ranges)
+            return Speaker(enrolled: speaker.index == me, ranges: ranges)
         }
+    }
+
+    /// Everyone who speaks in the clip, fed in small steps the way a microphone would.
+    public func speakers(in clip: AudioClip) throws -> [Speaker] {
+        try begin()
+        let step = AudioClip.sampleRate / 10
+        for start in stride(from: 0, to: clip.samples.count, by: step) {
+            try add(Array(clip.samples[start..<min(start + step, clip.samples.count)]))
+        }
+        return try finish()
     }
 }

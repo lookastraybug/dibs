@@ -25,24 +25,30 @@ tokenizer = AutoTokenizer.from_pretrained(MODEL)
 model.set_tokenizer(tokenizer)
 
 
-def mask(clip, enroll, frames):
+def labels(clip, enroll):
+    """When I speak and when others do, as (who, start, end) in seconds."""
+    rows = (line.split() for line in harness.lockbench("labels", enroll, clip, "dih3").splitlines())
+    return [(who, float(start), float(end)) for who, start, end in rows]
+
+
+def mask(said, frames):
     """Silence, me only, others only, both. LS-EEND (B) says who speaks when, and the voiceprint (A) says which one is me."""
     active = {"me": torch.zeros(frames), "other": torch.zeros(frames)}
     if BLIND:
         return torch.stack([torch.zeros(frames), torch.ones(frames), torch.zeros(frames), torch.zeros(frames)])
-    for line in harness.lockbench("labels", enroll, clip, "dih3").splitlines():
-        who, start, end = line.split()
-        active[who][round(float(start) * FRAMES):round(float(end) * FRAMES)] = 1
+    for who, start, end in said:
+        active[who][round(start * FRAMES):round(end * FRAMES)] = 1
     me, other = active["me"], active["other"]
     return torch.stack([(1 - me) * (1 - other), me * (1 - other), (1 - me) * other, me * other])
 
 
-def transcribe(clip, enroll=harness.RECORDINGS / "me_enroll.m4a"):
+def transcribe(clip, enroll=harness.RECORDINGS / "me_enroll.m4a", said=None):
+    """`said` is the output of `labels`, when it is already known."""
     audio = sf.read(clip, dtype="float32")[0]
     padded = max(len(audio), 30 * harness.RATE)
     inputs = features(audio, sampling_rate=harness.RATE, return_tensors="pt", truncation=False,
                       padding="max_length", max_length=padded).input_features
-    stno = mask(clip, enroll, inputs.shape[-1] // 2)
+    stno = mask(labels(clip, enroll) if said is None else said, inputs.shape[-1] // 2)
     if not stno[1].any() and not stno[3].any():
         return "", 0.0
     start = time.perf_counter()

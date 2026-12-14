@@ -29,7 +29,7 @@ public struct SpeakerMatch: Sendable {
 /// Which speakers are me, from two clues: the diarizer's link to the enrollment, and the voiceprint match.
 /// The linked speaker needs only a fair match, or none when there is too little audio to check it.
 /// Anyone else has to be the best match and a strong one.
-public func pickMe(from speakers: [SpeakerMatch], linked: Float = 0.4, unlinked: Float = 0.6) -> Set<Int> {
+public func pickMe(from speakers: [SpeakerMatch], linked: Float = 0.5, unlinked: Float = 0.6) -> Set<Int> {
     var picked = Set(speakers.indices.filter { speakers[$0].enrolled && speakers[$0].match ?? linked >= linked })
     let best = speakers.indices.filter { speakers[$0].match != nil }.max { speakers[$0].match! < speakers[$1].match! }
     if let best, speakers[best].match! >= unlinked { picked.insert(best) }

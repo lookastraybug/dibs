@@ -86,9 +86,26 @@ private struct FakeModels: SpeechDetector, VoiceprintModel, Transcriber {
 
 @Test func pickMeUsesBothClues() {
     func speaker(_ linked: Bool, _ match: Float?) -> SpeakerMatch { SpeakerMatch(enrolled: linked, match: match) }
-    #expect(pickMe(from: [speaker(false, 0.2), speaker(true, 0.45)]) == [1])
+    #expect(pickMe(from: [speaker(false, 0.2), speaker(true, 0.55)]) == [1])
     #expect(pickMe(from: [speaker(true, nil), speaker(false, 0.4)]) == [0])
     #expect(pickMe(from: [speaker(true, 0.1), speaker(false, 0.7)]) == [1])
     #expect(pickMe(from: [speaker(false, 0.5)]) == [])
+    // Someone else alone, as measured on a real recording.
+    #expect(pickMe(from: [speaker(true, 0.41)]) == [])
     #expect(pickMe(from: []) == [])
+}
+
+@Test func learnedVoiceOnlyLearnsWhenSureAndCanForget() {
+    var voice = LearnedVoice(enrollment: [2, 0])
+    #expect(voice.voiceprint == [1, 0])
+    let unsure = voice.learn([0, 1], match: 0.59)
+    #expect(!unsure)
+    #expect(voice.voiceprint == [1, 0])
+    let sure = voice.learn([0, 5], match: 0.6)
+    #expect(sure)
+    // The enrollment weighs four times as much as one piece.
+    #expect(abs(voice.voiceprint[0] / voice.voiceprint[1] - 4) < 0.001)
+    #expect(voice.pieces == 1)
+    voice.forget()
+    #expect(voice.voiceprint == [1, 0] && voice.pieces == 0)
 }

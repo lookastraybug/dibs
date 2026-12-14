@@ -21,3 +21,5 @@ Newest last.
 - **Two clues decide who I am in E:** the diarizer's link to my enrollment, and the voiceprint match.
 - **Keep the Mac cool.** One job at a time, low priority, and short runs.
 - **When unsure, drop my words.** Chosen by arya. Someone else's words in a prompt are worse than a missing word I can say again, so the stricter limits stay.
+- **The live version starts and stops with a key.** When someone else keeps talking there is no silence to wait for, and the Mac stays idle between dictations.
+- **It learns only from dictations where nobody else is heard.** Learning from mixed ones slowly pulled the voiceprint towards the other person.

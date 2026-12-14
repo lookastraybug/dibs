@@ -20,7 +20,7 @@ This is an open comparison. No direction is preferred until it is measured. Dela
 | B | Streaming diarization: label who speaks, keep only me | Taking turns. Can flag overlap but not separate it | LS-EEND: 900 ms warmup, 100 ms updates. Sortformer low-latency: 1040 ms warmup, 480 ms updates ([source](https://github.com/FluidInference/FluidAudio/blob/v0.18.7/Documentation/Models.md)) | Ready models in FluidAudio | Run. Better than A in overlap, but cannot recover hidden words |
 | C | Extract my voice from the audio, then transcribe | Overlap | 20 to 100 ms for most online systems in [REAL-TSE](https://arxiv.org/html/2607.15198v1), not counting compute time | WeSep: older checkpoints, new ones not released. OpenSpeakerBeam-SS: weights, but its author calls performance modest. ClearerVoice: audio-only version is 8 kHz | Run. Second best, with the gate on top |
 | D | Filter the ASR's input features, VoiceFilter-Lite style | Overlap | Streaming by design. Not measured | No official weights found. Train our own | Tried once, not usable. It does not choose a person |
-| E | ASR that follows one speaker | Overlap | Listen-Then-Resynthesize: 80 ms to 2 s chunks on an NVIDIA GPU. DiCoW: not checked | Research code and weights. DiCoW also needs to be told who speaks when | Run. Best so far. About 0.6 s wait after a 10 s sentence, added up from its parts. Not tried in a live app |
+| E | ASR that follows one speaker | Overlap | Listen-Then-Resynthesize: 80 ms to 2 s chunks on an NVIDIA GPU. DiCoW: not checked | Research code and weights. DiCoW also needs to be told who speaks when | Run. Best so far. About 0.6 s wait after a 10 s sentence, added up from its parts. [Live version](results/live.md) built |
 | F | Passive personalization: keep improving from everyday dictation, using only confident chunks with one speaker | Depends on the base model | Not measured | Build our own. No long recording: enrollment stays at 60 s or less | Simulated. Fewer short phrases dropped, so worth adding to E. Not tried in a live app |
 | G | Personal VAD: label each moment as me, someone else or silence | Taking turns. Could trigger C or D during overlap | Frame by frame. Not measured | Train our own | Tried twice, not usable. It does not carry over from clean training speech to the MacBook mic |
 | H | Hardware: close headset mic, contact or throat mic, built-in mics | Can make the other voice quieter before any model runs | None from models | Headset or built-in first. A contact mic would be a purchase | Not started |
@@ -72,6 +72,7 @@ On public voices, 10 s of enrollment works about as well as 60 s for A, C and E.
 - `directions/<name>`: one folder per direction
 - `Sources/FluidModels`: FluidAudio's models behind the shared interfaces
 - `Sources/lockbench`: command-line tool
+- `Sources/locklive` and `live/`: the live version
 - `results/`: one log per direction
 - `bench/`: Python or MLX model comparisons, when needed. Not part of the app
 
@@ -99,6 +100,16 @@ swift build -c release --disable-keychain
 `mix` overlaps the other speaker with the last 50% of my clip, 5 dB quieter than me. The number in `run` is the voice match threshold. Use -1 to keep everything.
 
 For real recordings, follow the [quick session](docs/recording.md#quick-session), then run `./scripts/real-check.sh`.
+
+### Dictate live
+
+Needs the steps above, the Python setup in [extraction](results/extraction.md) and DiCoW in `models/dicow/`.
+
+```sh
+live/run.sh
+```
+
+The first time, it records 10 s of my voice. Then Enter starts and stops a dictation. `--check` scores it against recording scripts A and B, `--enroll` records my voice again, and `--forget` drops what it learned. Everything stays in `recordings/live`, and only the last dictation's audio is kept. The log there includes the typed text.
 
 ## Speed techniques to test
 
@@ -157,4 +168,4 @@ CC BY requires credit if the app is shared.
 
 ## Findings
 
-Still open, with two strong leads on the one real overlap clip. DiCoW, with the voiceprint and speaker labels choosing me, makes 4.0% errors. Extracting my voice before Parakeet makes 8.7%, or about 9 to 12% in live steps. Parakeet alone makes 23.3%. The gate alone handles taking turns but not overlap. DiCoW has not been tested live.
+Still open, with two strong leads on the one real overlap clip. DiCoW, with the voiceprint and speaker labels choosing me, makes 4.0% errors. Extracting my voice before Parakeet makes 8.7%, or about 9 to 12% in live steps. Parakeet alone makes 23.3%. The gate alone handles taking turns but not overlap. The [live version](results/live.md) of DiCoW gets the same 4.0% with recordings played at real speed, and text about 0.6 s after a 10 s dictation. It has not been tried with the microphone yet.

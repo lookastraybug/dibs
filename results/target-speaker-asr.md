@@ -65,6 +65,7 @@ Labels only, no transcription, 10 s of enrollment, 79 LibriSpeech people with 4 
 
 - **New rule:** the speaker LS-EEND links to my enrollment needs a match of 0.4. Anyone else must be the best match and reach 0.6. In total it picks someone else in 4 clips instead of 6, and misses me in 10 instead of 9. That is a small difference.
 - **It fixes the pair that leaked 98%.** Pair 26 now leaks nothing. My own clips score as before: `me_solo` 3.3%, `both` 4.0%, `other_solo` leak 0%.
+- **The limit for the linked speaker is now 0.5,** after the [live test](live.md). The table above uses 0.4.
 - **0.4 was not chosen blind.** I first fixed 0.3 on the first 40 people. Then `other_solo` leaked 2.1%, because LS-EEND linked a few seconds of the other person to me at 0.36, so I raised it. The new rule still needs checking on new people.
 - **LS-EEND hears no speaker in some enrollments.** It failed for at least one of the 39 people, which used to stop the app with an error. Now the voiceprint decides alone.
 - Whose label is whose in an overlap is worked out from timing, so a few of these counts may be off.

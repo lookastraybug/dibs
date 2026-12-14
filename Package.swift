@@ -16,6 +16,7 @@ let package = Package(
             name: "FluidModels",
             dependencies: ["LockCore", .product(name: "FluidAudio", package: "FluidAudio")]),
         .executableTarget(name: "lockbench", dependencies: ["LockCore", "VoiceprintGate", "StreamingDiarization", "FluidModels"]),
+        .executableTarget(name: "locklive", dependencies: ["LockCore", "VoiceprintGate", "FluidModels"]),
         .testTarget(name: "LockCoreTests", dependencies: ["LockCore", "VoiceprintGate", "StreamingDiarization"]),
     ]
 )
