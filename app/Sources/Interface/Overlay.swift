@@ -3,29 +3,51 @@ import SwiftUI
 /// Shows the chosen style above every app while I dictate. It never takes clicks or focus.
 final class Overlay {
     private let dictation: Dictation
+    private let preferences: Preferences
     private var panels: [NSPanel] = []
     private var following: Task<Void, Never>?
+    private var message: NSPanel?
 
-    init(dictation: Dictation) { self.dictation = dictation }
+    init(dictation: Dictation, preferences: Preferences) {
+        self.dictation = dictation
+        self.preferences = preferences
+    }
 
     func update() {
         following?.cancel()
         panels.forEach { $0.close() }
         panels = []
+        if dictation.state == .listening { message?.close() }
         guard dictation.state == .listening || dictation.state == .transcribing else { return }
 
-        switch Display.current {
+        switch preferences.display {
         case .pill: showPill()
         case .caret: showCaret()
         case .glow: if let screen = NSScreen.main { show(EdgeGlow(dictation: dictation), in: screen.frame) }
         case .icon: break
         }
-        if Trigger.current == .trackpad { showRing() }
+        if preferences.trigger == .trackpad { showRing() }
+    }
+
+    /// A message that goes away by itself.
+    func notice(_ text: String) {
+        message?.close()
+        guard let area = NSScreen.main?.visibleFrame else { return }
+        let panel = show(Notice(text: text), in: CGRect(x: area.midX - 320, y: area.minY, width: 640, height: 120))
+        panels.removeAll { $0 === panel }
+        message = panel
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+            .announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
+        Task {
+            try? await Task.sleep(for: .seconds(4))
+            panel.close()
+        }
     }
 
     private func showPill() {
         guard let area = NSScreen.main?.visibleFrame else { return }
-        show(Pill(dictation: dictation), in: CGRect(x: area.midX - 120, y: area.minY + 12, width: 240, height: 80))
+        show(Pill(dictation: dictation), in: CGRect(x: area.midX - 130, y: area.minY, width: 260, height: 120))
     }
 
     private func showCaret() {
@@ -85,15 +107,30 @@ struct Pill: View {
                 }
             }
             .frame(height: 18)
+            .foregroundStyle(listening ? Theme.blue : Theme.grey)
             .animation(.easeOut(duration: 0.12), value: dictation.level)
-            Text(listening ? "Listening" : "Typing")
+            Text(listening ? "Listening" : "Typing").foregroundStyle(listening ? Theme.strongText : Theme.quietText)
         }
-        .font(.system(size: 13))
-        .foregroundStyle(Color(white: listening ? 0.96 : 0.6))
-        .padding(.horizontal, 18)
-        .padding(.vertical, 10)
-        .background(Color(white: 0.115).opacity(0.9), in: .capsule)
-        .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
+        .font(.system(size: 14))
+        .padding(.horizontal, 20)
+        .padding(.vertical, 11)
+        .pillow(Theme.panel, shadow: .black.opacity(0.18), radius: 9, y: 5)
+    }
+}
+
+struct Notice: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Circle().fill(Theme.amber).frame(width: 10, height: 10)
+            Text(text).lineLimit(2)
+        }
+        .font(.system(size: 14))
+        .foregroundStyle(Theme.strongText)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 11)
+        .pillow(Theme.panel, shadow: .black.opacity(0.18), radius: 9, y: 5)
     }
 }
 
@@ -105,7 +142,7 @@ struct PulsingCaret: View {
         GeometryReader { space in
             let listening = dictation.state == .listening
             Capsule()
-                .fill(listening ? Color.accentColor : .secondary)
+                .fill(listening ? Theme.blue : Theme.grey)
                 .frame(width: 3, height: space.size.height / 2)
                 .phaseAnimator(listening && !still ? [false, true] : [false]) { caret, tall in
                     caret.scaleEffect(y: tall ? 1.7 : 1).opacity(tall ? 0.45 : 1)
@@ -122,8 +159,8 @@ struct EdgeGlow: View {
     var body: some View {
         let listening = dictation.state == .listening
         ZStack {
-            Rectangle().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 24).blur(radius: 16)
-            Rectangle().strokeBorder(Color.accentColor.opacity(0.9), lineWidth: 3)
+            Rectangle().strokeBorder(Theme.blue.opacity(0.35), lineWidth: 24).blur(radius: 16)
+            Rectangle().strokeBorder(Theme.blue.opacity(0.9), lineWidth: 3)
         }
         .saturation(listening ? 1 : 0)
         .phaseAnimator(listening && !still ? [1, 0.55] : [listening ? 1 : 0.4]) { glow, opacity in
@@ -137,7 +174,7 @@ struct PressRing: View {
     let dictation: Dictation
 
     var body: some View {
-        let color = dictation.state == .listening ? Color.accentColor : .gray
+        let color = dictation.state == .listening ? Theme.blue : Theme.grey
         Circle().fill(color)
             .overlay { Circle().fill(.white).padding(3) }
             .overlay { Circle().fill(color).padding(6) }

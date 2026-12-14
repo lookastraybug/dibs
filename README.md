@@ -117,6 +117,7 @@ Keep audio saves every dictation in `recordings/sessions`, including anyone else
 
 ```sh
 app/check.sh enroll.m4a clip.m4a     # recordings instead of the microphone, and no typing
+app/rehearse.sh enroll.m4a clip.m4a  # the same, with real key presses, a long press, and typing into its own window
 SCREENS=<folder> swift test --disable-keychain --filter screens    # draw the screens to files
 ```
 

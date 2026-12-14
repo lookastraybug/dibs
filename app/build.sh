@@ -7,6 +7,7 @@ nice -n 19 swift build -c release --disable-keychain -j 4 --product SpeakerLock 
 
 APP="app/build/Speaker Lock.app"
 mkdir -p "$APP/Contents/MacOS"
+rm -f "$APP/Contents/MacOS/SpeakerLock"  # Writing over a running copy would make macOS stop it.
 cp "${SCRATCH:-.build}/release/SpeakerLock" "$APP/Contents/MacOS/SpeakerLock"
 cp app/Info.plist "$APP/Contents/Info.plist"
 plutil -replace ProjectFolder -string "$PWD" "$APP/Contents/Info.plist"

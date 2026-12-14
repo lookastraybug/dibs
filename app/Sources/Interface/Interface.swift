@@ -1,0 +1,101 @@
+import SwiftUI
+
+/// The menu bar icon, the windows, and what opens them.
+final class Interface: NSObject, NSWindowDelegate {
+    private let dictation: Dictation
+    private let preferences: Preferences
+    private let overlay: Overlay
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private var menuClosed = Date.distantPast
+
+    private lazy var menu = SoftWindow(movable: false) { window in
+        Popover(dictation: dictation, preferences: preferences) { [weak self, weak window] in
+            window?.close()
+            self?.settings.showInFront()
+        }
+    }
+    private lazy var settings = SoftWindow(movable: true) { window in
+        SettingsWindow(dictation: dictation, preferences: preferences, window: window) { [weak self] in self?.voice.showInFront() }
+    }
+    private lazy var voice = SoftWindow(movable: true) { window in VoiceWindow(dictation: dictation, window: window) }
+
+    init(dictation: Dictation, preferences: Preferences) {
+        self.dictation = dictation
+        self.preferences = preferences
+        overlay = Overlay(dictation: dictation, preferences: preferences)
+        super.init()
+        dictation.notify = { [overlay] in overlay.notice($0) }
+        item.button?.target = self
+        item.button?.action = #selector(toggleMenu)
+        follow({ [dictation] in dictation.symbol }) { [weak self] symbol in
+            let image = NSImage(systemSymbolName: symbol, accessibilityDescription: dictation.status)
+            let red = NSImage.SymbolConfiguration(paletteColors: [.systemRed])
+            self?.item.button?.image = symbol == "mic.fill" ? image?.withSymbolConfiguration(red) : image
+        }
+        follow({ [dictation] in dictation.state }) { [weak self] state in
+            self?.overlay.update()
+            if state == .needsVoice { self?.voice.showInFront() }
+        }
+    }
+
+    func listenForTriggers() {
+        // The shortcut keeps working when the trackpad is chosen.
+        if !Shortcut.register(pressed) { overlay.notice("\(Shortcut.name) is not available.") }
+        TrackpadPress.handle(pressed)
+        follow({ [dictation, preferences] in preferences.trigger == .trackpad && dictation.canType }) { TrackpadPress.setEnabled($0) }
+    }
+
+    func pressed(_ isDown: Bool) {
+        if isDown, dictation.state == .needsVoice { voice.showInFront() }
+        switch preferences.talking {
+        case .tap: if isDown { dictation.toggle() }
+        case .hold: isDown ? dictation.hold() : dictation.release()
+        }
+    }
+
+    /// Opens the menu and the settings for a moment. Returns whether each showed up, fully on screen.
+    func showWindows() async throws -> [Bool] {
+        item.button?.performClick(nil)
+        try await Task.sleep(for: .seconds(0.5))
+        let menuShown = isOnScreen(menu)
+        menu.close()
+        settings.showInFront()
+        try await Task.sleep(for: .seconds(0.5))
+        let settingsShown = isOnScreen(settings)
+        settings.close()
+        return [menuShown, settingsShown]
+    }
+
+    private func isOnScreen(_ window: NSWindow) -> Bool {
+        let content = window.frame.insetBy(dx: SoftWindow.margin, dy: SoftWindow.margin)
+        return window.isVisible && content.width > 100 && NSScreen.screens.contains { $0.frame.contains(content) }
+    }
+
+    @objc private func toggleMenu() {
+        // Clicking the icon takes focus from an open menu, which has closed it by now.
+        guard Date.now.timeIntervalSince(menuClosed) > 0.2, let icon = item.button?.window?.frame else { return }
+        menu.delegate = self
+        menu.layoutIfNeeded()
+        let size = menu.frame.size, margin = SoftWindow.margin
+        let edge = (item.button?.window?.screen ?? NSScreen.main)?.visibleFrame.maxX ?? icon.maxX
+        menu.setFrameTopLeftPoint(NSPoint(
+            x: min(icon.midX - size.width / 2, edge - size.width + margin - 8), y: icon.minY - 6 + margin))
+        menu.makeKeyAndOrderFront(nil)
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        menu.close()
+        menuClosed = .now
+    }
+}
+
+/// Runs `change` now and whenever `value` becomes something else.
+private func follow<Value: Equatable & Sendable>(
+    _ value: @escaping @MainActor () -> Value, last: Value? = nil, _ change: @escaping @MainActor (Value) -> Void
+) {
+    let current = value()
+    if current != last { change(current) }
+    _ = withObservationTracking(value) {
+        Task { @MainActor in follow(value, last: current, change) }
+    }
+}

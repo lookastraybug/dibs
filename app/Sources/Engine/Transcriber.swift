@@ -37,10 +37,24 @@ final class Transcriber {
     }
 
     func transcribe(_ audio: URL, labels: [[Any]]) async throws -> String {
+        do {
+            return try await request(audio, labels: labels)
+        } catch where process == nil {
+            // The engine stopped. The recording is still here, so start it again and try once more.
+            return try await request(audio, labels: labels)
+        }
+    }
+
+    private func request(_ audio: URL, labels: [[Any]]) async throws -> String {
         try await start()
         var line = try JSONSerialization.data(withJSONObject: ["audio": audio.path, "labels": labels])
         line.append(UInt8(ascii: "\n"))
-        try requests?.write(contentsOf: line)
+        do {
+            try requests?.write(contentsOf: line)
+        } catch {
+            process = nil
+            throw TranscriberError.stopped
+        }
         return try await answer().text ?? ""
     }
 

@@ -1,48 +1,52 @@
 import AppKit
 import os
 
-/// One deep press, from the second click until the finger lifts. Easing off a little does not end it.
-struct PressTracker {
-    enum Change { case began, ended }
+/// Tells a long press from a click or a drag.
+struct LongPress {
+    static let delay = Duration.milliseconds(400)
+    private var start: CGPoint?
     private(set) var isHeld = false
 
-    /// Stage 0 is lifted, 1 is a normal click, 2 is a deep press.
-    mutating func pressure(stage: Int) -> Change? {
-        if stage >= 2, !isHeld { isHeld = true; return .began }
-        return stage == 0 ? lifted() : nil
+    mutating func down(at point: CGPoint) { start = point }
+
+    /// Call once `delay` has passed. Returns whether the finger is still down and has not moved.
+    mutating func waited(at point: CGPoint) -> Bool {
+        guard let start, !isHeld, hypot(point.x - start.x, point.y - start.y) < 4 else { return false }
+        isHeld = true
+        return true
     }
 
-    mutating func lifted() -> Change? {
-        guard isHeld else { return nil }
-        isHeld = false
-        return .ended
+    /// Returns whether a long press just ended.
+    mutating func up() -> Bool {
+        defer { self = LongPress() }
+        return isHeld
     }
 }
 
-/// Watches for deep presses in any app, the way a push to talk button would. Needs the same permission as typing.
+/// Watches for long presses in any app. Needs the same permission as typing.
 ///
-/// The click that starts a press has already reached the app by then, since holding every click back would slow the
-/// whole Mac down. After that, dragging and Look Up are kept from the app until the finger lifts.
+/// macOS does not pass on how hard the trackpad is pressed, so this uses how long. The click that starts a press has
+/// already reached the app in front, since holding every click back would slow the whole Mac down. After that, dragging
+/// is kept from the app until the finger lifts.
 enum TrackpadPress {
     private static let log = Logger(subsystem: "com.lookastraybug.speaker-lock", category: "trackpad")
-    private static let pressure = CGEventType(rawValue: UInt32(NSEvent.EventType.pressure.rawValue))!
-    private static var presses: CFMachPort?
-    /// On only during a press, so ordinary dragging never passes through this app.
+    private static var clicks: CFMachPort?
+    /// On only during a long press, so ordinary dragging never passes through this app.
     private static var drags: CFMachPort?
-    private static var tracker = PressTracker()
-    private static var onChange: (PressTracker.Change) -> Void = { _ in }
+    private static var press = LongPress()
+    private static var waiting: Task<Void, Never>?
+    private static var onChange: (_ isDown: Bool) -> Void = { _ in }
 
-    static func handle(_ onChange: @escaping (PressTracker.Change) -> Void) { self.onChange = onChange }
+    static func handle(_ onChange: @escaping (_ isDown: Bool) -> Void) { self.onChange = onChange }
 
     static func setEnabled(_ enabled: Bool) {
-        if enabled, presses == nil {
-            presses = tap(for: [pressure])
-            drags = tap(for: [.leftMouseDragged, .leftMouseUp])
-            log.notice("watching: \(presses != nil && drags != nil)")
+        if enabled, clicks == nil {
+            clicks = tap(for: [.leftMouseDown, .leftMouseUp])
+            drags = tap(for: [.leftMouseDragged])
+            log.notice("watching: \(clicks != nil && drags != nil)")
         }
-        if let presses { CGEvent.tapEnable(tap: presses, enable: enabled) }
-        if !enabled { report(tracker.lifted()) }
-        if let drags { CGEvent.tapEnable(tap: drags, enable: false) }
+        if let clicks { CGEvent.tapEnable(tap: clicks, enable: enabled) }
+        lift()
     }
 
     private static func tap(for types: [CGEventType]) -> CFMachPort? {
@@ -51,8 +55,7 @@ enum TrackpadPress {
             eventsOfInterest: types.reduce(0) { $0 | 1 << CGEventMask($1.rawValue) },
             callback: { _, type, event, _ in
                 // The tap sits on the main run loop.
-                nonisolated(unsafe) let event = event
-                let passes = MainActor.assumeIsolated { TrackpadPress.received(type, event) }
+                let passes = MainActor.assumeIsolated { TrackpadPress.received(type) }
                 return passes ? Unmanaged.passUnretained(event) : nil
             }, userInfo: nil)
         guard let port else { return nil }
@@ -61,29 +64,38 @@ enum TrackpadPress {
     }
 
     /// Returns whether the app under the pointer gets the event too.
-    private static func received(_ type: CGEventType, _ event: CGEvent) -> Bool {
+    private static func received(_ type: CGEventType) -> Bool {
         switch type {
-        case pressure:
-            let stage = NSEvent(cgEvent: event)?.stage ?? 0
-            report(tracker.pressure(stage: stage))
-            return stage < 2
+        case .leftMouseDown:
+            press.down(at: NSEvent.mouseLocation)
+            waiting?.cancel()
+            waiting = Task {
+                try? await Task.sleep(for: LongPress.delay)
+                guard !Task.isCancelled, press.waited(at: NSEvent.mouseLocation) else { return }
+                log.notice("long press")
+                if let drags { CGEvent.tapEnable(tap: drags, enable: true) }
+                onChange(true)
+            }
         case .leftMouseDragged:
-            return !tracker.isHeld
+            return !press.isHeld
         case .leftMouseUp:
-            report(tracker.lifted())
-            return true
-        default:
+            lift()
+        case .tapDisabledByTimeout:
             // macOS turns a tap off when it was slow. A lift may have been missed, so end the press.
-            report(tracker.lifted())
-            if let presses { CGEvent.tapEnable(tap: presses, enable: true) }
-            return true
+            lift()
+            if let clicks { CGEvent.tapEnable(tap: clicks, enable: true) }
+        default:
+            break  // Turning a tap off ourselves is also reported here. Reacting to that would go round forever.
         }
+        return true
     }
 
-    private static func report(_ change: PressTracker.Change?) {
-        guard let change else { return }
-        log.notice("press \(change == .began ? "began" : "ended")")
-        if let drags { CGEvent.tapEnable(tap: drags, enable: change == .began) }
-        onChange(change)
+    private static func lift() {
+        waiting?.cancel()
+        if let drags { CGEvent.tapEnable(tap: drags, enable: false) }
+        if press.up() {
+            log.notice("lifted")
+            onChange(false)
+        }
     }
 }

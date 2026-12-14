@@ -22,21 +22,24 @@ func typedPiecesKeepEveryCharacter(text: String) {
     }
 }
 
-@Test func aDeepPressLastsUntilTheFingerLifts() {
-    var press = PressTracker()
-    #expect(press.pressure(stage: 1) == nil)
-    #expect(press.pressure(stage: 2) == .began)
-    #expect(press.pressure(stage: 2) == nil)
-    #expect(press.pressure(stage: 1) == nil)
-    #expect(press.isHeld)
-    #expect(press.lifted() == .ended)
-    #expect(press.pressure(stage: 0) == nil)
+@Test func aLongPressLastsUntilTheFingerLifts() {
+    var press = LongPress()
+    press.down(at: .zero)
+    let started = press.waited(at: CGPoint(x: 1, y: 1))
+    let ended = press.up(), endedAgain = press.up()
+    #expect(started && ended && !endedAgain)
 }
 
-@Test func aNormalClickIsNotAPress() {
-    var press = PressTracker()
-    #expect(press.pressure(stage: 1) == nil)
-    #expect(press.lifted() == nil)
+@Test func clicksAndDragsAreNotLongPresses() {
+    var click = LongPress()
+    click.down(at: .zero)
+    let clickEnded = click.up(), clickStarted = click.waited(at: .zero)
+    #expect(!clickEnded && !clickStarted)
+
+    var drag = LongPress()
+    drag.down(at: .zero)
+    let dragStarted = drag.waited(at: CGPoint(x: 30, y: 0)), dragEnded = drag.up()
+    #expect(!dragStarted && !dragEnded)
 }
 
 /// Draws each screen to a file, to look at a design change: SCREENS=<folder> swift test --filter screens
@@ -44,23 +47,18 @@ func typedPiecesKeepEveryCharacter(text: String) {
 func screens() throws {
     let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENS"] ?? "")
     let dictation = Dictation(project: folder, folder: folder)
-    func draw(_ name: String, dark: Bool = false, _ view: some View) throws {
-        let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
-        host.frame = CGRect(origin: .zero, size: host.fittingSize)
-        let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        window.contentView = host
-        RunLoop.main.run(until: .now + 0.3)
-        let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-        host.cacheDisplay(in: host.bounds, to: image)
+    let preferences = Preferences()
+    func draw(_ name: String, _ view: some View) throws {
+        let renderer = ImageRenderer(content: view.padding(SoftWindow.margin).background(Color(hex: 0xC9D1DA)))
+        renderer.scale = 2
+        let image = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
         try image.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "\(name).png"))
     }
-    try draw("settings", SettingsWindow(dictation: dictation))
-    try draw("settings-dark", dark: true, SettingsWindow(dictation: dictation))
-    try draw("popover", Popover(dictation: dictation))
-    try draw("voice", VoiceWindow(dictation: dictation))
-    try draw("pill", Pill(dictation: dictation).padding(20))
-    try draw("ring", PressRing(dictation: dictation).frame(width: 18, height: 18).padding(20))
+    try draw("settings", SettingsWindow(dictation: dictation, preferences: preferences, window: nil) {})
+    try draw("popover", Popover(dictation: dictation, preferences: preferences) {})
+    try draw("voice", VoiceWindow(dictation: dictation, window: nil))
+    try draw("pill", Pill(dictation: dictation))
+    try draw("notice", Notice(text: "Did not recognize your voice."))
+    try draw("ring", PressRing(dictation: dictation).frame(width: 18, height: 18))
     try draw("glow", EdgeGlow(dictation: dictation).frame(width: 400, height: 250))
 }

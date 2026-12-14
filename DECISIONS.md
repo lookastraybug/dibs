@@ -36,4 +36,7 @@ Newest last.
 - **The app never guesses where to type.** If I switch apps before the text is ready, it waits in the menu.
 - **No voice radar.** Dropped by arya.
 - **No "Nothing" option.** Dropped by arya, along with the no interface idea.
-- **The trackpad is push to talk.** Chosen by arya. It listens while held and types on release.
+- **Tap or hold is a setting,** for the shortcut and the trackpad. Asked for by arya.
+- **The trackpad uses a long press, not a deep press.** macOS does not pass deep presses on to other apps.
+- **Failures always show on screen,** whatever the display style.
+- **Look:** light, quiet and rounded, with one blue. arya asked for tasteful and not over the top, so no gloss or heavy shadows.
