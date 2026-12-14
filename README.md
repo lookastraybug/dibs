@@ -51,7 +51,7 @@ Own errors are the share of my words that came out wrong. Leak is the share of t
 | 20 public pairs, the other 10 dB quieter | 2.9% | 0.4% |
 | 12 public pairs taking turns | 9 of 300 words | 1 of 163 |
 
-- The wait after stopping was 0.4 to 0.7 s on the five takes, and 1.6 s after a minute of talking.
+- The wait after stopping was 0.4 to 0.7 s on the five takes, and 1.6 to 1.8 s after a minute of talking.
 - Dibs uses about 1.2 GB of memory while open, and up to 1.7 GB.
 - The takes, mixes and public pairs ran with the half-size model. The last row ran with the Python version of DiCoW, before the move to Swift.
 

@@ -97,4 +97,4 @@ After the same download, on the MacBook M5 while charging. Three runs each, with
 | At most | 2.4 GB | 1.7 GB |
 | Wait on takes 1, 2 and 5 | 0.61, 0.79, 0.72 s | 0.54, 0.73, 0.62 s |
 
-Loading all the models in the app took 0.8 s with both. Memory and waits are one run each.
+Loading all the models in the app took 0.8 s with both. Memory and waits are one run each. After `both`, 62 s long, the wait with 8 bits was 1.6 to 1.8 s in three runs.
