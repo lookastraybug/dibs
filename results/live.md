@@ -37,6 +37,26 @@ Takes 2 and 3 did not follow the script, so their scores meant nothing. `--check
 - **Nothing was learned,** because learning waits for a dictation with only one labelled speaker.
 - **On hold: accepting every speaker that matches 0.6 or more.** It would help when my voice is split, and changes nothing on the 79 public people. But a match of 0.52 with someone else talking leaves little room. It needs kept audio from a session with both of us first.
 
+## First real session, 2026-12-14
+
+Five takes with `--keep`, 76 s in total. I spoke freely while the other person talked to their own agent. The right words are my best reading of the typed text, the other transcripts and the messages I was reading from, not a check by ear.
+
+| Take | Length | Words wrong | Their words typed | Wait | My match | Their match |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 12 s | 1 of 22 | 0 | 1.0 s | 0.78 | Too short to check |
+| 2 | 22 s | 1 of 61 | 0 | 1.0 s | 0.83 | 0.17 |
+| 3 | 6 s | 0 of 4 | 0 | 0.6 s | Too short to check | 0.02 |
+| 4 | 16 s | 10 of 40 | 0 | 0.9 s | 0.63 | 0.07 |
+| 5 | 20 s | 0 of 24 | 0 | 0.8 s | 0.81 | 0.13 |
+| All | 76 s | 12 of 151, 7.9% | 0 | 0.6 to 1.0 s | | |
+
+- **No leak found.** In take 5, Parakeet alone typed their "please use without background version" in the middle of my sentence. The live version left it out.
+- **The other person was easy to tell apart,** at 0.02 to 0.17 against my 0.63 to 0.83. My voice was not split this time.
+- **Most errors are in take 4,** where they talked almost the whole time: "hold up" became "who love", "a caveat" became "a k v r", and "take" became "tick". Splitting "cutoff" and "person's" adds a few that do not matter.
+- **Take 3 was close to failing.** Only 0.2 s was labelled as mine, too little for a voice check, so it went on the enrollment link alone. The text was still right.
+- **Nothing learned again.** It only learns when nobody else is heard, so it will not learn in sessions like this.
+- **No limits changed.** The probable leak from the earlier session did not come back, so there is nothing here to test a fix on.
+
 ## Two problems it exposed
 
 - **It first typed 97.2% of `other_solo`.** With 10 s of enrollment, LS-EEND linked the other person to me and they matched at 0.41, over the 0.4 limit. The linked speaker now needs 0.5. On the 79 public people that misses me in 2 more clips (12 of 237) and picks the same 4 wrong ones.
@@ -46,7 +66,7 @@ The 0.5 limit was set on these clips, so it needs real use to confirm it.
 
 ## Scoring a session without a script
 
-`--review` works out what each of us said with other methods, then compares. On `both`, it estimated 7.9% of my words wrong and 0.6% leak. The true figures are 4.0% and 0%, so it reads too high and is only a guide.
+`--review` first scored against its own drafts of what each of us said. On the real session that gave 41% of my words wrong, because the drafts were worse than the typed text. It now shows the drafts, and scores only takes whose right words have been saved.
 
 ## Towards an app
 

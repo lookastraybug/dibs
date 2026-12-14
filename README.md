@@ -111,7 +111,7 @@ live/run.sh
 
 The first time, it records 10 s of my voice. Then Enter starts and stops a dictation. `--check` shows `scripts/short-a.txt` to read and scores it, while the other person reads `scripts/short-b.txt`. `--check long` uses recording scripts A and B. `--enroll` records my voice again, and `--forget` drops what it learned. Everything stays in `recordings/live`, and only the last dictation's audio is kept. The log there includes the typed text.
 
-For a real session without scripts, `--keep` saves the audio and text in `recordings/sessions`, including anyone else's voice, so ask them first. `--review` then estimates how many of my words were wrong and how many of theirs got typed. To score it exactly, correct the text files it lists by ear and run it again.
+For a real session without scripts, `--keep` saves the audio and text in `recordings/sessions`, including anyone else's voice, so ask them first. `--review` then shows the typed text next to drafts of what each of us said. To score a take, save the right words as `NNN-mine.txt` in the session folder and run it again.
 
 ## Speed techniques to test
 
@@ -170,4 +170,4 @@ CC BY requires credit if the app is shared.
 
 ## Findings
 
-Still open, with two strong leads on the one real overlap clip. DiCoW, with the voiceprint and speaker labels choosing me, makes 4.0% errors. Extracting my voice before Parakeet makes 8.7%, or about 9 to 12% in live steps. Parakeet alone makes 23.3%. The gate alone handles taking turns but not overlap. The [live version](results/live.md) of DiCoW gets the same 4.0% with recordings played at real speed, and text about 0.6 s after a 10 s dictation. In the first live take with the other person talking, it typed all 43 of my words correctly and none of theirs, 0.9 s after I stopped. Of two shorter takes with both of us speaking freely, one was clean and one probably let some of their words through.
+Still open, with two strong leads on the one real overlap clip. DiCoW, with the voiceprint and speaker labels choosing me, makes 4.0% errors. Extracting my voice before Parakeet makes 8.7%, or about 9 to 12% in live steps. Parakeet alone makes 23.3%. The gate alone handles taking turns but not overlap. The [live version](results/live.md) of DiCoW gets the same 4.0% with recordings played at real speed, and text about 0.6 s after a 10 s dictation. In the first live take with the other person talking, it typed all 43 of my words correctly and none of theirs, 0.9 s after I stopped. Of two shorter takes with both of us speaking freely, one was clean and one probably let some of their words through. In a real five-take session with both of us speaking freely, about 8% of my words were wrong and I found none of theirs.
