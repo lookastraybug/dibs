@@ -1,0 +1,111 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:0.93333,0.94118,0.95686,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.15294,0.15686,0.16863,1.00000"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Gel",
+      "layers": [
+        {
+          "name": "shine",
+          "image-name": "shine.png",
+          "glass": false
+        },
+        {
+          "name": "gel",
+          "image-name-specializations": [
+            {
+              "value": "gel.png"
+            },
+            {
+              "appearance": "dark",
+              "value": "gel-dark.png"
+            }
+          ],
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "blur-material": null
+    },
+    {
+      "name": "Shadow",
+      "layers": [
+        {
+          "name": "shadow",
+          "image-name-specializations": [
+            {
+              "value": "shadow.png"
+            },
+            {
+              "appearance": "dark",
+              "value": "shadow-dark.png"
+            }
+          ],
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "blur-material": null
+    },
+    {
+      "name": "Pinstripes",
+      "layers": [
+        {
+          "name": "pinstripes",
+          "image-name-specializations": [
+            {
+              "value": "background.png"
+            },
+            {
+              "appearance": "dark",
+              "value": "background-dark.png"
+            }
+          ],
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "blur-material": null
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

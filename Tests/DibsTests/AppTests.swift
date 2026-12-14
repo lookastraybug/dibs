@@ -42,6 +42,26 @@ func typedPiecesKeepEveryCharacter(text: String) {
     #expect(!dragStarted && !dragEnded)
 }
 
+/// Text has to stay readable in both modes, and on the colored controls.
+@Test(arguments: [Theme.aqua, .sky], [NSAppearance.Name.aqua, .darkAqua])
+func themeTextIsReadable(theme: Theme, mode: NSAppearance.Name) {
+    func light(_ color: NSColor) -> Double {
+        var parts = [0.0, 0.0, 0.0]
+        NSAppearance(named: mode)?.performAsCurrentDrawingAppearance {
+            let color = color.usingColorSpace(.sRGB) ?? .black
+            parts = [color.redComponent, color.greenComponent, color.blueComponent].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        }
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2] + 0.05
+    }
+    func contrast(_ a: NSColor, _ b: NSColor) -> Double { max(light(a), light(b)) / min(light(a), light(b)) }
+    let colors = theme.colors
+    for back in [colors.background, colors.surface] {
+        #expect(contrast(colors.text, back) >= 7)
+        #expect(contrast(colors.secondary, back) >= 4.5)
+    }
+    #expect(contrast(colors.textOnAccent, colors.accent) >= 4.5)
+}
+
 @Test(arguments: [
     (Dictation.State.ready, "Start Dictation"), (.listening, "Stop Dictation"), (.needsVoice, "Set Up My Voice…"),
     (.needsModels, "Set Up Dibs…"), (.failed, "Could not load the speech models"),

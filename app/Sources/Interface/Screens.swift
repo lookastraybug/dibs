@@ -6,21 +6,24 @@ enum Screens {
 
     static func save(to folder: URL, dictation: Dictation, preferences: Preferences) async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        NSApp.activate(ignoringOtherApps: true)  // Windows in the back look faded.
+        // In front, the windows look like they do in use. Otherwise they stay behind the desktop picture, out of the way.
+        let isInFront = UserDefaults.standard.bool(forKey: "inFront")
+        let level = isInFront ? NSWindow.Level.floating : NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        if isInFront { NSApp.activate(ignoringOtherApps: true) }
         let bubble = Bubble(), setup = Setup(dictation: dictation)
-        for (name, look) in [
-            ("light", NSAppearance.Name.aqua), ("dark", .darkAqua),
-            ("light-contrast", .accessibilityHighContrastAqua), ("dark-contrast", .accessibilityHighContrastDarkAqua),
-        ] {
+        for (name, look) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             NSApp.appearance = NSAppearance(named: look)
             let back = backdrop()
+            back.level = level
+            back.orderFrontRegardless()
             func shoot(_ title: String, _ window: NSWindow) async throws {
-                window.level = .floating
+                if window.styleMask.contains(.titled) { window.dress(in: preferences.theme) }
+                window.level = level
                 window.center()
-                window.makeKeyAndOrderFront(nil)
+                if isInFront { window.makeKeyAndOrderFront(nil) } else { window.orderFrontRegardless() }
                 try await Task.sleep(for: .seconds(0.8))
                 try picture(of: [window, back], area: window.frame.insetBy(dx: -30, dy: -30))?
-                    .write(to: folder.appending(path: "\(title)-\(name).png"))
+                    .write(to: folder.appending(path: "\(preferences.theme)-\(title)-\(name).png"))
                 window.orderOut(nil)
             }
             dictation.pretend(.ready)
@@ -30,7 +33,7 @@ enum Screens {
             }
             for (title, state, words) in [("setup-models", Dictation.State.needsModels, 0), ("setup-voice", .recordingVoice, 18), ("setup-typing", .ready, 0)] {
                 dictation.pretend(state, wordsRead: words)
-                let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup))
+                let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup, preferences: preferences))
                 window.subtitle = "\(setup.step.rawValue) of 3"
                 try await shoot(title, window)
             }
@@ -38,12 +41,27 @@ enum Screens {
             for (title, content, text) in [("pill", Bubble.Content.pill, ""), ("pill-live", .pill, long), ("notice", .notice("Did not recognize your voice."), "")] {
                 dictation.pretend(.listening, level: 0.8, liveText: text)
                 bubble.content = content
-                let panel = BubblePanel(bubble: bubble, dictation: dictation).panel
+                let panel = BubblePanel(bubble: bubble, dictation: dictation, preferences: preferences).panel
                 panel.setContentSize(CGSize(width: 640, height: 160))
                 try await shoot(title, panel)
             }
+            try await shoot("menu-bar", menuBar())
             back.close()
         }
+    }
+
+    /// Every menu bar icon, the way the menu bar draws them.
+    private static func menuBar() -> NSWindow {
+        let names = ["Ready", "Listening", "Busy", "Download", "Off", "Problem"].map { $0 == "Listening" ? "DibsMenuListening" : "DibsMenu\($0)Template" }
+        let window = NSPanel.overlay()
+        window.contentView = NSHostingView(rootView: HStack(spacing: 18) {
+            ForEach(names, id: \.self) { name in
+                if let icon = NSImage(named: name) { Image(nsImage: icon) } else { Text(name) }
+            }
+        }
+        .padding(.horizontal, 20).frame(height: 30).background(.background))
+        window.setContentSize(window.contentView?.fittingSize ?? .zero)
+        return window
     }
 
     /// Something for the glass to bend.
@@ -56,9 +74,7 @@ enum Screens {
                 ForEach(0..<30, id: \.self) { _ in Text(Dictation.script).lineLimit(1) }
             }
         }.background(.background))
-        window.level = .floating
         window.center()
-        window.orderFrontRegardless()
         return window
     }
 

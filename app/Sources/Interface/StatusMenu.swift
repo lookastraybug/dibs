@@ -64,15 +64,16 @@ extension Dictation {
         }
     }
 
-    /// The menu bar icon.
-    var symbol: String {
+    /// The menu bar icon. The ones that end in Template take the color of the menu bar.
+    var icon: String {
         switch state {
-        case .needsModels where download.progress != nil: "ellipsis"
-        case .needsModels, .needsVoice, .failed: "mic.badge.xmark"
-        case .ready where problem != nil: "mic.badge.xmark"
-        case .startingMicrophone, .listening, .recordingVoice: "mic.fill"
-        case .loading, .checkingVoice, .transcribing: "ellipsis"
-        case .ready: "mic"
+        case .needsModels where download.progress != nil: "DibsMenuDownloadTemplate"
+        case .needsModels, .needsVoice: "DibsMenuOffTemplate"
+        case .failed: "DibsMenuProblemTemplate"
+        case .startingMicrophone, .listening, .recordingVoice: "DibsMenuListening"
+        case .loading, .checkingVoice, .transcribing: "DibsMenuBusyTemplate"
+        case .ready where !canType: "DibsMenuOffTemplate"
+        case .ready: problem == nil ? "DibsMenuReadyTemplate" : "DibsMenuProblemTemplate"
         }
     }
 }

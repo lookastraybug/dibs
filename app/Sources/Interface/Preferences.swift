@@ -58,6 +58,9 @@ final class Preferences {
     var textAppears = saved("textAppears") ?? TextAppears.after {
         didSet { UserDefaults.standard.set(textAppears.rawValue, forKey: "textAppears") }
     }
+    var theme = saved("theme") ?? Theme.native {
+        didSet { UserDefaults.standard.set(theme.rawValue, forKey: "theme") }
+    }
     var talking = saved("talking") ?? Talking.tap {
         didSet { UserDefaults.standard.set(talking.rawValue, forKey: "talking") }
     }

@@ -14,6 +14,7 @@ final class Bubble {
 struct BubbleView: View {
     let bubble: Bubble
     let dictation: Dictation
+    let preferences: Preferences
     @Environment(\.accessibilityReduceMotion) private var still
     @Namespace private var space
 
@@ -27,7 +28,7 @@ struct BubbleView: View {
                         .contentShape(shape)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(bubble.action != nil), in: shape)
+                .modifier(BubbleSurface(shape: shape, isLive: isLive, isClickable: bubble.action != nil, level: dictation.level))
                 .glassEffectID("pill", in: space)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bubble.frame = $0 }
                 .id(still ? bubble.content : .pill)  // Cross-fades instead of stretching.
@@ -37,7 +38,10 @@ struct BubbleView: View {
         .animation(still ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: bubble.content)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .padding(.bottom, 40)
+        .themed(preferences.theme)
     }
+
+    private var isLive: Bool { bubble.content == .pill && dictation.state == .listening }
 
     /// A capsule for one line. With more lines the corners stay the same.
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 22) }
@@ -63,9 +67,9 @@ final class BubblePanel {
     let panel = NSPanel.overlay()
     private var watching: Task<Void, Never>?
 
-    init(bubble: Bubble, dictation: Dictation) {
+    init(bubble: Bubble, dictation: Dictation, preferences: Preferences) {
         self.bubble = bubble
-        let host = Host(rootView: BubbleView(bubble: bubble, dictation: dictation))
+        let host = Host(rootView: BubbleView(bubble: bubble, dictation: dictation, preferences: preferences))
         host.sizingOptions = []  // Or long text stretches the panel.
         panel.contentView = host
     }
@@ -103,6 +107,47 @@ final class BubblePanel {
     }
 }
 
+private struct BubbleSurface: ViewModifier {
+    let shape: RoundedRectangle
+    let isLive: Bool, isClickable: Bool
+    let level: Double
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    func body(content: Content) -> some View {
+        let colors = theme.colors
+        switch theme {
+        case .native: content.glassEffect(.regular.interactive(isClickable), in: shape)
+        case .aqua:
+            content
+                .foregroundStyle(Color(isLive ? colors.textOnAccent : colors.text))
+                .background {
+                    Raised(shape: shape, isColored: isLive)
+                        .shadow(color: .black.opacity(0.3), radius: 1, y: 1)
+                        // The light under it follows my voice.
+                        .shadow(color: isLive ? Color(colors.accent).opacity(0.45 + (still ? 0 : 0.4 * level)) : .clear, radius: 12, y: 5)
+                        .animation(.easeOut(duration: 0.15), value: level)
+                }
+        case .sky:
+            content
+                .background {
+                    shape.fill(.ultraThinMaterial)
+                        .overlay { shape.fill(Color(colors.background).opacity(0.6)) }
+                        .overlay {
+                            shape.fill(EllipticalGradient(
+                                colors: [.white.opacity(0.7), .clear], center: .init(x: 0.3, y: 0), endRadiusFraction: 0.6))
+                        }
+                        .overlay {
+                            shape.fill(EllipticalGradient(
+                                colors: [Color(colors.accent).opacity(0.45), .clear], center: .init(x: 0.6, y: 1.1), endRadiusFraction: 0.7))
+                        }
+                        .overlay { shape.strokeBorder(.white.opacity(0.7)) }
+                        .shadow(color: Color(red: 0, green: 0.1, blue: 0.3).opacity(0.35), radius: 14, y: 8)
+                }
+        }
+    }
+}
+
 struct PillContent: View {
     let isListening: Bool
     let level: Double
@@ -129,6 +174,6 @@ struct PillContent: View {
                 .frame(maxWidth: 480)
                 .fixedSize(horizontal: words == nil, vertical: true)
         }
-        .foregroundStyle(isListening ? Color.primary : .secondary)
+        .opacity(isListening ? 1 : 0.6)
     }
 }

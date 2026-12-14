@@ -10,16 +10,23 @@ final class EdgeGlow {
     private var pictures: [Look: (near: CGImage, far: CGImage)] = [:]
     private var drawnFor: (frame: CGRect, accent: NSColor)?
     private(set) var look = Look.off
+    var color = NSColor.controlAccentColor
 
     /// Draws the pictures, which takes about half a second. Do it before they are needed.
     func prepare() {
-        guard let screen = NSScreen.main, let accent = NSColor.controlAccentColor.usingColorSpace(.sRGB) else { return }
+        guard let screen = NSScreen.main, let accent = resolvedColor else { return }
         if let drawnFor, drawnFor == (screen.frame, accent) { return }
         let outline = Self.outline(of: screen)
         for (look, color, strength) in [(Look.me, accent, 1.0), (.quiet, NSColor(white: 0.78, alpha: 1), 0.5)] {
             pictures[look] = Self.draw(outline, size: screen.frame.size, scale: screen.backingScaleFactor, color: color, strength: strength)
         }
         drawnFor = (screen.frame, accent)
+    }
+
+    private var resolvedColor: NSColor? {
+        var resolved: NSColor?
+        NSApp.effectiveAppearance.performAsCurrentDrawingAppearance { resolved = color.usingColorSpace(.sRGB) }
+        return resolved
     }
 
     func show(_ new: Look) {

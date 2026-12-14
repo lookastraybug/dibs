@@ -17,6 +17,10 @@ directions/native-port/gpu.sh "${SCRATCH:-.build}" "${SCRATCH:-.build}/mlx.metal
 cp "${SCRATCH:-.build}/mlx.metallib" "$GPU/default.metallib"
 # SwiftPM marks apps as made for the oldest macOS they run on, and macOS then gives them its old look.
 vtool -set-build-version macos 26.0 "$(xcrun --sdk macosx --show-sdk-version)" -replace -output "$APP/Contents/MacOS/Dibs" "$APP/Contents/MacOS/Dibs" 2>/dev/null
+xcrun actool icon/Dibs.icon --compile "$APP/Contents/Resources" --app-icon Dibs --platform macosx --target-device mac \
+    --minimum-deployment-target 26.0 --output-partial-info-plist "${SCRATCH:-.build}/icon.plist" --output-format human-readable-text \
+    --errors --warnings >&2
+cp icon/menubar/*.png "$APP/Contents/Resources/"
 cp app/Info.plist "$APP/Contents/Info.plist"
 if [ "$1" = test ]; then
     plutil -replace CFBundleIdentifier -string com.lookastraybug.dibs.test "$APP/Contents/Info.plist"

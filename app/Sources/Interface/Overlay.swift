@@ -9,7 +9,7 @@ final class Overlay {
     private let bubble = Bubble()
     /// The bubble's next step: going away, or closing once it has faded.
     private var leaving: Task<Void, Never>?
-    private(set) lazy var bubblePanel = BubblePanel(bubble: bubble, dictation: dictation)
+    private(set) lazy var bubblePanel = BubblePanel(bubble: bubble, dictation: dictation, preferences: preferences)
     let glow = EdgeGlow()
 
     init(dictation: Dictation, preferences: Preferences) {
@@ -109,7 +109,7 @@ final class Overlay {
     @discardableResult
     private func show(_ view: some View, in frame: CGRect) -> NSPanel {
         let panel = NSPanel.overlay()
-        panel.contentView = NSHostingView(rootView: view.frame(maxWidth: .infinity, maxHeight: .infinity))
+        panel.contentView = NSHostingView(rootView: view.frame(maxWidth: .infinity, maxHeight: .infinity).themed(preferences.theme))
         panel.setFrame(frame, display: true)
         panel.orderFrontRegardless()
         panels.append(panel)
@@ -154,7 +154,7 @@ struct PressRing: View {
     let dictation: Dictation
 
     var body: some View {
-        let color = dictation.state == .listening ? Color.accentColor : .secondary
+        let color = dictation.state == .listening ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)
         Circle().fill(color)
             .overlay { Circle().fill(.background).padding(3) }
             .overlay { Circle().fill(color).padding(6) }

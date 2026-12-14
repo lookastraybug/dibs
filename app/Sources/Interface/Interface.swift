@@ -21,7 +21,7 @@ final class Interface: NSObject, NSWindowDelegate {
         return window
     }()
     private lazy var setupWindow = {
-        let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup))
+        let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup, preferences: preferences))
         window.delegate = self
         setup.close = { [weak window] in window?.close() }
         return window
@@ -38,13 +38,21 @@ final class Interface: NSObject, NSWindowDelegate {
         }
         item.menu = menu.menu
         makeMainMenu()
-        follow({ [dictation] in dictation.symbol }) { [weak self, dictation] symbol in
-            self?.item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: dictation.status)
+        follow({ [dictation] in dictation.icon }) { [weak self, dictation] icon in
+            self?.item.button?.image = NSImage(named: icon)
+            self?.item.button?.setAccessibilityLabel("Dibs, \(dictation.status)")
         }
         follow({ [preferences] in preferences.textAppears == .live }) { [dictation] in dictation.showsLiveText = $0 }
         follow({ [preferences] in preferences.display == .glow }) { [dictation, overlay] isGlow in
             dictation.tellsVoicesApart = isGlow
             if isGlow { overlay.glow.prepare() }
+        }
+        follow({ [preferences] in preferences.theme }) { [weak self] theme in
+            guard let self else { return }
+            overlay.glow.color = theme.colors.accent
+            if preferences.display == .glow { overlay.glow.prepare() }
+            settings.dress(in: theme)
+            setupWindow.dress(in: theme)
         }
         follow({ [dictation] in dictation.hearsSomeoneElse }) { [overlay] _ in overlay.updateGlow() }
         follow({ [dictation] in dictation.state }) { [weak self] state in
@@ -55,7 +63,7 @@ final class Interface: NSObject, NSWindowDelegate {
                 self?.openSetup()
             }
         }
-        follow({ [setup] in setup.step }) { [weak self, setup] step in
+        follow({ [setup] in setup.step }) { [weak self] step in
             guard let self, setupWindow.isVisible else { return }
             titleSetup()
             if step == .typing, dictation.canType { setupWindow.close() }
@@ -138,6 +146,15 @@ extension NSWindow {
         styleMask = [.titled, .closable]
         isReleasedWhenClosed = false
         center()
+    }
+
+    /// The themes draw their own background, up to the top edge.
+    func dress(in theme: Theme) {
+        titlebarAppearsTransparent = theme != .native
+        titlebarSeparatorStyle = theme == .native ? .automatic : .none
+        if theme == .native { styleMask.remove(.fullSizeContentView) } else { styleMask.insert(.fullSizeContentView) }
+        isOpaque = theme != .sky
+        backgroundColor = theme == .sky ? .clear : .windowBackgroundColor
     }
 
     func showInFront() {

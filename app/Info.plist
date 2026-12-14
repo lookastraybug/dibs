@@ -3,6 +3,8 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key><string>Dibs</string>
+    <key>CFBundleIconFile</key><string>Dibs</string>
+    <key>CFBundleIconName</key><string>Dibs</string>
     <key>CFBundleIdentifier</key><string>com.lookastraybug.dibs</string>
     <key>CFBundleName</key><string>Dibs</string>
     <key>CFBundlePackageType</key><string>APPL</string>
