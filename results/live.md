@@ -18,18 +18,21 @@
 
 ## First microphone session, 2026-12-14
 
-Three takes with `--check` and the MacBook's own setup. Only the first followed the script. The other two were free speech, so their scores meant nothing, and `--check` no longer scores takes like that.
+**The first live take with the other person talking was perfect.** I read `short-a` for 19 s while they talked. 0% of my words were wrong, none of theirs were typed, and the text came 0.9 s after I stopped. The typed text was exactly the 43 words of the script with nothing added, so this holds whatever they were saying. One take in one room, so it is early.
 
 | Take | Length | Own WER | Leak | Wait | Match, linked speaker | Match, other labelled speakers |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1, `short-a` | 19 s | 0% | 0% | 0.9 s | 0.81, typed | 0.52 and one too short to check, not typed |
+| 1, `short-a`, other person talking | 19 s | 0% | 0% | 0.9 s | 0.81, typed | 0.52 and one too short to check, not typed |
 | 2, free speech | 10 s | Not scored | Not scored | 0.7 s | 0.68, typed | 0.67, not typed |
 | 3, free speech | 9 s | Not scored | Not scored | 0.8 s | 0.62, typed | 0.72, typed, and one too short to check, not typed |
 
-- **The labeller probably split my voice into several speakers.** Take 3 is the only one with audio left. It matches my voice all the way through (0.55 to 0.75 in 2 s windows), and Parakeet hears only my sentence in it. On public voices this happened in 1 of 158 clips with one person.
-- **Take 2 probably lost some of my words.** Its second speaker matched 0.67, which is far above the other person's highest so far (0.41), but only the best unlinked match is accepted. The text also reads garbled. Its audio was not kept, so this is not confirmed.
+Takes 2 and 3 did not follow the script, so their scores meant nothing. `--check` no longer scores takes like that.
+
+- **Take 1 labelled two speakers besides me and left both out.** The log does not show which was the other person. The 0.52 match is close to the limits (0.5 if linked, 0.6 if not). Their old solo recording matches this new enrollment at only 0.18, so that label may hold some of my voice too. The audio was not kept, so this cannot be checked.
+- **Take 3 split my voice into several speakers.** It matches me all the way through (0.55 to 0.75 in 2 s windows), and Parakeet hears only my sentence in it. On public voices this happened in 1 of 158 clips with one person.
+- **Take 2 is unclear.** The second speaker at 0.67 could be a part of my voice that got dropped, or the other person. The text reads garbled.
 - **Nothing was learned,** because learning waits for a dictation with only one labelled speaker.
-- **Possible fix, not applied:** accept every speaker that matches 0.6 or more. On the 79 public people it changes neither misses nor wrong picks.
+- **On hold: accepting every speaker that matches 0.6 or more.** It would help when my voice is split, and changes nothing on the 79 public people. But a match of 0.52 with someone else talking leaves little room. It needs kept audio from a session with both of us first.
 
 ## Two problems it exposed
 
