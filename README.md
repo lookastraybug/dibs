@@ -109,7 +109,9 @@ Needs the steps above, the Python setup in [extraction](results/extraction.md) a
 live/run.sh
 ```
 
-The first time, it records 10 s of my voice. Then Enter starts and stops a dictation. `--check` scores it against recording scripts A and B, `--enroll` records my voice again, and `--forget` drops what it learned. Everything stays in `recordings/live`, and only the last dictation's audio is kept. The log there includes the typed text.
+The first time, it records 10 s of my voice. Then Enter starts and stops a dictation. `--check` shows `scripts/short-a.txt` to read and scores it, while the other person reads `scripts/short-b.txt`. `--check long` uses recording scripts A and B. `--enroll` records my voice again, and `--forget` drops what it learned. Everything stays in `recordings/live`, and only the last dictation's audio is kept. The log there includes the typed text.
+
+For a real session without scripts, `--keep` saves the audio and text in `recordings/sessions`, including anyone else's voice, so ask them first. `--review` then estimates how many of my words were wrong and how many of theirs got typed. To score it exactly, correct the text files it lists by ear and run it again.
 
 ## Speed techniques to test
 

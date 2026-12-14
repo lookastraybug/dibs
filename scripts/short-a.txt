@@ -1,0 +1,3 @@
+Look at the login page and find out why the button stays disabled after I enter my password. Fix the bug, then write a test for it.
+
+Next, rename the settings folder, update every import, and explain each change in two short sentences.

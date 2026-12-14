@@ -23,6 +23,10 @@
 
 The 0.5 limit was set on these clips, so it needs real use to confirm it.
 
+## Scoring a session without a script
+
+`--review` works out what each of us said with other methods, then compares. On `both`, it estimated 7.9% of my words wrong and 0.6% leak. The true figures are 4.0% and 0%, so it reads too high and is only a guide.
+
 ## Towards an app
 
 - The listening side is already native: `Sources/locklive` uses the microphone, LS-EEND and the voiceprint through Core ML.

@@ -23,3 +23,6 @@ Newest last.
 - **When unsure, drop my words.** Chosen by arya. Someone else's words in a prompt are worse than a missing word I can say again, so the stricter limits stay.
 - **The live version starts and stops with a key.** When someone else keeps talking there is no silence to wait for, and the Mac stays idle between dictations.
 - **It learns only from dictations where nobody else is heard.** Learning from mixed ones slowly pulled the voiceprint towards the other person.
+- **Stay with the terminal version for now.** Chosen by arya. A menu bar app comes after a real-world test.
+- **Short scripts for checks.** The first ones take a minute to read, which is too long. The new ones are about 40 words and sound like real prompts. The long ones stay, so old results can be compared.
+- **Keeping a session's audio is off by default,** because it records other people too.

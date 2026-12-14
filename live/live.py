@@ -3,13 +3,18 @@
     live/run.sh             dictate
     live/run.sh --enroll    record my voice again
     live/run.sh --forget    drop what it learned since enrollment
-    live/run.sh --check     also score against scripts/recording-a.txt (me) and recording-b.txt (them)
+    live/run.sh --check     show a short script to read, and score it. They read scripts/short-b.txt
+    live/run.sh --check long    the same with recording-a.txt and recording-b.txt
+    live/run.sh --keep      keep this session's audio and text in recordings/sessions, including anyone else's voice
+    live/run.sh --review    score the last kept session, no script needed
     live/run.sh --play a.m4a b.m4a    use recordings instead of the microphone
 
-Everything stays in recordings/live, which Git ignores. Only the last dictation's audio is kept.
+Everything stays in recordings/live, which Git ignores. Only the last dictation's audio is kept,
+unless --keep is on.
 """
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -20,13 +25,21 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--enroll", action="store_true")
 parser.add_argument("--enroll-file")
 parser.add_argument("--forget", action="store_true")
-parser.add_argument("--check", action="store_true")
+parser.add_argument("--check", nargs="?", const="short", choices=["short", "long"])
+parser.add_argument("--keep", action="store_true")
+parser.add_argument("--review", action="store_true")
 parser.add_argument("--play", nargs="+", default=[])
 parser.add_argument("--folder", default="recordings/live")
 options = parser.parse_args()
 sys.argv = sys.argv[:1]
 
 ROOT = Path(__file__).resolve().parents[1]
+SESSIONS = ROOT / "recordings/sessions"
+if options.review:
+    from review import review
+    kept = sorted(SESSIONS.glob("*"))
+    raise SystemExit(review(kept[-1]) if kept else "No kept sessions. Use --keep first.")
+session = SESSIONS / datetime.now().strftime("%Y-%m-%d-%H%M%S") if options.keep else None
 sys.path += [str(ROOT / "bench"), str(ROOT / "directions/target-speaker-asr")]
 print("Loading...", flush=True)
 import numpy as np
@@ -35,6 +48,7 @@ import soundfile as sf
 import dicow_v3
 import harness
 
+SCRIPTS = [f"scripts/{'short' if options.check == 'short' else 'recording'}-{who}.txt" for who in "ab"]
 FOLDER = ROOT / options.folder
 FOLDER.mkdir(parents=True, exist_ok=True)
 listener = subprocess.Popen([ROOT / ".build/release/locklive", FOLDER], cwd=ROOT, text=True, bufsize=1,
@@ -80,9 +94,15 @@ def dictation(heard, stopped):
              **{name: round(value, 3) for name, value in heard["timings"].items()},
              "loudness": round(heard["loudness"], 1), "speakers": heard["speakers"], "text": text}
     if options.check:
-        own, leak = harness.score_text(text)
+        own, leak = harness.score_text(text, *SCRIPTS)
         entry |= {"own_wer": own, "leak": leak}
         print(f"{own}% of my words wrong, {leak}% of theirs typed")
+    if session:
+        session.mkdir(parents=True, exist_ok=True)
+        shutil.copy(FOLDER / "enroll.wav", session)
+        name = session / f"{len(list(session.glob('[0-9]*.json'))) + 1:03}"
+        shutil.copy(heard["audio"], name.with_suffix(".wav"))
+        name.with_suffix(".json").write_text(json.dumps(entry | {"labels": said}))
     with open(FOLDER / "log.jsonl", "a") as log:
         log.write(json.dumps(entry) + "\n")
 
@@ -108,6 +128,8 @@ try:
         heard = ask(f"play {clip}", "heard")
         dictation(heard, time.perf_counter() - sum(heard["timings"][x] for x in ("labels_finish", "voice_check", "save")))
         hear("ready")
+    if options.check and not options.play:
+        print("\n" + (ROOT / SCRIPTS[0]).read_text())
     while not options.play:
         if input("\nEnter to talk, q to quit. ").strip().lower() == "q":
             break
