@@ -45,3 +45,6 @@ Newest last.
 - **Move DiCoW from Python to Swift with MLX.** Chosen by arya. Python stays in the app until the Swift version matches it.
 - **Distribute from a website, not the Mac App Store.** Chosen by arya. Sign with a Developer ID and notarize once the app is ready. The site is in `site/` and is not deployed.
 - **Every phrase has to sound like me before it is typed,** not only the dictation as a whole. If that is unsure, my words are dropped.
+- **The website opens with a 3D story.** Chosen by arya: a paper kitchen where both voices' words fly to the laptop. It plays by itself after the first scroll, and scrolling takes back control.
+- **Free and open source, fully on-device.** Chosen by arya. Before launch the repo goes public and gets a code license that fits the model licenses.
+- **The site lives on a subdomain of straybug.com.** Chosen by arya, so no new domain is needed.

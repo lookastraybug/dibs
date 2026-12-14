@@ -75,56 +75,6 @@ nav {
 
 nav a:not(.brand) { font-size: 14px; text-decoration: none; }
 
-/* Hero */
-
-.hero {
-  padding: 112px 0 136px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 56px;
-}
-
-h1 {
-  margin: 0;
-  font-size: 64px;
-  line-height: 1.08;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  max-width: 820px;
-}
-
-.sentence {
-  width: 100%;
-  max-width: 860px;
-  padding: 44px 52px;
-  text-align: left;
-}
-
-.sentence p {
-  margin: 0;
-  font-size: 30px;
-  line-height: 1.5;
-  letter-spacing: -0.01em;
-}
-
-.them {
-  display: inline-block;
-  white-space: nowrap;
-  overflow: hidden;
-  vertical-align: top;
-  color: var(--faint);
-  margin-right: 0.28em;
-  animation: leave 7s ease-in-out infinite;
-}
-
-@keyframes leave {
-  0%, 28% { opacity: 1; max-width: 16em; margin-right: 0.28em; }
-  52%, 86% { opacity: 0; max-width: 0; margin-right: 0; }
-  100% { opacity: 1; max-width: 16em; margin-right: 0.28em; }
-}
-
 .caret {
   display: inline-block;
   width: 2px;
@@ -136,13 +86,6 @@ h1 {
 }
 
 @keyframes blink { 50% { opacity: 0; } }
-
-.download {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
 
 .button {
   display: inline-flex;
@@ -165,61 +108,14 @@ h1 {
 
 .small { font-size: 13px; color: var(--muted); }
 
-/* Steps */
+/* Type */
 
-.steps {
-  padding: 0 0 152px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 24px;
-}
-
-.step { display: flex; flex-direction: column; gap: 20px; }
-
-.step .card {
-  height: 150px;
-  border-radius: 18px;
-  display: flex;
-  align-items: center;
-  padding: 0 28px;
-}
-
-.step h3 { margin: 0; font-size: 17px; font-weight: 500; }
-
-.read { margin: 0; font-size: 19px; line-height: 1.45; }
-
-.read span { color: #c7c7cc; }
-
-.keys { justify-content: center; gap: 10px; }
-
-.key {
-  height: 56px;
-  min-width: 56px;
-  border-radius: 12px;
-  background: #fbfbfc;
-  border: 1px solid var(--hairline);
-  box-shadow: 0 2px 0 var(--hairline);
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-  color: var(--ink-2);
-}
-
-.key.space {
-  width: 168px;
-  place-items: end start;
-  padding: 0 0 10px 14px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.field {
-  width: 100%;
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-  padding: 12px 14px;
-  font-size: 15px;
-  line-height: 1.45;
+h1 {
+  margin: 0;
+  font-size: 64px;
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 
 /* Proof */
@@ -260,49 +156,7 @@ del { color: #aeaeb2; text-decoration-color: #aeaeb2; }
   text-underline-offset: 4px;
 }
 
-.numbers {
-  border-top: 1px solid var(--hairline);
-  padding: 56px 0 152px;
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 32px;
-}
-
-.stat { display: flex; flex-direction: column; gap: 8px; }
-
-.stat b {
-  font-size: 56px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.stat b.plain { color: var(--faint); }
-
-.stat span { font-size: 15px; color: var(--ink-2); }
-
-/* Facts and questions */
-
-.facts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 48px;
-  padding: 0 0 152px;
-}
-
-.facts dl { margin: 0; }
-
-.facts dt { font-weight: 500; }
-
-.facts dd { margin: 4px 0 24px; color: var(--muted); }
-
-.facts dd:last-child { margin-bottom: 0; }
+/* Questions */
 
 details { border-top: 1px solid var(--hairline); padding: 18px 0; }
 
@@ -356,7 +210,7 @@ footer nav { padding: 0; gap: 24px; }
 
 footer a { text-decoration: none; }
 
-a:focus-visible, summary:focus-visible {
+a:focus-visible, button:focus-visible, summary:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 3px;
   border-radius: 6px;
@@ -368,18 +222,11 @@ a:focus-visible, summary:focus-visible {
 
 @media (max-width: 720px) {
   .wrap { padding: 0 20px; }
-  .hero { padding: 64px 0 96px; gap: 40px; }
   h1 { font-size: 40px; }
-  .sentence { padding: 28px 24px; }
-  .sentence p { font-size: 22px; }
-  .steps, .numbers, .facts { padding-bottom: 96px; }
-  .facts { grid-template-columns: 1fr; gap: 32px; }
   .pair { grid-template-columns: 1fr; }
-  .stat b { font-size: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .them { animation: none; text-decoration: line-through; }
   .caret { animation: none; }
   .button { transition: none; }
 }

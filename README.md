@@ -136,7 +136,7 @@ For a real session without scripts, `--keep` saves the audio and text in `record
 
 ### Website
 
-`site/` is the product website: plain HTML and CSS, no build step. Text in square brackets is still to confirm before launch.
+`site/` is the product website: plain HTML, CSS and JavaScript, no build step. The homepage's 3D story is CSS 3D in `home.js`, with no libraries. Text in square brackets is still to confirm before launch.
 
 ```sh
 python3 -m http.server 8090 -d site
