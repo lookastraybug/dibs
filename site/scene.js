@@ -508,7 +508,7 @@ window.SpeakerScene = (() => {
     const themParts = [tFarArm, tFarLeg, tTorso, tNearLeg, tApron, tHead, tNearUpper, tNearFore].flatMap((q) => (q.edge ? [q, q.edge] : [q]));
 
     // ---- the lock: a glass dome around you that sinks into the floor and is cut off there ----
-    const LOCK = { x: -228, y: -150, z: 40, r: 272 };
+    const LOCK = { x: -236, y: -156, z: 40, r: 300 };
     const R2 = LOCK.r * 2;
     // the dome lives in a second, identical 3D world drawn on top of the kitchen, so the browser never has to
     // cut every plane it passes through; it is see-through, and its floor cut is done with a clip below
