@@ -16,6 +16,21 @@
 - **Labelling while I talk keeps up easily,** using about 5% of the time.
 - A microphone stop adds 0.12 s, to catch the last word.
 
+## First microphone session, 2026-12-14
+
+Three takes with `--check` and the MacBook's own setup. Only the first followed the script. The other two were free speech, so their scores meant nothing, and `--check` no longer scores takes like that.
+
+| Take | Length | Own WER | Leak | Wait | Match, linked speaker | Match, other labelled speakers |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1, `short-a` | 19 s | 0% | 0% | 0.9 s | 0.81, typed | 0.52 and one too short to check, not typed |
+| 2, free speech | 10 s | Not scored | Not scored | 0.7 s | 0.68, typed | 0.67, not typed |
+| 3, free speech | 9 s | Not scored | Not scored | 0.8 s | 0.62, typed | 0.72, typed, and one too short to check, not typed |
+
+- **The labeller probably split my voice into several speakers.** Take 3 is the only one with audio left. It matches my voice all the way through (0.55 to 0.75 in 2 s windows), and Parakeet hears only my sentence in it. On public voices this happened in 1 of 158 clips with one person.
+- **Take 2 probably lost some of my words.** Its second speaker matched 0.67, which is far above the other person's highest so far (0.41), but only the best unlinked match is accepted. The text also reads garbled. Its audio was not kept, so this is not confirmed.
+- **Nothing was learned,** because learning waits for a dictation with only one labelled speaker.
+- **Possible fix, not applied:** accept every speaker that matches 0.6 or more. On the 79 public people it changes neither misses nor wrong picks.
+
 ## Two problems it exposed
 
 - **It first typed 97.2% of `other_solo`.** With 10 s of enrollment, LS-EEND linked the other person to me and they matched at 0.41, over the 0.4 limit. The linked speaker now needs 0.5. On the 79 public people that misses me in 2 more clips (12 of 237) and picks the same 4 wrong ones.

@@ -14,6 +14,7 @@ unless --keep is on.
 """
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -82,6 +83,14 @@ def enroll():
             print(problem)
 
 
+def from_script(text):
+    """True when most of the longer typed words are in either script. Their words count too, so a leak is never hidden."""
+    words = lambda x: [word for word in re.findall(r"[a-z']+", x.lower()) if len(word) > 3]
+    known = {word for script in SCRIPTS for word in words((ROOT / script).read_text())}
+    typed = words(text)
+    return bool(typed) and sum(word in known for word in typed) >= len(typed) / 2
+
+
 def dictation(heard, stopped):
     """Turns one dictation into text, then prints and logs it."""
     start = time.perf_counter()
@@ -92,8 +101,10 @@ def dictation(heard, stopped):
     entry = {"at": datetime.now().isoformat(timespec="seconds"), "spoke": round(heard["seconds"], 2),
              "wait": round(done - stopped, 3), "dicow": round(done - start, 3),
              **{name: round(value, 3) for name, value in heard["timings"].items()},
-             "loudness": round(heard["loudness"], 1), "speakers": heard["speakers"], "text": text}
-    if options.check:
+             "loudness": round(heard["loudness"], 1), "speakers": heard["speakers"], "labels": said, "text": text}
+    if options.check and text and not from_script(text):
+        print("Not the script, not scored")
+    elif options.check:
         own, leak = harness.score_text(text, *SCRIPTS)
         entry |= {"own_wer": own, "leak": leak}
         print(f"{own}% of my words wrong, {leak}% of theirs typed")
@@ -102,7 +113,7 @@ def dictation(heard, stopped):
         shutil.copy(FOLDER / "enroll.wav", session)
         name = session / f"{len(list(session.glob('[0-9]*.json'))) + 1:03}"
         shutil.copy(heard["audio"], name.with_suffix(".wav"))
-        name.with_suffix(".json").write_text(json.dumps(entry | {"labels": said}))
+        name.with_suffix(".json").write_text(json.dumps(entry))
     with open(FOLDER / "log.jsonl", "a") as log:
         log.write(json.dumps(entry) + "\n")
 
