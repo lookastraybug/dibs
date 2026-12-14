@@ -70,6 +70,15 @@ final class Interface: NSObject, NSWindowDelegate {
         }
     }
 
+    /// How far the open menu is from the icon's left edge, and from the menu bar.
+    func menuOffset() async throws -> (left: Double, gap: Double) {
+        item.button?.performClick(nil)
+        try await Task.sleep(for: .seconds(0.5))
+        defer { menu.close() }
+        let content = menu.frame.insetBy(dx: SoftWindow.margin, dy: SoftWindow.margin), icon = item.button?.window?.frame ?? .zero
+        return (content.minX - icon.minX, icon.minY - content.maxY)
+    }
+
     /// Opens the menu and the settings for a moment. Returns whether each showed up, fully on screen.
     func showWindows() async throws -> [Bool] {
         item.button?.performClick(nil)
@@ -95,8 +104,9 @@ final class Interface: NSObject, NSWindowDelegate {
         menu.layoutIfNeeded()
         let size = menu.frame.size, margin = SoftWindow.margin
         let edge = (item.button?.window?.screen ?? NSScreen.main)?.visibleFrame.maxX ?? icon.maxX
+        // Where macOS puts its own menus, measured on macOS 27.
         menu.setFrameTopLeftPoint(NSPoint(
-            x: min(icon.midX - size.width / 2, edge - size.width + margin - 8), y: icon.minY - 6 + margin))
+            x: min(icon.minX - 5, edge - size.width + 2 * margin) - margin, y: icon.minY - 1 + margin))
         menu.makeKeyAndOrderFront(nil)
     }
 

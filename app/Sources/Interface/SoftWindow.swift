@@ -24,6 +24,11 @@ final class SoftWindow: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
+    /// macOS moves windows down until they clear the menu bar, counting the empty space around the content too.
+    override func constrainFrameRect(_ frame: NSRect, to screen: NSScreen?) -> NSRect {
+        isFloatingPanel ? frame : super.constrainFrameRect(frame, to: screen)
+    }
+
     func showInFront() {
         if !isVisible { center() }
         NSApp.activate()

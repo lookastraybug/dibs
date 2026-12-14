@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds "app/build/Dibs.app", or with `test` a separate copy for testing. It uses the models in this folder, so build again if the folder moves.
+# Builds "app/build/Dibs.app", or with `test` a separate copy for testing. The test copy uses the models in this folder, so build it again if the folder moves.
 set -e
 cd "$(dirname "$0")/.."
 export GIT_TERMINAL_PROMPT=0
@@ -19,8 +19,9 @@ cp app/Info.plist "$APP/Contents/Info.plist"
 if [ "$1" = test ]; then
     plutil -replace CFBundleIdentifier -string com.lookastraybug.dibs.test "$APP/Contents/Info.plist"
     plutil -replace CFBundleName -string "Dibs Test" "$APP/Contents/Info.plist"
+    plutil -insert ProjectFolder -string "$PWD" "$APP/Contents/Info.plist"
+    plutil -insert NSDocumentsFolderUsageDescription -string "The test recordings are in the project folder." "$APP/Contents/Info.plist"
 fi
-plutil -replace ProjectFolder -string "$PWD" "$APP/Contents/Info.plist"
 
 # The same certificate every time keeps the permissions after a rebuild. Without one they have to be given again.
 IDENTITY=$(security find-identity -v -p codesigning | awk '/Developer ID Application/ { id = $2; exit } /Apple Development/ && !id { id = $2 } END { print id }')

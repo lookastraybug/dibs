@@ -55,3 +55,4 @@ Newest last.
 - **Parakeet stays for live text and voice setup.** Chosen by arya. DiCoW can do both, but slower. Numbers are in [native-port](results/native-port.md).
 - **Capitals and punctuation come from Parakeet, words only from DiCoW.** DiCoW was trained without them. Copying only the marks costs no download and no measurable wait, and cannot let in someone else's words.
 - **Every build is signed with the same certificate,** so macOS keeps the permissions after a rebuild. A Developer ID is used once there is one, and Apple Development until then. Notarizing waits until the interface settles.
+- **Dibs keeps its files in Application Support,** so it never needs access to Documents. Only the test copy uses this folder.

@@ -6,7 +6,7 @@ enum DibsApp {
         let settings = UserDefaults.standard
         bringSettings(to: settings)
         let path = settings.string(forKey: "project") ?? Bundle.main.object(forInfoDictionaryKey: "ProjectFolder") as? String
-        // Without a project folder, as in a released copy, everything is where Mac apps keep their files.
+        // Only the test copy has a project folder. Otherwise everything is where Mac apps keep their files.
         let project = path.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? .applicationSupportDirectory.appending(path: "Dibs")
         let folder = project.appending(path: settings.string(forKey: "folder") ?? "recordings/live")
         let dictation = Dictation(project: project, folder: folder)
@@ -60,6 +60,13 @@ enum DibsApp {
                 do {
                     try await Rehearsal.run(clips, enrollment: enrollment, dictation: dictation, preferences: preferences, interface: interface)
                 } catch { print("failed: \(error)") }
+                exit(0)
+            }
+        } else if settings.bool(forKey: "menu") {
+            let interface = showInterface()
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                print((try? await interface.menuOffset()) as Any)
                 exit(0)
             }
         } else if settings.bool(forKey: "glow") {

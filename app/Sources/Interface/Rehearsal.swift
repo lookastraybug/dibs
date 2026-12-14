@@ -28,6 +28,7 @@ enum Rehearsal {
         window.makeFirstResponder(field)
         try await Task.sleep(for: .seconds(1))
 
+        print("menu next to its icon: \(try await interface.menuOffset())")
         print("menu and settings on screen: \(try await interface.showWindows())")
 
         let pointer = NSEvent.mouseLocation

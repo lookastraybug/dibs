@@ -23,11 +23,11 @@ app/build.sh
 open app/build/Dibs.app
 ```
 
-The first launch downloads the speech models, 1.4 GB in total. DiCoW comes from [our 8-bit version](https://huggingface.co/aryabhushan/dibs-dicow-8bit) on Hugging Face, the others from FluidAudio's public pages. If ours is not available, Dibs gets the [original DiCoW](https://huggingface.co/BUT-FIT/DiCoW_v3_3) instead, 4.1 GB in total, and shrinks it on the Mac. Full precision (16 bits) in Settings also needs the original, a 3.57 GB download the first time. Models already in `models/` are not downloaded again.
+The first launch downloads the speech models, 1.4 GB in total. DiCoW comes from [our 8-bit version](https://huggingface.co/aryabhushan/dibs-dicow-8bit) on Hugging Face, the others from FluidAudio's public pages. If ours is not available, Dibs gets the [original DiCoW](https://huggingface.co/BUT-FIT/DiCoW_v3_3) instead, 4.1 GB in total, and shrinks it on the Mac. Full precision (16 bits) in Settings also needs the original, a 3.57 GB download the first time. Models, voice and kept dictations are in `~/Library/Application Support/Dibs`.
 
-macOS asks for the microphone, for this Documents folder, and for Accessibility, which is what lets Dibs type. ⌥ Space starts and stops. Settings has the trackpad, hold to talk, live text and how it looks. Build again if this folder moves.
+macOS asks for the microphone and for Accessibility, which is what lets Dibs type. ⌥ Space starts and stops. Settings has the trackpad, hold to talk, live text and how it looks.
 
-Tests never touch the real app. They use a separate copy:
+Tests never touch the real app. They use a separate copy, with the models in `models/` here:
 
 ```sh
 swift test --disable-keychain
@@ -37,7 +37,7 @@ app/rehearse.sh enroll.m4a clip.m4a  # the same, with real key presses and typin
 
 ## Privacy
 
-Audio and text stay on the Mac. Dibs goes online only to download the models. It keeps the voice setup recording and a voiceprint in `recordings/live`. The voiceprint also learns from dictations where nobody else is heard. Dictations are not saved unless Keep audio is on, and that also records anyone else in the room, so ask them first. Git ignores recordings, voiceprints and models.
+Audio and text stay on the Mac. Dibs goes online only to download the models. It keeps the voice setup recording and a voiceprint in its own folder in Application Support. The voiceprint also learns from dictations where nobody else is heard. Dictations are not saved unless Keep audio is on, and that also records anyone else in the room, so ask them first. Git ignores recordings, voiceprints and models.
 
 ## Results
 
