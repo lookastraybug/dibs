@@ -34,3 +34,4 @@ Newest last.
 - **DiCoW stays in Python for now,** as a helper process that only the app can reach, over a pipe. No network port.
 - **No "Not you" label yet.** The design shows one while someone else talks. The live guess can be wrong when my voice is split in two, so it would sometimes say that while I talk.
 - **The app never guesses where to type.** If I switch apps before the text is ready, it waits in the menu.
+- **No voice radar.** Dropped by arya.
