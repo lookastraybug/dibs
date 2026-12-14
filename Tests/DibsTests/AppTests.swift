@@ -70,8 +70,78 @@ func theMenuStartsWithWhatCanBeDone(state: Dictation.State, first: String) {
     let folder = FileManager.default.temporaryDirectory
     let dictation = Dictation(project: folder, folder: folder)
     dictation.pretend(state)
-    let menu = StatusMenu(dictation: dictation, openSettings: {}, openSetup: {})
+    let menu = StatusMenu(dictation: dictation, preferences: Preferences(), openSettings: {}, openSetup: {})
     menu.menuNeedsUpdate(menu.menu)
     #expect(menu.menu.items.first?.title == first)
     #expect(menu.menu.items.suffix(2).map(\.title) == ["Settings…", "Quit Dibs"])
+}
+
+@Test func `live words count once two updates agree`() {
+    #expect(agreed("look at the", "look at the login page") == "look at the")
+    #expect(agreed("look at the lock", "look at the login page") == "look at the")
+    #expect(agreed("look at it. No", "") == "")
+}
+
+@Test func `live words go away only when two updates say so`() {
+    var sure = SureText()
+    for update in ["look at", "look at the", "look", "look at the", "look at the login"] { sure.hear(update) }
+    #expect(sure.text == "look at the")
+    for update in ["look", "look", "look"] { sure.hear(update) }
+    #expect(sure.text == "look")
+}
+
+@Test func `only the letters that changed are replaced`() {
+    #expect(change(from: "look up", to: "look at it") == (kept: 5, removed: 2, added: "at it"))
+    #expect(change(from: "", to: "hi") == (kept: 0, removed: 0, added: "hi"))
+    #expect(change(from: "ok 👍🏽 a", to: "ok 👍🏽 b") == (kept: 8, removed: 1, added: "b"))
+}
+
+@Test func `talk keys have names, and letters alone are not allowed`() {
+    let command = NSEvent.ModifierFlags.command.rawValue
+    #expect(TalkKey.optionSpace.label == "⌥ Space")
+    #expect(TalkKey(code: 61, modifiers: 0).label == "Right ⌥")
+    #expect(TalkKey(code: 2, modifiers: command, letter: "d").label == "⌘D")
+    #expect(!TalkKey(code: 2, modifiers: 0, letter: "d").isUsable)
+    #expect(TalkKey(code: 96, modifiers: 0).isUsable)
+}
+
+@Suite(.serialized) struct LoneKeyTests {
+    private func press(_ code: UInt16, _ flags: NSEvent.ModifierFlags, kind: NSEvent.EventType = .flagsChanged) throws {
+        LoneKey.received(try #require(NSEvent.keyEvent(
+            with: kind, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil, characters: "",
+            charactersIgnoringModifiers: "", isARepeat: false, keyCode: code)))
+    }
+
+    private func record(isTap: Bool, _ steps: () async throws -> Void) async rethrows -> [Bool] {
+        var changes: [Bool] = []
+        LoneKey.handle { changes.append($0) }
+        LoneKey.watch(.fn, isTap: isTap)
+        defer { LoneKey.watch(nil, isTap: false) }
+        try await steps()
+        return changes
+    }
+
+    @Test func `holding fn talks, and letting go stops`() async throws {
+        #expect(try await record(isTap: false) {
+            try press(63, .function)
+            try await Task.sleep(for: .seconds(0.4))
+            try press(63, [])
+        } == [true, false])
+    }
+
+    @Test func `fn with another key does nothing`() async throws {
+        for isTap in [false, true] {
+            #expect(try await record(isTap: isTap) {
+                try press(63, .function)
+                try press(0, .function, kind: .keyDown)
+                try await Task.sleep(for: .seconds(0.4))
+                try press(63, [])
+            } == [])
+        }
+    }
+
+    @Test func `a short press does nothing when holding, and starts when tapping`() async throws {
+        #expect(try await record(isTap: false) { try press(63, .function); try press(63, []) } == [])
+        #expect(try await record(isTap: true) { try press(63, .function); try press(63, []) } == [true, false])
+    }
 }

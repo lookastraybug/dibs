@@ -40,3 +40,5 @@ For a real session without scripts, `--keep` saves the audio and text in `record
 `open -g -n -W "app/build-test/Dibs Test.app" --args -theme aqua -screens <folder>` draws every window, the pill and the menu bar icons in light and dark, behind the desktop picture. Build the test copy first with `app/build.sh test`. The themes are `native`, `aqua` and `sky`, and the latest pictures are in [ux/screens](ux/screens).
 
 `-click <clip> -enroll <recording>` stops a dictation with a click on the pill, and clicks a message.
+
+`-settings YES` clicks through Settings, hides the icon and waits for the app to be opened again. `-typeLive <clip> -enroll <recording>` types a recording into a text box of its own while it plays. That one needs the typing permission.

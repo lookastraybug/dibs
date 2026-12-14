@@ -1,4 +1,5 @@
 import SwiftUI
+import os
 
 /// Shows the chosen style above every app while I dictate. It never takes focus.
 final class Overlay {
@@ -15,6 +16,8 @@ final class Overlay {
     private var leaving: Task<Void, Never>?
     private(set) lazy var bubblePanel = BubblePanel(bubble: bubble, dictation: dictation, preferences: preferences)
     let glow = EdgeGlow()
+    private(set) lazy var gel = PointerGel(dictation: dictation, preferences: preferences)
+    private let log = Logger(subsystem: "com.lookastraybug.dibs", category: "overlay")
 
     init(dictation: Dictation, preferences: Preferences) {
         self.dictation = dictation
@@ -22,6 +25,7 @@ final class Overlay {
     }
 
     func update() {
+        updateGel()
         following?.cancel()
         panels.forEach { $0.close() }
         panels = []
@@ -30,15 +34,10 @@ final class Overlay {
             if bubble.content == .pill { put(.nothing) }
             return
         }
-        if dictation.state == .listening, preferences.display != .pill, !dictation.showsLiveText { put(.nothing) }
-
-        switch preferences.display {
-        case .pill: if !dictation.showsLiveText { showPill() }
-        case .caret: showCaret()
-        case .glow, .icon: break
-        }
-        if dictation.showsLiveText { showPill() }
-        if preferences.trigger == .trackpad { showRing() }
+        // Live words that cannot go into the text box are shown here instead.
+        let showsWords = dictation.showsLiveText && dictation.livePlace == .screen
+        if preferences.display == .pill || showsWords { showPill() } else if dictation.state == .listening { put(.nothing) }
+        if preferences.display == .caret { showCaret(withPill: !showsWords) }
     }
 
     /// Blue while I talk, faint grey while someone else does or while it types.
@@ -57,6 +56,7 @@ final class Overlay {
             self?.put(.nothing)
             act()
         } })
+        if preferences.trigger == .trackpad { gel.show(.failed) }
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
             .announcement: [text, label].compactMap(\.self).joined(separator: " "), .priority: NSAccessibilityPriorityLevel.high.rawValue,
         ])
@@ -85,30 +85,48 @@ final class Overlay {
         }
     }
 
-    private func showCaret() {
-        guard let caret = Caret.frame() else { return showPill() }
-        let frame = { (caret: CGRect) in caret.insetBy(dx: -8, dy: -caret.height / 2) }
-        let panel = show(PulsingCaret(dictation: dictation), in: frame(caret))
+    /// Follows the text cursor. Where an app does not say where it is, the pill takes over.
+    private func showCaret(withPill: Bool) {
+        let panel = show(PulsingCaret(dictation: dictation), in: .zero)
+        panel.orderOut(nil)
+        let app = NSWorkspace.shared.frontmostApplication
+        if let app { TextBox.wake(app.processIdentifier) }
         following = Task {
+            let start = ContinuousClock.now
+            var isFound: Bool?
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(500))
-                if !Task.isCancelled, let caret = Caret.frame() { panel.setFrame(frame(caret), display: true) }
+                let caret = TextBox.focused()?.caret()
+                // Browsers take a moment to answer the first time.
+                if let caret {
+                    panel.setFrame(caret.insetBy(dx: -8, dy: -caret.height / 2), display: true)
+                    if isFound != true {
+                        panel.orderFrontRegardless()
+                        if isFound == false, withPill { put(.nothing) }
+                    }
+                } else if isFound == true || (isFound == nil && .now - start > .seconds(1)) {
+                    panel.orderOut(nil)
+                    if withPill { showPill() }
+                }
+                let now = caret != nil ? true : .now - start > .seconds(1) || isFound == true ? false : nil
+                if now != isFound { log.notice("caret: \(now == true ? "shown" : "not found", privacy: .public) in \(app?.bundleIdentifier ?? "an app", privacy: .public)") }
+                isFound = now
+                try? await Task.sleep(for: .milliseconds(isFound == false ? 500 : 100))
             }
         }
     }
 
-    private func showRing() {
-        let frame = { CGRect(x: NSEvent.mouseLocation.x + 14, y: NSEvent.mouseLocation.y - 36, width: 18, height: 18) }
-        let panel = show(PressRing(dictation: dictation), in: frame())
-        let caretFollowing = following
-        following = Task {
-            await withTaskCancellationHandler {
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(16))
-                    panel.setFrameOrigin(frame().origin)
-                }
-            } onCancel: { caretFollowing?.cancel() }
+    /// The gel beside the pointer, for a long press: it fills up, then follows my voice.
+    private func updateGel() {
+        guard preferences.trigger == .trackpad else { return gel.show(.gone) }
+        switch dictation.state {
+        case .startingMicrophone: gel.show(.filled)
+        case .listening: gel.show(.filled)
+        default: if gel.phase == .filled { gel.show(.gone) }
         }
+    }
+
+    func hint(_ isWaiting: Bool) {
+        if isWaiting, dictation.state == .ready || dictation.state == .listening { gel.show(.filling) } else if gel.phase == .filling { gel.show(.gone) }
     }
 
     @discardableResult
@@ -152,16 +170,5 @@ struct PulsingCaret: View {
                 } animation: { _ in .easeInOut(duration: 0.45) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-}
-
-struct PressRing: View {
-    let dictation: Dictation
-
-    var body: some View {
-        let color = dictation.state == .listening ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary)
-        Circle().fill(color)
-            .overlay { Circle().fill(.background).padding(3) }
-            .overlay { Circle().fill(color).padding(6) }
     }
 }

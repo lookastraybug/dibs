@@ -3,11 +3,13 @@ import AppKit
 /// The menu under the menu bar icon. What it offers depends on what Dibs can do right now.
 final class StatusMenu: NSObject, NSMenuDelegate {
     private let dictation: Dictation
+    private let preferences: Preferences
     private let openSettings: () -> Void, openSetup: () -> Void
     let menu = NSMenu()
 
-    init(dictation: Dictation, openSettings: @escaping () -> Void, openSetup: @escaping () -> Void) {
+    init(dictation: Dictation, preferences: Preferences, openSettings: @escaping () -> Void, openSetup: @escaping () -> Void) {
         self.dictation = dictation
+        self.preferences = preferences
         self.openSettings = openSettings
         self.openSetup = openSetup
         super.init()
@@ -17,11 +19,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        let key = preferences.keys.first { !$0.letter.isEmpty }
+        let letter = key?.letter ?? "", modifiers = key?.flags ?? []
         switch dictation.state {
         case .ready:
             if let problem = dictation.problem { add(problem) }
-            add("Start Dictation", key: " ", with: .option) { [dictation] in dictation.toggle() }
-        case .startingMicrophone, .listening: add("Stop Dictation", key: " ", with: .option) { [dictation] in dictation.toggle() }
+            add("Start Dictation", key: letter, with: modifiers) { [dictation] in dictation.toggle() }
+        case .startingMicrophone, .listening: add("Stop Dictation", key: letter, with: modifiers) { [dictation] in dictation.toggle() }
         case .transcribing: add("Typing…")
         case .loading: add("Loading…")
         case .needsModels: add("Set Up Dibs…", action: openSetup)

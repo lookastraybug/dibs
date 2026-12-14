@@ -41,7 +41,7 @@ Newest last.
 - **Failures always show on screen,** whatever the display style.
 - **Look:** light, quiet and rounded, with one blue. arya asked for tasteful and not over the top, so no gloss or heavy shadows. Replaced by the native look below.
 - **Voice setup follows the words, not a clock.** arya did not like the timed recording.
-- **Text while talking is shown, never typed.** It is rough and can hold someone else's words for a moment.
+- **Text while talking is shown, never typed.** It is rough and can hold someone else's words for a moment. Replaced by live typing below.
 - **Move DiCoW from Python to Swift with MLX.** Chosen by arya. Python stays in the app until the Swift version matches it.
 - **Distribute from a website, not the Mac App Store.** Chosen by arya. Sign with a Developer ID and notarize once the app is ready. The site is in `site/` and is not deployed.
 - **Every phrase has to sound like me before it is typed,** not only the dictation as a whole. If that is unsure, my words are dropped.
@@ -60,3 +60,9 @@ Newest last.
 - **Dibs needs macOS 26.** Chosen by arya, so there is one version of the glass and no fallback.
 - **The pill takes clicks, only on itself,** and never takes the keyboard from the app in front. Chosen by arya. A click stops the dictation, and a click on a message does what it asks for.
 - **The app icon is the Aqua gel,** number 10 on the icon canvas. Chosen by arya. The menu bar icon is never a microphone, since macOS shows its own right beside it.
+- **Live words go into the text box,** chosen by arya, and the final text replaces them. Only phrases that match my voice, with nobody else in them, and only words that two updates agree on. On five takes with a second person talking, none of that person's words got in. Where an app does not allow it, the words show in the pill.
+- **Mac text boxes are changed through Accessibility, web pages with keystrokes.** Web pages accept the first way and then ignore it. Dibs only changes its own words, and stops if I move the cursor or type.
+- **Settings stay on one page,** chosen by arya, with the icon and name on top and a small moving preview of the indicator.
+- **Keys:** ⌥ Space, fn, or any key or combination. Asked for by arya. Dibs only watches a key that is held alone, so it keeps its normal use. ⌥ Space also works beside fn and the trackpad.
+- **The gel from the icon shows beside the pointer** during a trackpad press, in place of the ring. Asked for by arya.
+- **Messages that ask for something stay until they are answered or closed.** Others go away after 4 seconds.

@@ -4,14 +4,18 @@ import os
 /// Tells a long press from a click or a drag.
 struct LongPress {
     static let delay = Duration.milliseconds(400)
+    /// Ordinary clicks are shorter than this.
+    static let hint = Duration.milliseconds(150)
     private var start: CGPoint?
     private(set) var isHeld = false
 
     mutating func down(at point: CGPoint) { start = point }
 
+    func isStill(at point: CGPoint) -> Bool { start.map { hypot(point.x - $0.x, point.y - $0.y) < 4 } ?? false }
+
     /// Call once `delay` has passed. Returns whether the finger is still down and has not moved.
     mutating func waited(at point: CGPoint) -> Bool {
-        guard let start, !isHeld, hypot(point.x - start.x, point.y - start.y) < 4 else { return false }
+        guard !isHeld, isStill(at: point) else { return false }
         isHeld = true
         return true
     }
@@ -36,6 +40,9 @@ enum TrackpadPress {
     private static var press = LongPress()
     private static var waiting: Task<Void, Never>?
     private static var onChange: (_ isDown: Bool) -> Void = { _ in }
+    /// True when a press may become a long one, false when it did not.
+    static var onHint: (_ isWaiting: Bool) -> Void = { _ in }
+    private static var isHinting = false { didSet { if isHinting != oldValue { onHint(isHinting) } } }
 
     static func handle(_ onChange: @escaping (_ isDown: Bool) -> Void) { self.onChange = onChange }
 
@@ -70,8 +77,12 @@ enum TrackpadPress {
             press.down(at: NSEvent.mouseLocation)
             waiting?.cancel()
             waiting = Task {
-                try? await Task.sleep(for: LongPress.delay)
-                guard !Task.isCancelled, press.waited(at: NSEvent.mouseLocation) else { return }
+                try? await Task.sleep(for: LongPress.hint)
+                guard !Task.isCancelled, press.isStill(at: NSEvent.mouseLocation) else { return }
+                isHinting = true
+                try? await Task.sleep(for: LongPress.delay - LongPress.hint)
+                guard !Task.isCancelled else { return }
+                guard press.waited(at: NSEvent.mouseLocation) else { return isHinting = false }
                 log.notice("long press")
                 if let drags { CGEvent.tapEnable(tap: drags, enable: true) }
                 onChange(true)
@@ -93,6 +104,7 @@ enum TrackpadPress {
     private static func lift() {
         waiting?.cancel()
         if let drags { CGEvent.tapEnable(tap: drags, enable: false) }
+        defer { isHinting = false }
         if press.up() {
             log.notice("lifted")
             onChange(false)

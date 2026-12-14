@@ -15,11 +15,13 @@ enum Display: String, CaseIterable {
 }
 
 enum Trigger: String, CaseIterable {
-    case keyboard, trackpad
+    case keyboard, fn, custom, trackpad
 
     var label: String {
         switch self {
-        case .keyboard: Shortcut.name
+        case .keyboard: TalkKey.optionSpace.label
+        case .fn: TalkKey.fn.label
+        case .custom: "Custom…"
         case .trackpad: "Trackpad long press"
         }
     }
@@ -54,6 +56,20 @@ final class Preferences {
     }
     var trigger = saved("trigger") ?? Trigger.keyboard {
         didSet { UserDefaults.standard.set(trigger.rawValue, forKey: "trigger") }
+    }
+    /// While the next key press is the choice.
+    var isChoosingKey = false
+    /// Chosen with "Custom…".
+    var customKey = UserDefaults.standard.data(forKey: "customKey").flatMap { try? JSONDecoder().decode(TalkKey.self, from: $0) } {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(customKey), forKey: "customKey") }
+    }
+    /// The key that starts a dictation. ⌥ Space keeps working beside the trackpad and fn, until a key is chosen.
+    var keys: [TalkKey] {
+        switch trigger {
+        case .keyboard, .trackpad: [.optionSpace]
+        case .fn: [.optionSpace, .fn]
+        case .custom: [customKey ?? .optionSpace]
+        }
     }
     var textAppears = saved("textAppears") ?? TextAppears.after {
         didSet { UserDefaults.standard.set(textAppears.rawValue, forKey: "textAppears") }

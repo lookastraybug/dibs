@@ -25,7 +25,7 @@ open app/build/Dibs.app
 
 The first launch downloads the speech models, 1.4 GB in total. DiCoW comes from [our 8-bit version](https://huggingface.co/aryabhushan/dibs-dicow-8bit) on Hugging Face, the others from FluidAudio's public pages. If ours is not available, Dibs gets the [original DiCoW](https://huggingface.co/BUT-FIT/DiCoW_v3_3) instead, 4.1 GB in total, and shrinks it on the Mac. Full precision (16 bits) in Settings also needs the original, a 3.57 GB download the first time. Models, voice and kept dictations are in `~/Library/Application Support/Dibs`.
 
-macOS asks for the microphone and for Accessibility, which is what lets Dibs type. ⌥ Space starts and stops. Settings has the trackpad, hold to talk, live text and how it looks.
+macOS asks for the microphone and for Accessibility, which is what lets Dibs type. ⌥ Space starts and stops. Settings has other ways to start (fn, a key of your choice, a long press on the trackpad), push to talk, typing as you speak and how it looks. If the menu bar icon is hidden, opening Dibs again shows Settings.
 
 Tests never touch the real app. They use a separate copy, with the models in `models/` here:
 
@@ -62,7 +62,7 @@ Not tested yet:
 - More than one pair of real voices, other rooms, other microphones, and other Macs.
 - Losing the internet halfway through the first download.
 
-Known gaps: a comma or full stop can be missing or in the wrong place, numbers stay as words, and live text can briefly show someone else's words.
+Known gaps: a comma or full stop can be missing or in the wrong place, numbers stay as words, and live words shown in the pill can briefly be someone else's. Words typed as you speak go through a stricter check, and the final text replaces them.
 
 More in [app](results/app.md) and [native-port](results/native-port.md).
 

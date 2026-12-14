@@ -11,6 +11,8 @@ public typealias Reader = @Sendable (AudioClip, [(isMe: Bool, range: Range<Int>)
 public actor LiveText {
     public struct Update: Sendable {
         public var text = ""
+        /// The part that can be typed already: phrases that match my voice, with nobody else in them.
+        public var sureText = ""
         /// How long this took to work out, in seconds.
         public var took = 0.0
         /// Whoever talks right now is clearly not me.
@@ -73,14 +75,17 @@ public actor LiveText {
             let match = try await match(part)
             let isMe = match.map { $0 >= 0.5 } ?? lastWasMe
             shown.isSomeoneElse = part.duration >= 1.5 && shown.quiet < 1 && (match ?? 1) < 0.35
-            let text = isMe ? try await read?(part, who(in: phrase)) ?? "" : ""
+            let voices = await voices(in: phrase)
+            let text = isMe ? try await read?(part, who(in: voices, phrase)) ?? "" : ""
             if !text.isEmpty {
                 shown.text += (shown.text.isEmpty ? "" : " ") + text
                 shown.speech += part.duration
+                if let match, match >= 0.5, voices.count < 2 { shown.sureText += (shown.sureText.isEmpty ? "" : " ") + text }
             }
             // Half a second of quiet ends a phrase. It is never looked at again.
             if clip.samples.count - phrase.upperBound > AudioClip.sampleRate / 2 {
                 finished.text = shown.text
+                finished.sureText = shown.sureText
                 finished.speech = shown.speech
                 lastWasMe = isMe
                 used = phrase.upperBound
@@ -91,13 +96,19 @@ public actor LiveText {
         return shown
     }
 
-    /// Everything is mine when the tracker knows nothing about me here.
-    private func who(in phrase: Range<Int>) async -> [(isMe: Bool, range: Range<Int>)] {
+    /// Who the tracker hears in a phrase, for more than a moment.
+    private func voices(in phrase: Range<Int>) async -> [(isMe: Bool, ranges: [Range<Int>])] {
         let start = phrase.lowerBound + dropped, whole = 0..<phrase.count
-        let parts = await (tracker?.soFar() ?? []).flatMap { speaker in
-            speaker.ranges.map { (isMe: speaker.enrolled, range: ($0.lowerBound - start)..<($0.upperBound - start)) }
-        }.filter { $0.range.overlaps(whole) }.map { (isMe: $0.isMe, range: $0.range.clamped(to: whole)) }
-        return parts.contains(where: \.isMe) ? parts : [(isMe: true, range: whole)]
+        return await (tracker?.soFar() ?? []).map { speaker in
+            (isMe: speaker.enrolled, ranges: speaker.ranges.map { ($0.lowerBound - start)..<($0.upperBound - start) }
+                .filter { $0.overlaps(whole) }.map { $0.clamped(to: whole) })
+        }.filter { $0.ranges.reduce(0) { $0 + $1.count } > AudioClip.sampleRate / 5 }
+    }
+
+    /// Everything is mine when the tracker knows nothing about me here.
+    private func who(in voices: [(isMe: Bool, ranges: [Range<Int>])], _ phrase: Range<Int>) -> [(isMe: Bool, range: Range<Int>)] {
+        let parts = voices.flatMap { voice in voice.ranges.map { (isMe: voice.isMe, range: $0) } }
+        return parts.contains(where: \.isMe) ? parts : [(isMe: true, range: 0..<phrase.count)]
     }
 
     /// How much a phrase sounds like me, or nil if it is too short to tell.

@@ -10,7 +10,9 @@ enum Rehearsal {
     static func run(
         _ clips: [URL], enrollment: URL?, dictation: Dictation, preferences: Preferences, interface: Interface
     ) async throws {
-        let accepted = Shortcut.register(key: kVK_ANSI_K, modifiers: controlKey | optionKey | shiftKey | cmdKey, interface.pressed)
+        Shortcut.handle(interface.pressed)
+        // Other keys than usual, so it never sets off a running copy.
+        let accepted = Shortcut.set(TalkKey(code: kVK_ANSI_K, modifiers: TalkKey.kinds.rawValue, letter: "k"))
         print("shortcut accepted: \(accepted), typing allowed: \(dictation.canType)")
         press(true); press(false)
         try await Task.sleep(for: .seconds(0.5))
@@ -73,7 +75,40 @@ enum Rehearsal {
         }
     }
 
-    /// Goes through the settings: the panes, hiding the icon, and opening the app again. Run `open` on the app when it says so.
+    /// Types a recording into a text box of its own while it plays, behind the desktop picture. Needs the typing permission.
+    static func typeLive(_ clip: URL, enrollment: URL?, dictation: Dictation, preferences: Preferences, interface: Interface) async throws {
+        await dictation.load()
+        try await dictation.check([], enrollment: enrollment)
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 520, height: 160), styleMask: .titled, backing: .buffered, defer: false)
+        let field = NSTextView(frame: window.contentLayoutRect)
+        field.allowsUndo = true
+        field.string = "Before. "
+        window.contentView = field
+        window.level = .init(Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(field)
+        field.setSelectedRange(NSRange(location: 8, length: 0))
+        (preferences.textAppears, preferences.display) = (.live, .caret)
+        dictation.playsInstead = clip
+        dictation.toggle()
+        let end = ContinuousClock.now + .seconds(try AudioClip(contentsOf: clip).duration)
+        var seen = ""
+        while .now < end {
+            if field.string != seen {
+                seen = field.string
+                print("  \(seen)\t[\(dictation.livePlace), caret \(TextBox.focused(in: getpid())?.caret() as Any), pill \(interface.overlay.bubble.content)]")
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        dictation.toggle()
+        repeat { try await Task.sleep(for: .milliseconds(100)) } while dictation.state != .ready
+        print("in the end: \(field.string)|  \(dictation.problem ?? "no problem")")
+        field.undoManager?.undo()
+        print("after one undo: \(field.string)|")
+    }
+
+    /// Goes through the settings: the page, hiding the icon, and opening the app again. Run `open` on the app when it says so.
     static func settings(dictation: Dictation, preferences: Preferences, interface: Interface) async throws {
         dictation.pretend(.ready)
         let window = interface.settings

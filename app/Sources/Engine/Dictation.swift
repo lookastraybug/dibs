@@ -53,9 +53,16 @@ final class Dictation {
     private(set) var lastText: String?
     /// How loud the microphone is right now, from 0 to 1.
     private(set) var level = 0.0
-    /// Rough words while I talk. May hold someone else's, and is never typed.
+    /// Rough words while I talk. May hold someone else's, so it is only shown.
     private(set) var liveText = ""
     var showsLiveText = false
+    /// Where live words go: into the text box, or on screen when the app in front does not let Dibs do that.
+    nonisolated enum LivePlace { case finding, textBox, screen }
+    private(set) var livePlace = LivePlace.finding
+    @ObservationIgnored private var live: LiveTyping?
+    @ObservationIgnored private var typingLive: Task<Void, Never>?
+    /// Live words I can type already, and the ones before them.
+    @ObservationIgnored private var sure = SureText()
     /// A rough guess while I talk, only made when `tellsVoicesApart`.
     private(set) var hearsSomeoneElse = false
     var tellsVoicesApart = false
@@ -298,8 +305,10 @@ final class Dictation {
                 Task { @MainActor in
                     self.liveText = update.text
                     self.hearsSomeoneElse = update.isSomeoneElse
+                    self.sure.hear(update.sureText)
                 }
             }
+            startTypingLive()
             try await session.listen(to: sound(), level: { loudness in
                 Task { @MainActor in self.level = min(max(Double(loudness + 55) / 30, 0), 1) }
             }, live: showsLiveText || tellsVoicesApart ? show : nil, words: showsLiveText)
@@ -318,17 +327,20 @@ final class Dictation {
         let stopped = ContinuousClock.now
         let target = NSWorkspace.shared.frontmostApplication?.processIdentifier
         state = .transcribing
+        typingLive?.cancel()
+        await typingLive?.value
         if playsInstead == nil { await microphone.stop() }
         do {
             if discarding {
                 _ = try await session.finish()
                 await session.recover()
+                await takeBackLive()
                 notify("Hold to talk.", nil)
                 state = .ready
                 return
             }
             let text = try await transcribe(session, since: stopped)
-            if !text.isEmpty { await deliver(text, to: target) }
+            if text.isEmpty { await takeBackLive() } else { await deliver(text, to: target) }
             log.notice("outcome: \(self.problem ?? "typed", privacy: .public)")
             _ = try await session.settle()
             state = .ready
@@ -364,7 +376,12 @@ final class Dictation {
     private func deliver(_ text: String, to target: pid_t?) async {
         lastText = text
         canType = Typing.isAllowed
-        if !canType {
+        let live = live
+        self.live = nil
+        if let live, !live.written.isEmpty {
+            // The words are in that text box already, whatever app is in front now.
+            if await !live.finish(text + " ") { say("The text box changed.", remedy: .copyText) }
+        } else if !canType {
             say("Typing is not allowed yet.", remedy: .allowTyping)
         } else if let front = NSWorkspace.shared.frontmostApplication?.processIdentifier,
             front != target || (playsInstead != nil && front != getpid())  // A rehearsal only types into itself.
@@ -373,6 +390,47 @@ final class Dictation {
         } else {
             await Typing.type(text + " ")
         }
+    }
+
+    private func startTypingLive() {
+        live = nil
+        sure = SureText()
+        livePlace = .finding
+        guard showsLiveText else { return }
+        canType = Typing.isAllowed
+        // A rehearsal only types into itself.
+        let front = playsInstead == nil ? NSWorkspace.shared.frontmostApplication : .current
+        guard canType, let app = front else { return livePlace = .screen }
+        typingLive = Task {
+            let name = app.bundleIdentifier ?? "an app"
+            TextBox.wake(app.processIdentifier)
+            for _ in 0..<15 where live == nil && !Task.isCancelled {
+                live = TextBox.focused(in: app.processIdentifier).flatMap(LiveTyping.init)
+                if live == nil { try? await Task.sleep(for: .milliseconds(100)) }
+            }
+            guard let live, !Task.isCancelled else {
+                log.notice("live text: no text box in \(name, privacy: .public)")
+                return livePlace = .screen
+            }
+            while !Task.isCancelled {
+                let text = sure.text
+                if text != live.written {
+                    guard await live.write(text) else {
+                        log.notice("live text: \(live.written.isEmpty ? "not possible" : "stopped", privacy: .public) in \(name, privacy: .public)")
+                        return livePlace = .screen
+                    }
+                    if livePlace != .textBox { log.notice("live text: typed in \(name, privacy: .public)") }
+                    livePlace = .textBox
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
+    /// Nothing of it was mine after all.
+    private func takeBackLive() async {
+        await live?.cancel()
+        live = nil
     }
 
     /// Reads a recording as if someone were setting up their voice. Returns how many words lit up, over time.
@@ -401,6 +459,9 @@ final class Dictation {
         endActivity()
         await microphone.stop()
         await session?.recover()
+        // Live words that are in a text box stay there.
+        typingLive?.cancel()
+        live = nil
         log.error("stopped: \(error, privacy: .public)")
         say("\(error)")
         state = .ready
@@ -429,6 +490,29 @@ final class Dictation {
     }
 }
 
+/// The live words that are steady enough to type.
+nonisolated struct SureText {
+    private(set) var text = ""
+    private var last = "", shrinksTo: String?
+
+    /// Words count once two updates in a row agree on them. They only go away again if two in a row say so.
+    mutating func hear(_ update: String) {
+        let new = agreed(last, update)
+        last = update
+        if new != text, text.hasPrefix(new), shrinksTo == nil {
+            shrinksTo = new
+        } else {
+            text = new
+            shrinksTo = nil
+        }
+    }
+}
+
+/// The words two texts start with.
+nonisolated func agreed(_ first: String, _ second: String) -> String {
+    zip(first.split(separator: " "), second.split(separator: " ")).prefix { $0 == $1 }.map(\.1).joined(separator: " ")
+}
+
 extension Dictation {
     /// Looks like this, for taking pictures of the screens. Nothing is listening.
     func pretend(_ state: State, level: Double = 0, liveText: String = "", wordsRead: Int = 0) {
@@ -436,6 +520,7 @@ extension Dictation {
         self.level = level
         self.liveText = liveText
         showsLiveText = !liveText.isEmpty
+        livePlace = liveText.isEmpty ? .finding : .screen
         reading = ReadAlong(script: Self.script)
         reading.hear(reading.words.prefix(wordsRead).joined(separator: " "), speech: Double(wordsRead) / 3, quiet: 0)
     }
@@ -452,10 +537,14 @@ extension Dictation {
         defer { endActivity() }
         for clip in clips {
             liveText = ""
+            sure = SureText()
             let began = ContinuousClock.now
             let show: @Sendable (LiveText.Update) -> Void = { update in
                 Task { @MainActor in
                     if update.text != self.liveText { print("  live \(ContinuousClock.now - began) took \(update.took): \(update.text)") }
+                    let before = self.sure.text
+                    self.sure.hear(update.sureText)
+                    if self.sure.text != before { print("  typed \(ContinuousClock.now - began): \(self.sure.text)") }
                     if update.isSomeoneElse != self.hearsSomeoneElse {
                         print("  \(update.isSomeoneElse ? "someone else" : "me") from \(ContinuousClock.now - began)")
                     }

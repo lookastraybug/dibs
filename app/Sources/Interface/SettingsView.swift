@@ -6,6 +6,7 @@ struct SettingsView: View {
     let login: LoginItem
     let setUpVoice: () -> Void
     let resize: (CGFloat) -> Void
+    @State private var isGlobeFree = GlobeKey.isFree
     @AppStorage("showsAdvanced") private var showsAdvanced = false
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -28,7 +29,10 @@ struct SettingsView: View {
         .clipped()
         .modifier(WindowBackground())
         .themed(theme)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in login.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            login.refresh()
+            isGlobeFree = GlobeKey.isFree
+        }
     }
 
     @ViewBuilder private var groups: some View {
@@ -40,6 +44,10 @@ struct SettingsView: View {
                 }
             }
             Choice("Shortcut", $preferences.trigger, \.label)
+            if preferences.trigger == .custom { LabeledContent("Keys") { KeyRecorder(preferences: preferences) } }
+            if preferences.trigger == .fn, !isGlobeFree {
+                LabeledContent("macOS uses 🌐 too") { Button("Keyboard Settings…", action: GlobeKey.openSettings).themedButton() }
+            }
             Choice("Talk mode", $preferences.talking, \.label)
             Choice("Typing", $preferences.textAppears, \.label)
         }
@@ -96,6 +104,65 @@ struct SettingsView: View {
             }
             .disabled(!dictation.canRecordVoice)
         }
+    }
+}
+
+/// Click it, then press the keys. Escape keeps the old ones.
+private struct KeyRecorder: View {
+    @Bindable var preferences: Preferences
+    @State private var watching: Any?
+    /// A modifier that was pressed and may be meant alone.
+    @State private var lone: TalkKey?
+
+    var body: some View {
+        Button(preferences.isChoosingKey ? "Press keys…" : preferences.customKey?.label ?? "Choose…") {
+            if preferences.isChoosingKey { stop() } else { start() }
+        }
+        .themedButton()
+        .accessibilityLabel("Keys")
+        .accessibilityValue(preferences.isChoosingKey ? "Press keys" : preferences.customKey?.label ?? "None")
+        .onAppear { if preferences.customKey == nil { start() } }
+        .onDisappear(perform: stop)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in stop() }
+    }
+
+    private func start() {
+        guard watching == nil else { return }
+        preferences.isChoosingKey = true
+        watching = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
+            MainActor.assumeIsolated { take(event) }
+            return nil
+        }
+    }
+
+    private func stop() {
+        if let watching { NSEvent.removeMonitor(watching) }
+        watching = nil
+        lone = nil
+        preferences.isChoosingKey = false
+    }
+
+    private func take(_ event: NSEvent) {
+        let key = TalkKey(
+            code: Int(event.keyCode), modifiers: event.modifierFlags.intersection(TalkKey.kinds).rawValue,
+            letter: event.type == .keyDown ? event.charactersIgnoringModifiers?.lowercased().filter { !$0.isNewline && $0.isASCII } ?? "" : "")
+        if event.type == .flagsChanged {
+            // Alone only if it goes up again without another key.
+            if let lone, lone.code == key.code, !event.modifierFlags.contains(lone.flag) { return choose(lone) }
+            lone = key.isLone && event.modifierFlags.intersection(TalkKey.kinds.union(.function)) == key.flag
+                ? TalkKey(code: key.code, modifiers: 0) : nil
+        } else if event.keyCode == 53 {
+            stop()
+        } else if key.isUsable {
+            choose(key)
+        } else {
+            NSSound.beep()
+        }
+    }
+
+    private func choose(_ key: TalkKey) {
+        preferences.customKey = key
+        stop()
     }
 }
 

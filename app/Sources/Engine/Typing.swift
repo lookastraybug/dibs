@@ -9,12 +9,26 @@ enum Typing {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     }
 
-    static func type(_ text: String) async {
+    /// Into the app in front, or only into `app`, so nothing lands anywhere else.
+    static func type(_ text: String, in app: pid_t? = nil) async {
         for piece in pieces(of: text) {
-            for event in events(for: piece) { event.post(tap: .cghidEventTap) }
+            for event in events(for: piece) { send(event, to: app) }
             // Some apps drop letters that arrive all at once.
             try? await Task.sleep(for: .milliseconds(4))
         }
+    }
+
+    /// Takes out what is selected.
+    static func delete(in app: pid_t) {
+        for down in [true, false] {
+            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 51, keyDown: down) else { continue }
+            event.flags = []
+            send(event, to: app)
+        }
+    }
+
+    private static func send(_ event: CGEvent, to app: pid_t?) {
+        if let app { event.postToPid(app) } else { event.post(tap: .cghidEventTap) }
     }
 
     /// One event carries at most 20 UTF-16 units.

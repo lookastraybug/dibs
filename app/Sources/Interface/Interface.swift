@@ -6,7 +6,7 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     private let preferences: Preferences
     let overlay: Overlay
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private lazy var menu = StatusMenu(dictation: dictation) { [weak self] in
+    private lazy var menu = StatusMenu(dictation: dictation, preferences: preferences) { [weak self] in
         self?.settings.showInFront()
     } openSetup: { [weak self] in
         self?.openSetup()
@@ -63,6 +63,7 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
             settings.dress(in: theme)
             setupWindow.dress(in: theme)
         }
+        follow({ [dictation] in dictation.livePlace }) { [overlay] _ in overlay.update() }
         follow({ [dictation] in dictation.hearsSomeoneElse }) { [overlay] _ in overlay.updateGlow() }
         follow({ [dictation] in dictation.state }) { [weak self] state in
             self?.overlay.update()
@@ -87,9 +88,18 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     }
 
     func listenForTriggers() {
-        // The shortcut keeps working when the trackpad is chosen.
-        if !Shortcut.register(pressed) { overlay.notice("\(Shortcut.name) is not available.") }
+        Shortcut.handle(pressed)
+        LoneKey.handle(pressed)
         TrackpadPress.handle(pressed)
+        TrackpadPress.onHint = { [overlay] in overlay.hint($0) }
+        // While a new key is being chosen, the old one does nothing.
+        follow({ [preferences] in preferences.isChoosingKey ? nil : preferences.keys.first { !$0.isLone } }) { [overlay] key in
+            if !Shortcut.set(key), let key { overlay.notice("Another app uses \(key.label).") }
+        }
+        follow({ [preferences, dictation] in
+            let key = dictation.canType && !preferences.isChoosingKey ? preferences.keys.first(where: \.isLone) : nil
+            return key.map { Lone(key: $0, isTap: preferences.talking == .tap) }
+        }) { LoneKey.watch($0?.key, isTap: $0?.isTap ?? false) }
         follow({ [dictation, preferences] in preferences.trigger == .trackpad && dictation.canType }) { TrackpadPress.setEnabled($0) }
     }
 
@@ -165,6 +175,11 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     }
 }
 
+private nonisolated struct Lone: Equatable {
+    var key: TalkKey
+    var isTap: Bool
+}
+
 /// Escape closes it, which also stops the recording.
 final class SetupWindow: NSWindow {
     override func cancelOperation(_ sender: Any?) { performClose(sender) }
@@ -193,6 +208,7 @@ extension NSWindow {
         settings.titlebarAppearsTransparent = true  // Its page starts with the icon, so no line above it.
         settings.titlebarSeparatorStyle = .none
         settings.fit()
+        Task { settings.fit() }  // The title bar may only take its new place now.
     }
 
     func showInFront() {
