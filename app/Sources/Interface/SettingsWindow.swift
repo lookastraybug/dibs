@@ -48,6 +48,14 @@ struct SettingsWindow: View {
                     SegmentedPicker(choices: TextAppears.allCases, selection: $preferences.textAppears, label: \.label)
                 }
             }
+            VStack(alignment: .leading, spacing: 10) {
+                heading("Model")
+                SegmentedPicker(
+                    choices: Precision.allCases,
+                    selection: Binding { dictation.precision } set: { new in Task { await dictation.use(new) } }, label: \.label
+                )
+                .disabled(!dictation.canRecordVoice)
+            }
             HStack(spacing: 12) {
                 Button("Set up my voice again", action: setUpVoice)
                     .buttonStyle(SoftButton())

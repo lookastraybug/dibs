@@ -3,6 +3,18 @@ import DiCoW
 import Foundation
 import LiveListening
 
+/// How exact the numbers in DiCoW are. Standard is half the size and faster, and did as well in the tests.
+nonisolated enum Precision: String, CaseIterable {
+    case standard, full
+
+    var label: String {
+        switch self {
+        case .standard: "Standard"
+        case .full: "Full precision"
+        }
+    }
+}
+
 /// Gets every speech model from its makers' public page, once. DiCoW is converted here for the GPU.
 @Observable
 final class ModelDownload {
@@ -29,7 +41,28 @@ final class ModelDownload {
 
     init(folder: URL) { self.folder = folder }
 
-    var dicow: URL { folder.appending(path: "dicow-mlx") }
+    private var dicow: URL { folder.appending(path: "dicow-mlx") }
+
+    /// Where DiCoW is. The standard one is made from the full one when it is missing, which takes less than a second.
+    func dicow(_ precision: Precision) async throws -> URL {
+        let standard = folder.appending(path: "dicow-mlx-8bit")
+        guard precision == .standard else { return dicow }
+        if FileManager.default.fileExists(atPath: standard.appending(path: "model.safetensors").path) { return standard }
+        try await make(standard) { [dicow] in try shrink(dicow, to: $0, bits: 8) }
+        return standard
+    }
+
+    /// Finished under another name first, so a half-written model is never used.
+    private func make(_ model: URL, _ write: @escaping @Sendable (URL) throws -> Void) async throws {
+        let partial = model.appendingPathExtension("partial")
+        try? FileManager.default.removeItem(at: partial)
+        defer { try? FileManager.default.removeItem(at: partial) }
+        try await Task.detached { try write(partial) }.value
+        try Task.checkCancellation()
+        try? FileManager.default.removeItem(at: model)
+        try FileManager.default.moveItem(at: partial, to: model)
+    }
+
     private var hasDiCoW: Bool { FileManager.default.fileExists(atPath: dicow.appending(path: "model.safetensors").path) }
     var isDone: Bool { hasDiCoW && ListeningSession.hasModels(in: folder) }
 
@@ -81,14 +114,7 @@ final class ModelDownload {
             Task { @MainActor in self.report(1 - Self.dicowShare + part * Self.dicowShare) }
         }
         defer { try? FileManager.default.removeItem(at: checkpoint) }
-        // Finished under another name first, so a half-written model is never used.
-        let partial = folder.appending(path: "dicow-mlx.partial")
-        try? FileManager.default.removeItem(at: partial)
-        defer { try? FileManager.default.removeItem(at: partial) }
-        try await Task.detached { try convert(checkpoint, words: words, to: partial) }.value
-        try Task.checkCancellation()
-        try? FileManager.default.removeItem(at: dicow)
-        try FileManager.default.moveItem(at: partial, to: dicow)
+        try await make(dicow) { try convert(checkpoint, words: words, to: $0) }
     }
 
     private func download(

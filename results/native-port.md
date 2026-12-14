@@ -53,7 +53,7 @@ The same 78 clips:
 | Time for all clips | 54 s | 43 s | 38 s |
 | GPU memory at most | 2.3 GB | 1.6 GB | 1.2 GB |
 
-The app uses 16 bits, the full-size model. `dicow-native shrink 8 models/dicow-mlx models/dicow-mlx-8bit` makes the small one.
+The app uses 8 bits by default, and Settings can switch to 16. The app makes the small one itself. `dicow-native shrink 8 models/dicow-mlx models/dicow-mlx-8bit` does the same by hand.
 
 ## First launch
 
@@ -79,3 +79,22 @@ Would save 0.48 GB of the download. `-onlyDiCoW YES` switches to it, and it is o
 - The speed and memory are from one run each. Memory was measured before DiCoW got the speaker guess.
 - The voice setup recordings are arya's own setup, three computer voices with the text, and one with other words.
 - It keeps the GPU busy while I talk, which Parakeet does not. Battery use was not measured.
+
+## 8 bits, made on the Mac
+
+After the same download, on the MacBook M5 while charging. Three runs each, with files that were not in memory yet.
+
+| Step | Time |
+| --- | --- |
+| Turning the 3.57 GB download into 1.62 GB | 0.9 to 1.1 s |
+| Making the 0.87 GB version from that | 0.3 s |
+
+| | 16 bits | 8 bits |
+| --- | --- | --- |
+| Loading DiCoW, first time | 0.64 to 0.66 s | 0.44 to 0.46 s |
+| Loading DiCoW again | 0.38 to 0.41 s | 0.34 to 0.38 s |
+| Memory of the whole app, while open | 1.9 GB | 1.2 GB |
+| At most | 2.4 GB | 1.7 GB |
+| Wait on takes 1, 2 and 5 | 0.61, 0.79, 0.72 s | 0.54, 0.73, 0.62 s |
+
+Loading all the models in the app took 0.8 s with both. Memory and waits are one run each.

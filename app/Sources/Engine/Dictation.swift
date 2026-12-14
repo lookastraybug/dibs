@@ -60,6 +60,7 @@ final class Dictation {
     private let project: URL
     private let folder: URL
     let download: ModelDownload
+    private(set) var precision = UserDefaults.standard.string(forKey: "precision").flatMap(Precision.init) ?? .standard
     private var recognizer: Recognizer?
     private let microphone = Microphone()
     private var session: ListeningSession?
@@ -129,10 +130,28 @@ final class Dictation {
     }
 
     private func loadRecognizer() async throws -> Recognizer {
-        let folder = download.dicow
+        let folder = try await download.dicow(precision)
         let recognizer = try await Task.detached { try Recognizer(folder: folder) }.value
         await recognizer.warmUp()
         return recognizer
+    }
+
+    func use(_ precision: Precision) async {
+        guard canRecordVoice, precision != self.precision else { return }
+        let before = (state: state, precision: self.precision)
+        state = .loading
+        recognizer = nil  // Before the next one loads, so they are never both in memory.
+        self.precision = precision
+        do {
+            recognizer = try await loadRecognizer()
+        } catch {
+            log.error("switching failed: \(error, privacy: .public)")
+            self.precision = before.precision
+            recognizer = try? await loadRecognizer()
+            say("\(error)")
+        }
+        UserDefaults.standard.set(self.precision.rawValue, forKey: "precision")
+        state = recognizer == nil ? .failed : before.state
     }
 
     /// The shortcut: starts a dictation, or stops it and types.

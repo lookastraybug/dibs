@@ -50,6 +50,6 @@ Newest last.
 - **The site lives on a subdomain of straybug.com.** Chosen by arya, so no new domain is needed.
 - **The app now uses the Swift version of DiCoW.** It matched the Python version, which stays only for comparing.
 - **The app is called Dibs.** Chosen by arya. The repository is `lookastraybug/dibs`, and this folder is `experiments/dibs`. Older results still say Speaker Lock.
-- **The app uses the full-size DiCoW (16 bits).** Chosen by arya, after a short time with 8 bits as the default. 8 bits is 0.87 GB instead of 1.62, and on 78 clips 74 had the same text as the Python version (76 in 16 bits), own WER was 4.7% on the recordings (4.9%), and the leak was the same 0.8%. 4 bits was worse, with 49 the same.
+- **The app uses DiCoW in 8 bits, and Settings can switch to the full-size 16 bits.** Chosen by arya. The app makes the small one after the download, in 0.3 s, and keeps both. 8 bits is 0.87 GB instead of 1.62, faster, and needs less memory. On 78 clips, 74 had the same text as the Python version (76 in 16 bits), own WER was 4.7% on the recordings (4.9%), and the leak was the same 0.8%. So the app does not call the full one more accurate. 4 bits was worse, with 49 the same.
 - **We do not put model files online.** Chosen by arya. The first launch gets them from their makers' public pages and converts DiCoW on the Mac, so the app itself stays small.
 - **Parakeet stays for live text and voice setup.** Chosen by arya. DiCoW can do both, but slower. Numbers are in [native-port](results/native-port.md).

@@ -33,6 +33,13 @@ enum DibsApp {
                 await dictation.load()
                 do {
                     try await dictation.check(clips, enrollment: enrollment)
+                    if settings.bool(forKey: "switches") {  // To the other model and back.
+                        for precision in [Precision.full, .standard] {
+                            await dictation.use(precision)
+                            print(dictation.precision.label, dictation.state, dictation.problem ?? "no problem")
+                            try await dictation.check(clips, enrollment: nil)
+                        }
+                    }
                 } catch { print("failed: \(error)") }
                 exit(0)
             }
