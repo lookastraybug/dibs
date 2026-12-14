@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dibs: dictation that types only your voice</title>
+<meta name="description" content="Free, open source Mac dictation that types only your voice, even when someone talks over you. Runs fully on your Mac.">
+<meta property="og:title" content="Dibs">
+<meta property="og:description" content="Free, open source Mac dictation that types only your voice, even when someone talks over you.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f6f6f8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14.5' fill='%23fff' stroke='%23d2d2d7'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%2336abf3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="scene.css">
+<link rel="stylesheet" href="one.css">
+</head>
+<body>
+<main class="screen">
+  <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span>Dibs</a>
+
+  <section class="copy">
+    <h1>Dictation that types only your voice.</h1>
+    <p class="always"><span class="x"><span class="w">Always</span> free.</span> <span class="x"><span class="w">Always</span> open source.</span> <span class="x"><span class="w">Always</span> on your Mac.</span></p>
+    <div class="cta">
+      <a class="button" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <a class="button plain" href="https://github.com/lookastraybug/dibs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>
+        Source code
+      </a>
+    </div>
+    <p class="req">macOS 15 or later, Apple Silicon.</p>
+  </section>
+
+  <section class="show" id="show" aria-label="How Dibs works">
+    <div class="stage" id="stage" aria-hidden="true"><div class="world" id="world"></div></div>
+    <p class="beat" id="beat"></p>
+    <div class="dock" id="dock" aria-hidden="true">
+      <div class="mode" id="mode"><span class="dot"></span><span class="wave"><i></i><i></i><i></i><i></i></span><span id="modeName">Plain dictation</span></div>
+      <div class="typed" id="typed"></div>
+    </div>
+    <button type="button" class="pause" id="pause" aria-label="Pause the story" aria-pressed="false">
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.4" height="14" rx="1.2"/><rect x="13.6" y="5" width="3.4" height="14" rx="1.2"/></svg>
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>
+    </button>
+  </section>
+
+  <footer class="foot">
+    <nav aria-label="Footer"><a href="faq.html">Questions</a><a href="privacy.html">Privacy</a><a href="credits.html">Credits</a><a href="https://github.com/lookastraybug/dibs">GitHub</a></nav>
+  </footer>
+</main>
+
+<script src="scene.js"></script>
+<script src="one.js"></script>
+</body>
+</html>
