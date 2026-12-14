@@ -181,14 +181,43 @@ public actor ListeningSession {
             matches.append(SpeakerMatch(enrolled: speaker.enrolled, match: match))
         }
         let me = pickMe(from: matches)
+        var heardSpeakers: [Heard.Speaker] = []
+        for (index, (speaker, match)) in zip(speakers, matches).enumerated() {
+            var found = Heard.Speaker(
+                isMe: me.contains(index), linked: match.enrolled, match: match.match, ranges: speaker.ranges)
+            if found.isMe {
+                let others = speakers.enumerated().filter { $0.offset != index }.flatMap(\.element.ranges)
+                if let stranger = try await takeStranger(out: &found, others: others, in: clip, voice: voice) {
+                    heardSpeakers.append(stranger)
+                }
+            }
+            if !found.ranges.isEmpty { heardSpeakers.append(found) }
+        }
         let heard = Heard(
             clip: clip,
-            speakers: zip(speakers, matches).enumerated().map { index, pair in
-                .init(isMe: me.contains(index), linked: pair.1.enrolled, match: pair.1.match, ranges: pair.0.ranges)
-            },
+            speakers: heardSpeakers,
             timings: ["labels_while_talking": busy, "labels_finish": labelling, "voice_check": lap()])
         latest = heard
         return heard
+    }
+
+    /// When we take turns, the diarizer can mistake someone else for me. Phrases that do not sound like me become theirs.
+    private func takeStranger(
+        out me: inout Heard.Speaker, others: [Range<Int>], in clip: AudioClip, voice: LearnedVoice
+    ) async throws -> Heard.Speaker? {
+        var checked: [(range: Range<Int>, match: Float?)] = []
+        for phrase in phrases(of: me.ranges.sorted { $0.lowerBound < $1.lowerBound }) {
+            // Two voices at once match badly even when one is mine.
+            let solo = alone([phrase], without: others, in: clip)
+            let match = solo.duration >= 1 ? try await cosineSimilarity(voice.voiceprint, engine.voiceprint(of: solo)) : nil
+            checked.append((phrase, match))
+        }
+        let mine = pickMine(checked)
+        guard mine.contains(false) else { return nil }
+        let parts = { (keep: Bool) in zip(checked, mine).filter { $0.1 == keep }.map(\.0) }
+        me.ranges = parts(true).map(\.range)
+        return Heard.Speaker(
+            isMe: false, linked: false, match: parts(false).compactMap(\.match).max(), ranges: parts(false).map(\.range))
     }
 
     /// Learns from the last dictation and gets ready for the next one. Returns how many pieces it learned.

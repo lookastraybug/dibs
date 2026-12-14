@@ -44,3 +44,4 @@ Newest last.
 - **Text while talking is shown, never typed.** It is rough and can hold someone else's words for a moment.
 - **Move DiCoW from Python to Swift with MLX.** Chosen by arya. Python stays in the app until the Swift version matches it.
 - **Distribute from a website, not the Mac App Store.** Chosen by arya. Sign with a Developer ID and notarize once the app is ready. The site is in `site/` and is not deployed.
+- **Every phrase has to sound like me before it is typed,** not only the dictation as a whole. If that is unsure, my words are dropped.

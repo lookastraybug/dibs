@@ -82,7 +82,25 @@ With arya's new setup, all 5 takes of the real session were typed, and the other
 - Three soft layers, drawn once and then only faded by macOS. The app itself uses almost no processor while it shows. Drawing takes about 0.4 s, so it is done before the first dictation.
 - It turns faint grey while someone who clearly is not me talks. In a test with us taking turns, that came 4 s late.
 
-**A leak in that same test.** The other person spoke for 6 s between two parts of my sentence, and about ten garbled words of theirs were typed. Earlier tests had both of us at once or one of us alone. Not looked into yet.
+## Taking turns
+
+Found while testing the glow: when the other person spoke between two parts of my sentence, the diarizer took both of us for one person, and their words were typed. Earlier tests had both at once or one alone.
+
+Now every phrase labelled as me is checked against my voice before anything is typed. Under 0.35 it counts as someone else. A phrase under 1 s is too short to check, so it goes with the nearest one.
+
+| Clip | Their words typed, before | After | My words lost by the check |
+| --- | --- | --- | --- |
+| Joined: take 5, them, take 5 | 10 | 0 | 1 ("and") |
+| Slow turns, 1 s apart | about 13 | 0 | 0 |
+| Quick turns, 0.2 s apart | 0 | 0 | 0 |
+| They start | about 16 | At most 1 | 0 |
+| 5 real takes, `both` | 0 | 0 | 0, same text |
+| `other_solo` | 0 | 0 | |
+| 12 public pairs in turn | 1 of 163 | 1 of 163 | 0, same score |
+
+Counted by hand, except the public pairs. These are recordings joined together, with `bench/turns.py`, not a real conversation.
+
+The bar comes from 79 public people and `bench/phrases.py`. At 0.35 it turns down 2.5% of my own phrases at 1 s and 0.4 to 0.8% from 1.5 s up, and lets through 1 to 2% of other people's. arya's lowest was 0.45 and the other person's highest was 0.35, over two setup recordings, so there was no need for a lower bar for short phrases. It checks only parts where one person is heard, so it does not help when the diarizer misses that two people talk at once.
 
 ## Testing beside the real app
 
