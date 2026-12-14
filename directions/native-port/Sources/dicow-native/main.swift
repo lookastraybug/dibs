@@ -12,6 +12,13 @@ func samples(_ path: String) throws -> [Float] {
     return Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
 }
 
+// dicow-native shrink <bits> <model folder> <new folder>
+if CommandLine.arguments[1] == "shrink" {
+    let folders = CommandLine.arguments[3...].map { URL(fileURLWithPath: $0) }
+    try shrink(folders[0], to: folders[1], bits: Int(CommandLine.arguments[2])!)
+    exit(0)
+}
+
 setvbuf(stdout, nil, _IOLBF, 0)
 let clock = ContinuousClock(), start = clock.now
 let recognizer = try Recognizer(folder: URL(fileURLWithPath: CommandLine.arguments[1]))

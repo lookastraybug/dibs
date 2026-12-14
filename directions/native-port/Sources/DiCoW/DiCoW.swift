@@ -14,6 +14,8 @@ enum Size {
     /// Mel frames in one window, 100 a second.
     static let frames = 2 * steps
     static let longestText = 448
+    /// How many weights share one scale when stored in fewer bits.
+    static let group = 64
 }
 
 /// Whisper with one addition: before every encoder layer, each moment in time is scaled and shifted by whoever is
@@ -27,8 +29,27 @@ struct Network {
     }
 
     private func linear(_ x: MLXArray, _ name: String) -> MLXArray {
-        let product = matmul(x, weight("\(name).weight").T)
+        let product = times(x, name)
         return weights["\(name).bias"].map { product + $0 } ?? product
+    }
+
+    /// `x` times a table of weights, which may be stored in fewer bits.
+    private func times(_ x: MLXArray, _ name: String) -> MLXArray {
+        let table = weight("\(name).weight")
+        guard let scales = weights["\(name).scales"] else { return matmul(x, table.T) }
+        return quantizedMM(
+            x, table, scales: scales, biases: weights["\(name).offsets"], transpose: true,
+            groupSize: Size.group, bits: bits(table, scales))
+    }
+
+    private func bits(_ table: MLXArray, _ scales: MLXArray) -> Int { table.dim(1) * 32 / (scales.dim(1) * Size.group) }
+
+    private func rows(_ tokens: MLXArray, _ name: String) -> MLXArray {
+        let table = weight("\(name).weight")
+        guard let scales = weights["\(name).scales"] else { return table[tokens] }
+        return dequantized(
+            table[tokens], scales: scales[tokens], biases: weights["\(name).offsets"].map { $0[tokens] },
+            groupSize: Size.group, bits: bits(table, scales))
     }
 
     private func norm(_ x: MLXArray, _ name: String) -> MLXArray {
@@ -95,9 +116,9 @@ struct Network {
 
     /// Scores every token as the next one.
     func decode(_ tokens: [Int32], _ memory: inout Spoken) -> MLXArray {
-        let name = "model.decoder", embedding = weight("\(name).embed_tokens.weight")
+        let name = "model.decoder"
         let positions = weight("\(name).embed_positions.weight")[memory.length..<(memory.length + tokens.count)]
-        var x = (embedding[MLXArray(tokens)] + positions).expandedDimensions(axis: 0)
+        var x = (rows(MLXArray(tokens), "\(name).embed_tokens") + positions).expandedDimensions(axis: 0)
         for index in 0..<Size.decoderLayers {
             let layer = "\(name).layers.\(index)"
             var y = norm(x, "\(layer).self_attn_layer_norm")
@@ -115,7 +136,7 @@ struct Network {
             x = feedForward(x, layer)
         }
         memory.length += tokens.count
-        return matmul(norm(x, "\(name).layer_norm")[0, -1], embedding.T)
+        return times(norm(x, "\(name).layer_norm")[0, -1].expandedDimensions(axis: 0), "\(name).embed_tokens")[0]
     }
 }
 

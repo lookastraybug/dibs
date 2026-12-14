@@ -1,6 +1,6 @@
 """Runs the same clips and speaker labels through the Python and the Swift version, one after the other.
 
-    LOCKBENCH=... bench/.venv/bin/python directions/native-port/compare.py <dicow-native> [public pairs]
+    LOCKBENCH=... bench/.venv/bin/python directions/native-port/compare.py <dicow-native> [public pairs] [model folder]
 """
 import json
 import re
@@ -49,7 +49,7 @@ def run(command):
 python = folder / "python.json"
 if not python.exists() or len(json.loads(python.read_text())) != len(jobs):
     python.write_text(json.dumps(run([sys.executable, "directions/native-port/python_version.py"])))
-python, swift = json.loads(python.read_text()), run([program, "models/dicow-mlx"])
+python, swift = json.loads(python.read_text()), run([program, sys.argv[3] if len(sys.argv) > 3 else "models/dicow-mlx"])
 
 totals, same = {}, {}
 for job, old, new in zip(jobs, python, swift):
