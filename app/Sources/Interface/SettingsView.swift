@@ -66,6 +66,10 @@ struct SettingsView: View {
                 }
             }
             model
+            HStack {
+                Button("Acknowledgements…", action: Credits.show).themedButton()
+                Spacer()
+            }
         }
     }
 

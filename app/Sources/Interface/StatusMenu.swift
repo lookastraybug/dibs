@@ -53,6 +53,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
                 add("Check for Updates…")
             }
         }
+        add("Report a Problem…") { NSWorkspace.shared.open(URL(string: "https://github.com/lookastraybug/dibs/issues")!) }
+        add("About Dibs", action: Credits.show)
         add("Settings…", key: ",", action: openSettings)
         add("Quit Dibs", key: "q") { NSApp.terminate(nil) }
     }

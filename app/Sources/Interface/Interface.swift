@@ -166,6 +166,8 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     /// An app without a menu bar of its own still needs one for these keys.
     private func makeMainMenu() {
         let keys = NSMenu()
+        keys.addItem(withTitle: "About Dibs", action: #selector(showCredits), keyEquivalent: "").target = self
+        keys.addItem(.separator())
         keys.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
         keys.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
         keys.addItem(withTitle: "Quit Dibs", action: #selector(NSApplication.terminate), keyEquivalent: "q")
@@ -175,6 +177,7 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     }
 
     @objc private func openSettings() { settings.showInFront() }
+    @objc private func showCredits() { Credits.show() }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Without an icon, this is the only sign that Dibs opened.
