@@ -65,14 +65,15 @@ body.no-lab { --lab: 0px; }
   pointer-events: none;
   transition: opacity 0.5s ease;
 }
-.show.curtain .stage, .show.curtain .typed { opacity: 0; }
+.show.curtain .chips, .show.curtain .typed .tx { opacity: 0; }
+.chips, .typed .tx { transition: opacity 0.45s ease; }
 
 .dock {
   position: absolute; left: 50%; bottom: max(22px, 4vh); z-index: 6;
   width: min(620px, 88%);
   transform: translateX(-50%);
   display: flex; flex-direction: column; gap: 14px;
-  --text-x: 21px; /* where the typed sentence starts: the box's padding and border. The Dibs label lines up with it. */
+  --text-x: 21px; /* where the typed sentence starts: the box's padding and border. The Dibs switch lines up with it. */
 }
 .story { display: flex; align-items: center; gap: 12px; min-height: 30px; }
 
@@ -298,3 +299,5 @@ body.own-typed .dock > .typed { display: none; }
   .cta .send { display: inline-flex; }
 }
 .cta button.button { margin: 0; border: 0; font-family: inherit; cursor: pointer; }
+/* the switch alone: its name stays for screen readers */
+.mode #modeName { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

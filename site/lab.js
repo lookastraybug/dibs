@@ -20,22 +20,28 @@
   // ---------- the story ----------
   // One short loop, told two ways. Dibs on (the default): you both talk, only your words get typed, and the cook's
   // bounce off the bubble. Dibs off (the switch by the typed text): plain dictation types you both, mixed together.
-  const STEPS = [{ label: 'Dibs', line: 'Dibs types only you.', dur: 10.4, dibs: true }];
+  const STEPS = [{ label: 'Dibs', line: 'Dibs types only you.', dur: 0, dibs: true }];
   const CURTAIN = 0.55;
   const stepAt = () => 0;
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const ease = (v) => v * v * (3 - 2 * v);
 
-  const YOU = 'Look at the login page and find out why the button stays disabled after I enter my password.'.split(' ');
-  const THEM = 'What should we cook tonight with rice, spinach, and leftover chicken?'.split(' ');
-  const FLY = { you: 1.2, them: 1.5 }, YOU_AT = 1.0, YOU_GAP = 0.36;
-  const TOTAL = STEPS[0].dur, START = [0, TOTAL];
-  let on = body.dataset.dibs !== 'off', EV = [], ARRIVE = [];
-  const YOU_TALKS = [[YOU_AT, YOU_AT + (YOU.length - 1) * YOU_GAP + 0.4]];
+  // a new pair of sentences each loop: what you dictate, and what the cook says over you
+  const LINES = [
+    ['Look at the login page and find out why the button stays disabled after I enter my password.', 'What should we cook tonight with rice, spinach, and leftover chicken?'],
+    ['Rename the settings tab to preferences and move the dark mode switch to the top.', 'Have you seen the big pan? I need it for the pasta.'],
+    ['Tell Sam the draft looks good and I will send my notes by Friday.', 'We are out of onions, can you pick some up tomorrow?'],
+  ];
+  const FLY = { you: 1.2, them: 1.5 }, YOU_AT = 1.0, YOU_GAP = 0.36, HOLD = 2.4;
+  let on = body.dataset.dibs !== 'off', line = 0, YOU = [], THEM = [], EV = [], ARRIVE = [], YOU_TALKS = [], TOTAL = 0, START = [0, 0];
   function build() { // every spoken word: when, who, and whether it bounces off the bubble
+    YOU = LINES[line][0].split(' '); THEM = LINES[line][1].split(' ');
+    const youEnd = YOU_AT + (YOU.length - 1) * YOU_GAP;
+    TOTAL = youEnd + FLY.you + HOLD; START = [0, TOTAL]; STEPS[0].dur = TOTAL;
+    YOU_TALKS = [[YOU_AT, youEnd + 0.4]];
     EV = [];
     YOU.forEach((word, i) => EV.push({ t: YOU_AT + i * YOU_GAP, who: 'you', word, lock: on }));
-    for (let t = 0.5, k = 0; t < TOTAL - 2.2; t += 0.5, k++) EV.push({ t, who: 'them', word: THEM[k % THEM.length], lock: on, bounce: on });
+    for (let t = 0.5, k = 0; t < TOTAL - 2.2 && k < THEM.length * 2; t += 0.5, k++) EV.push({ t, who: 'them', word: THEM[k % THEM.length], lock: on, bounce: on });
     EV.forEach((e) => { e.fly = FLY[e.who]; e.at = e.t + e.fly; });
     EV.sort((a, b) => a.t - b.t);
     ARRIVE = EV.filter((e) => !e.bounce).sort((a, b) => a.at - b.at);
@@ -192,11 +198,11 @@
   // ---------- clock ----------
   function advance(dt) {
     t += dt; clock += dt;
-    if (t >= TOTAL) { // hold the last frame, lower the curtain, start again
+    if (t >= TOTAL) { // the kitchen stays; the words fade, and the next pair of sentences starts
       t = TOTAL - 0.0005;
       if (curtain < 0) { curtain = 0; show.classList.add('curtain'); }
       curtain += dt;
-      if (curtain > CURTAIN) { curtain = -1; loops++; seek(0); show.classList.remove('curtain'); }
+      if (curtain > CURTAIN) { curtain = -1; loops++; line = (line + 1) % LINES.length; build(); seek(0); show.classList.remove('curtain'); }
       return;
     }
     while (evi < EV.length && EV[evi].t <= t) scene.say(EV[evi++], t);
