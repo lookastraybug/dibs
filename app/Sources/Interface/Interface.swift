@@ -108,6 +108,9 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
         TrackpadPress.onHint = { [overlay] in overlay.hint($0) }
         TrackpadPress.accepts = { [preferences] point in
             guard preferences.onlyInTextFields else { return true }
+            // Asking Accessibility about a window of Dibs itself would run its views off the main thread.
+            let window = NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0)
+            if NSApp.windows.contains(where: { $0.windowNumber == window }) { return false }
             return await TextUnderPointer.isText(at: point, screenHeight: NSScreen.screens.first?.frame.maxY ?? 0)
         }
         // While a new key is being chosen, the old one does nothing.
