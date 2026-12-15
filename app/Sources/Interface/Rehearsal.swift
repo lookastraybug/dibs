@@ -272,40 +272,42 @@ enum Rehearsal {
         CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: flipped, mouseButton: .left)?.post(tap: .cghidEventTap)
     }
 
-    /// Asks, in each app on screen, whether its text fields count as places to type, and the middle of a window title
-    /// does not. Moves nothing and types nothing.
+    /// For each app that is open, finds places to type and places that are not, and asks the same question a trackpad
+    /// press asks at the middle of each. Reads only: no clicks, no typing, nothing brought forward.
     static func textFields() async {
         print("trusted:", AXIsProcessTrusted())
-        let height = NSScreen.screens.first?.frame.maxY ?? 0
-        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+        let textRoles: Set<String> = [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole, "AXSearchField"]
+        let otherRoles: Set<String> = [kAXButtonRole, kAXStaticTextRole, kAXImageRole, kAXCheckBoxRole, "AXLink"]
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular && app.processIdentifier != getpid() {
             let name = app.localizedName ?? "?"
             TextBox.wake(app.processIdentifier)
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.sleep(for: .milliseconds(500))
             let root = AXUIElementCreateApplication(app.processIdentifier)
-            AXUIElementSetMessagingTimeout(root, 0.3)
-            var fields: [CGRect] = [], titles: [CGRect] = []
+            AXUIElementSetMessagingTimeout(root, 0.5)
+            var fields: [CGRect] = [], others: [CGRect] = []
+            var seen = 0
             func walk(_ element: AXUIElement, _ depth: Int) {
-                guard depth < 25, fields.count < 3 else { return }
-                let role = attribute(kAXRoleAttribute, element) as? String
-                if let frame = frame(element), frame.width > 20, frame.height > 10 {
-                    if role == kAXTextFieldRole || role == kAXTextAreaRole { fields.append(frame) }
-                    if role == kAXWindowRole { titles.append(CGRect(x: frame.midX - 1, y: frame.minY + 6, width: 2, height: 2)) }
+                seen += 1
+                guard depth < 40, seen < 6000, fields.count < 6 || others.count < 6 else { return }
+                let role = attribute(kAXRoleAttribute, element) as? String ?? ""
+                let subrole = attribute(kAXSubroleAttribute, element) as? String
+                let screen = NSScreen.screens.reduce(CGRect.null) { $0.union($1.frame) }
+                if let frame = frame(element), frame.width > 30, frame.height > 12, frame.minY >= 0, screen.contains(CGPoint(x: frame.midX, y: frame.midY)) {
+                    if textRoles.contains(role), subrole != kAXSecureTextFieldSubrole, fields.count < 6 { fields.append(frame) }
+                    if otherRoles.contains(role), attribute("AXEditableAncestor", element) == nil, others.count < 6 { others.append(frame) }
                 }
                 for child in (attribute(kAXChildrenAttribute, element) as? [AXUIElement]) ?? [] { walk(child, depth + 1) }
             }
-            walk(root, 0)
-            for (kind, frames) in [("field", fields), ("title", titles.prefix(1).map { $0 })] {
-                for frame in frames {
-                    let top = CGPoint(x: frame.midX, y: frame.midY)
-                    // Only points where this app's window is the one on top say anything.
-                    var hit: AXUIElement?, owner: pid_t = 0
-                    guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(top.x), Float(top.y), &hit) == .success,
-                        let hit, AXUIElementGetPid(hit, &owner) == .success, owner == app.processIdentifier
-                    else { continue }
-                    let isText = await TextUnderPointer.isText(at: CGPoint(x: top.x, y: height - top.y), screenHeight: height)
-                    print("\(name) \(kind): \(isText ? "text" : "not text")")
-                }
+            for window in (attribute(kAXWindowsAttribute, root) as? [AXUIElement]) ?? [] { walk(window, 0) }
+            let found = fields.filter { TextUnderPointer.isText(atTop: CGPoint(x: $0.midX, y: $0.midY), in: root) }.count
+            let wrong = others.filter { TextUnderPointer.isText(atTop: CGPoint(x: $0.midX, y: $0.midY), in: root) }.count
+            for frame in fields where !TextUnderPointer.isText(atTop: CGPoint(x: frame.midX, y: frame.midY), in: root) {
+                print("  missed:", frame, TextUnderPointer.explain(atTop: CGPoint(x: frame.midX, y: frame.midY), in: root))
             }
+            for frame in others where TextUnderPointer.isText(atTop: CGPoint(x: frame.midX, y: frame.midY), in: root) {
+                print("  wrong:", TextUnderPointer.explain(atTop: CGPoint(x: frame.midX, y: frame.midY), in: root))
+            }
+            print("\(name)\tfields \(found)/\(fields.count)\tnot text wrongly accepted \(wrong)/\(others.count)")
         }
     }
 

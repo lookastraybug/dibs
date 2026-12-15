@@ -8,11 +8,15 @@ nonisolated enum TextUnderPointer {
 
     /// `point` is in screen coordinates as AppKit gives them, from the bottom left.
     @concurrent static func isText(at point: CGPoint, screenHeight: CGFloat) async -> Bool {
-        let point = CGPoint(x: point.x, y: screenHeight - point.y)  // Accessibility counts from the top left.
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.15)
+        // Accessibility counts from the top left.
+        isText(atTop: CGPoint(x: point.x, y: screenHeight - point.y), in: AXUIElementCreateSystemWide())
+    }
+
+    /// `root` is the whole screen, or one app when testing, so its windows count even when others cover them.
+    static func isText(atTop point: CGPoint, in root: AXUIElement) -> Bool {
+        AXUIElementSetMessagingTimeout(root, 0.3)
         var found: AXUIElement?
-        let answer = AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found)
+        let answer = AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &found)
         guard answer == .success, var element = found else {
             log.notice("the app under the pointer says nothing: \(answer.rawValue)")
             return false
@@ -39,13 +43,27 @@ nonisolated enum TextUnderPointer {
         return isText
     }
 
+    /// What made each level count or not, for tests.
+    static func explain(atTop point: CGPoint, in root: AXUIElement) -> String {
+        var found: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &found) == .success, var element = found else { return "nothing" }
+        var steps: [String] = []
+        for _ in 0..<5 {
+            let role = value(kAXRoleAttribute, of: element) as? String ?? "?"
+            var settable: DarwinBoolean = false
+            AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &settable)
+            steps.append("\(role) editable:\(isEditable(element)) ancestor:\(value("AXEditableAncestor", of: element) != nil) settable:\(settable.boolValue) string:\(value(kAXValueAttribute, of: element) is String)")
+            guard let parent = value(kAXParentAttribute, of: element), CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
+            element = parent as! AXUIElement
+        }
+        return steps.joined(separator: " > ")
+    }
+
     private static func isEditable(_ element: AXUIElement) -> Bool {
         if value(kAXSubroleAttribute, of: element) as? String == kAXSecureTextFieldSubrole { return false }  // Passwords.
         if let role = value(kAXRoleAttribute, of: element) as? String, roles.contains(role) { return true }
-        if value("AXEditableAncestor", of: element) != nil { return true }  // Editable web content.
-        var settable: DarwinBoolean = false
-        return AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &settable) == .success && settable.boolValue
-            && value(kAXValueAttribute, of: element) is String
+        // Editable web content. Whether the value can be changed says nothing, since Chrome says yes for everything.
+        return value("AXEditableAncestor", of: element) != nil
     }
 
     private static func frame(of element: AXUIElement) -> CGRect? {
