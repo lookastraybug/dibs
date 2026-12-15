@@ -10,7 +10,7 @@
 <p align="center">Dictation for the Mac that types only your voice, even when someone talks over you.</p>
 
 <p align="center">
-  <a href="https://github.com/lookastraybug/dibs/releases/latest/download/Dibs.dmg"><b>Download for Mac</b></a><br>
+  <a href="https://github.com/lookastraybug/dibs/releases/latest/download/Dibs.dmg"><b>Download for Mac</b></a> · <a href="https://dibs.straybug.com">dibs.straybug.com</a><br>
   <sub>macOS 26 or later · Apple silicon · Free and open source</sub>
 </p>
 
