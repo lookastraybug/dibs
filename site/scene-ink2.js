@@ -128,6 +128,8 @@
     </g>`;
 
   const make = (V) => (stage, opt) => {
+    // Safari and every iPhone/iPad browser (all WebKit) redraw the SVG wobble filter over the whole scene each frame, about 21 fps, so they get straight lines
+    const ua = navigator.userAgent, webkit = /AppleWebKit/.test(ua) && (!/Chrome|Chromium|Edg|OPR|Android/.test(ua) || /iPhone|iPad|iPod/.test(ua));
     stage.innerHTML = `
       <div class="ink ink2" style="height:${H0}px; --iw: ${V.inner}px; --io: ${V.io}; --dw: ${V.detail}px; --do: ${V.do}; --ow: ${2.6 + V.edge}px">
         <svg viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}" aria-hidden="true">
@@ -206,7 +208,7 @@
         phase += s.dt; now = s.t;
         const still = opt.reduce, tin = s.themIn;
         // Wobble (a lab slider, 0 to 100): the line bends and is redrawn a few times a second. 100 is the first version.
-        const amt = Math.min(1, Math.max(0, (+document.body.dataset.wobble || 0) / 100));
+        const amt = webkit ? 0 : Math.min(1, Math.max(0, (+document.body.dataset.wobble || 0) / 100));
         if (amt !== wob) { wob = amt; art.style.filter = amt > 0 ? 'url(#ink-wob)' : ''; disp.setAttribute('scale', (5 * amt).toFixed(2)); }
         if (amt > 0 && !still && s.dt > 0 && (boil += s.dt) > 0.17) { boil = 0; turb.setAttribute('seed', String(2 + Math.floor(phase * 6) % 3)); }
         themX = (1 - tin) * 470;
