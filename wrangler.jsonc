@@ -1,0 +1,14 @@
+// Dibs website on Cloudflare. It is built first, then the built files are
+// uploaded: bash site/build.sh && npx wrangler@4 deploy
+{
+  "name": "dibs",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./site/dist",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "dibs.straybug.com", "custom_domain": true }
+  ],
+  "workers_dev": false
+}

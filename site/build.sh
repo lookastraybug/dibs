@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 home="${1:-one}"
 rm -rf dist && mkdir -p dist
 cp -R fonts img dist/
-cp privacy.html credits.html style.css glass.js dist/
+cp privacy.html credits.html 404.html style.css glass.js dist/
 if [ "$home" = scroll ]; then
   cp index.html home.css home.js scene.css scene.js dist/
 else

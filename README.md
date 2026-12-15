@@ -180,7 +180,7 @@ Apple's voice isolation was also tried and did not work well for this: [apple-is
 | `site/` | The website: plain HTML, CSS and JavaScript, with no build step |
 | `icon/` | The app and menu bar icons, and their generator |
 
-To see the website, run `python3 -m http.server 8090 -d site` and open http://localhost:8090. It is planned for a subdomain of straybug.com.
+To see the website, run `python3 -m http.server 8090 -d site` and open http://localhost:8090. It is live at https://dibs.straybug.com; deploy with `bash site/build.sh && npx wrangler@4 deploy` from this folder.
 
 ## Credits
 

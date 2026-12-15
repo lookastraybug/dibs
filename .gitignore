@@ -53,3 +53,6 @@ app/build/
 app/build-test/
 app/release/
 directions/native-port/.build/
+
+# Website deploy
+.wrangler/
