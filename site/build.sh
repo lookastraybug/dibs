@@ -14,5 +14,5 @@ else
   # lab.js and lab.css are the one-screen page's engine and layout, despite their names
   cp lab.js lab.css scenes.css words2d.js scene-ink.js dist/
 fi
-# never shipped: lab.html, tuner.js, scene-soft.js, scene-sticker.js, scene-voices.js, scene-close.js
+# never shipped: lab.html, tuner.js, scene-ink2.js
 echo "dist/ ready with the $home page as index.html"

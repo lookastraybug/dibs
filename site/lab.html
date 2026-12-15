@@ -24,22 +24,14 @@
   <div class="lab-group" role="group" aria-label="Scene">
     <span class="lab-name">Scene</span>
     <button type="button" data-scene="ink">Ink line</button>
-    <button type="button" data-scene="soft">Soft color</button>
-    <button type="button" data-scene="sticker">Sticker</button>
-    <button type="button" data-scene="voices">Voices</button>
-    <button type="button" data-scene="close">Up close</button>
+    <button type="button" data-scene="weight1">Weighted A</button>
+    <button type="button" data-scene="weight2">Weighted B</button>
+    <button type="button" data-scene="weight3">Weighted C</button>
   </div>
   <div class="lab-group lab-wobble">
     <label class="lab-name" for="wobble">Wobble</label>
     <input type="range" id="wobble" min="0" max="100" step="5" value="65" aria-label="Wobble, 0 to 100">
     <output id="wobbleOut" for="wobble">65</output>
-  </div>
-  <div class="lab-group" role="group" aria-label="Story">
-    <span class="lab-name">Story</span>
-    <button type="button" data-story="steps">Steps</button>
-    <button type="button" data-story="list">List</button>
-    <button type="button" data-story="caption">Caption</button>
-    <button type="button" data-story="silent">Silent</button>
   </div>
   <button type="button" class="lab-type" id="typeBtn" aria-pressed="false">Type</button>
 </div>
@@ -61,8 +53,6 @@
       </a>
     </div>
 
-    <!-- story as a list (Story: List) -->
-    <ol class="list" id="list" aria-label="How Dibs works"></ol>
   </section>
 
   <section class="show" id="show" aria-label="How Dibs works">
@@ -70,8 +60,6 @@
 
     <div class="dock" id="dock">
       <div class="story" id="story">
-        <ol class="steps" id="steps"></ol>
-        <p class="caption" id="caption" aria-live="off"></p>
         <div class="mode" id="mode" aria-hidden="true"><span class="dot"></span><span class="wave"><i></i><i></i><i></i><i></i></span><span id="modeName">Plain dictation</span></div>
         <div class="dots" id="dots"></div>
         <button type="button" class="pause" id="pause" aria-label="Pause the story" aria-pressed="false">
@@ -90,10 +78,7 @@
 
 <script src="words2d.js"></script>
 <script src="scene-ink.js"></script>
-<script src="scene-voices.js"></script>
-<script src="scene-soft.js"></script>
-<script src="scene-sticker.js"></script>
-<script src="scene-close.js"></script>
+<script src="scene-ink2.js"></script>
 <script src="lab.js"></script>
 <script src="tuner.js"></script>
 </body>

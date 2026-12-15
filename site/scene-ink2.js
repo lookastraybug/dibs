@@ -1,22 +1,22 @@
-// Dibs scene: Soft color. The same kitchen, people and story as Ink line, drawn as flat colour shapes with no outlines:
-// a warm room at night, soft contact shadows, a little paper grain, blue only for you and for Dibs. Only the glass is glossy.
+// Dibs scene: Ink line, weighted. The same drawing as Ink line, with a line hierarchy: each object's outermost outline is
+// the boldest line, and every line inside that boundary is thinner and lighter. Variations differ only in the weights.
 (() => {
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const back = (v) => { const c = 1.6, u = v - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
   const W0 = 1000, H0 = 584, GROUND = 540, DOME = { x: 330, y: 394, r: 238 };
 
   // limbs are thick round lines: every outline first, then every fill, so a bent arm reads as one piece
-  const limbs = (cls, parts) =>
+  const limbs = (V, cls, parts) =>
     `<g class="limb ${cls}">` +
-    parts.map(([d, w, j]) => `<path class="o" d="${d}" stroke-width="${w + 5.2}"${j ? ` data-j="${j}"` : ''}/>`).join('') +
+    parts.map(([d, w, j]) => `<path class="o" d="${d}" stroke-width="${(w + 2 * V.inner).toFixed(2)}"${j ? ` data-j="${j}"` : ''}/>`).join('') +
     parts.map(([d, w, j]) => `<path class="f" d="${d}" stroke-width="${w}"${j ? ` data-j="${j}"` : ''}/>`).join('') + '</g>';
   // a point on the dome, a degrees clockwise from the top, at radius r
   const on = (a, r) => { const k = (a * Math.PI) / 180; return `${(DOME.x + Math.sin(k) * r).toFixed(1)} ${(DOME.y - Math.cos(k) * r).toFixed(1)}`; };
   const arc = (a0, a1, r) => `M${on(a0, r)}A${r} ${r} 0 0 1 ${on(a1, r)}`;
 
-  const FAR = `
+  const FAR = () => `
     <g class="far">
-      <g class="p-win"><!-- window, night outside -->
+      <g class="p-win obj"><!-- window, night outside -->
       <rect class="c frame" x="84" y="132" width="156" height="190" rx="8"/>
       <rect class="k" x="96" y="144" width="60" height="77" rx="2.5"/><rect class="k" x="168" y="144" width="60" height="77" rx="2.5"/>
       <rect class="k" x="96" y="233" width="60" height="77" rx="2.5"/><rect class="k" x="168" y="233" width="60" height="77" rx="2.5"/>
@@ -24,17 +24,17 @@
       <path class="tw" d="M118 162v9M113.500 166.500h9M138 286v7M134.500 289.500h7"/>
       <circle class="w" cx="140" cy="196" r="1.6"/><circle class="w" cx="112" cy="258" r="1.6"/><circle class="w" cx="206" cy="270" r="1.8"/><circle class="w" cx="184" cy="292" r="1.4"/><circle class="w" cx="186" cy="208" r="1.3"/>
       <rect class="c sill" x="74" y="320" width="176" height="11" rx="5"/>
-      </g><g class="p-clock"><!-- clock -->
+      </g><g class="p-clock obj"><!-- clock -->
       <circle class="c" cx="636" cy="104" r="26"/>
       <path class="d" d="M636 84v5M636 119v5M616 104h5M651 104h5"/>
       <path class="l" d="M636 104V92M636 104L646 109"/>
       <path class="sec" data-j="sec" d="M636 109V86"/>
       <circle class="dot" cx="636" cy="104" r="2.4"/>
-      </g><g class="p-lamp"><!-- lamp -->
+      </g><g class="p-lamp obj"><!-- lamp -->
       <path class="l" d="M474 -6V140"/>
       <path class="c shade" d="M444 178L457 142Q474 133 491 142L504 178Z"/>
       <path class="l" d="M452 194l-7 15M474 196v17M496 194l7 15"/>
-      </g><g class="p-shelf"><!-- shelf -->
+      </g><g class="p-shelf obj"><!-- shelf -->
       <rect class="c board" x="772" y="238" width="188" height="9" rx="4.500"/>
       <path class="l" d="M792 247v14M940 247v14"/>
       <rect class="c" x="786" y="202" width="27" height="36" rx="6"/><rect class="c" x="790" y="193" width="19" height="9" rx="3"/><path class="d" d="M792 214h15M792 221h9"/>
@@ -44,14 +44,11 @@
       <path class="c pot2" d="M917 216H947L943 238H921Z"/>
     </g></g>`;
 
-  const NEAR = `
+  const NEAR = (V) => `
     <g class="near">
       <path class="l floorline" d="M44 ${GROUND}H966"/>
-      <ellipse class="shadow" cx="880" cy="${GROUND}" rx="104" ry="9"/>
-      <ellipse class="shadow" cx="450" cy="${GROUND}" rx="190" ry="10"/>
-      <ellipse class="shadow" cx="700" cy="${GROUND}" rx="58" ry="7"/>
 
-      <g class="p-stove"><!-- stove -->
+      <g class="p-stove obj"><!-- stove -->
       <rect class="c body" x="790" y="402" width="180" height="${GROUND - 402}"/>
       <rect class="c hob" x="782" y="392" width="196" height="13" rx="4"/>
       <circle class="d" cx="812" cy="415.500" r="3.400"/><circle class="d" cx="826" cy="415.500" r="3.400"/><circle class="d" cx="936" cy="415.500" r="3.400"/><circle class="d" cx="950" cy="415.500" r="3.400"/>
@@ -64,13 +61,13 @@
       <rect class="c tn" x="826" y="362" width="62" height="31" rx="7"/>
       <path class="c tn" d="M823 363Q857 345 891 363Z"/><circle class="c" cx="857" cy="349" r="4.500"/>
 
-      </g><g class="p-chair"><!-- chair -->
-      ${limbs('wood', [['M211 452Q204 388 203 322', 9], ['M206 461L200 ' + GROUND, 8], ['M280 461L285 ' + GROUND, 8]])}
+      </g><g class="p-chair obj"><!-- chair -->
+      ${limbs(V, 'wood', [['M211 452Q204 388 203 322', 9], ['M206 461L200 ' + GROUND, 8], ['M280 461L285 ' + GROUND, 8]])}
       <rect class="c seat" x="194" y="449" width="96" height="12" rx="6"/>
 
       </g><!-- you -->
-      <g id="you">
-        ${limbs('leg', [['M246 436L330 436L312 518', 26]])}
+      <g id="you" class="obj">
+        ${limbs(V, 'leg', [['M246 436L330 436L312 518', 26]])}
         <path class="k" d="M298 520h24q22 3 26 ${GROUND - 520}h-50z"/>
         <path class="c b top" d="M231 448C225 410 230 356 244 330Q264 317 287 329C299 360 297 410 291 448Z"/>
         <rect class="c skin" x="259" y="304" width="19" height="30" rx="6"/>
@@ -78,11 +75,11 @@
           <circle class="c skin" cx="274" cy="284" r="31"/>
           <path class="k" d="M243 291C236 262 250 241 276 241C297 241 309 254 309 271C297 260 281 262 272 274C266 284 263 297 252 299C247 299 244 296 243 291Z"/>
         </g>
-        ${limbs('blue', [['M266 346L296 390', 22], ['M296 390L378 383', 20, 'youFore']])}
+        ${limbs(V, 'blue', [['M266 346L296 390', 22], ['M296 390L378 383', 20, 'youFore']])}
         <ellipse class="c skin" data-j="youFore" cx="386" cy="382" rx="11" ry="8.500"/>
       </g>
 
-      <g class="p-table"><!-- table, laptop, mug -->
+      <g class="p-table obj"><!-- table, laptop, mug -->
       <rect class="c leg" x="345" y="404" width="11" height="${GROUND - 404}"/><rect class="c leg" x="544" y="404" width="11" height="${GROUND - 404}"/>
       <rect class="c apron2" x="338" y="402" width="224" height="13"/>
       <rect class="c top2" x="298" y="392" width="304" height="13" rx="5"/>
@@ -91,10 +88,10 @@
       </g><g class="p-mug"><path class="d" d="M542 379q11 2.500 0 12"/><rect class="c" x="524" y="374" width="19" height="19" rx="4"/></g></g>
 
       <!-- the other person -->
-      <g id="them">
-        ${limbs('sleeve', [['M716 288L745 336L722 372', 20]])}
-        <g data-j="themLegB">${limbs('leg dark', [['M711 392L713 518', 25]])}<path class="k" d="M727 520h-26q-20 3 -24 ${GROUND - 520}h50z"/></g>
-        <g data-j="themLegA">${limbs('leg dark', [['M688 392L684 518', 25]])}<path class="k" d="M698 520h-26q-20 3 -24 ${GROUND - 520}h50z"/></g>
+      <g id="them" class="obj">
+        ${limbs(V, 'sleeve', [['M716 288L745 336L722 372', 20]])}
+        <g data-j="themLegB">${limbs(V, 'leg dark', [['M711 392L713 518', 25]])}<path class="k" d="M727 520h-26q-20 3 -24 ${GROUND - 520}h50z"/></g>
+        <g data-j="themLegA">${limbs(V, 'leg dark', [['M688 392L684 518', 25]])}<path class="k" d="M698 520h-26q-20 3 -24 ${GROUND - 520}h50z"/></g>
         <path class="c shirt" d="M669 268Q696 254 725 268C735 300 735 352 729 404H667C661 352 661 300 669 268Z"/>
         <path class="d" d="M706 334H731"/>
         <path class="c tn apron" d="M666 302H703L709 462Q709 472 699 472H668Q658 472 659 462Z"/>
@@ -105,47 +102,51 @@
           <circle class="c skin2" cx="696" cy="214" r="31"/>
           <path class="k" d="M728 215C732 190 716 171 692 172C674 173 662 186 662 201C672 192 686 190 698 196C708 201 712 212 716 223C722 225 727 221 728 215Z"/>
         </g>
-        ${limbs('sleeve', [['M686 286L655 336', 21], ['M655 336L628 301', 19, 'themFore']])}
+        ${limbs(V, 'sleeve', [['M686 286L655 336', 21], ['M655 336L628 301', 19, 'themFore']])}
         <g data-j="themFore">
-          ${limbs('spoon', [['M631 306L601 250', 4.5]])}
+          ${limbs(V, 'spoon', [['M631 306L601 250', 4.5]])}
           <ellipse class="c spoon" cx="596" cy="238" rx="10" ry="14.500" transform="rotate(-27 596 238)"/>
           <circle class="c skin2" cx="625" cy="298" r="10.500"/>
         </g>
       </g>
     </g>`;
 
-  window.DibsScenes.soft = (stage, opt) => {
+  const make = (V) => (stage, opt) => {
     stage.innerHTML = `
-      <div class="soft" style="height:${H0}px">
+      <div class="ink ink2" style="height:${H0}px; --iw: ${V.inner}px; --ic: ${V.color}; --dw: ${V.detail}px; --dc: ${V.dcolor}; --ow: ${2.6 + V.edge}px">
         <svg viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}" aria-hidden="true">
           <defs>
-            <clipPath id="soft-above"><rect x="-200" y="-400" width="${W0 + 400}" height="${GROUND + 400}"/></clipPath>
-            <filter id="soft-wob" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="1" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G"/></filter>
-            <radialGradient id="soft-wash"><stop offset="0" stop-color="#9fd8ff" stop-opacity="0.06"/><stop offset="0.72" stop-color="#5bbcf7" stop-opacity="0.12"/><stop offset="1" stop-color="#36abf3" stop-opacity="0.34"/></radialGradient>
-            <linearGradient id="soft-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3eee7"/><stop offset="1" stop-color="#ebe4da"/></linearGradient>
-            <filter id="soft-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.3  0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0.09 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-            <filter id="soft-lift" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#5a4632" flood-opacity="0.12"/></filter>
+            <clipPath id="ink-above"><rect x="-200" y="-400" width="${W0 + 400}" height="${GROUND + 400}"/></clipPath>
+            <filter id="ink-wob" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="1" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+            <filter id="ink-edge" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="${V.edge}" result="m"/><feFlood flood-color="#1d1d1f"/><feComposite in2="m" operator="in"/></filter>
+            <radialGradient id="ink-wash"><stop offset="0" stop-color="#36abf3" stop-opacity="0.03"/><stop offset="0.7" stop-color="#36abf3" stop-opacity="0.07"/><stop offset="1" stop-color="#36abf3" stop-opacity="0.16"/></radialGradient>
           </defs>
           <g class="art">
-          <rect class="wall" x="40" y="-60" width="924" height="${GROUND + 60}" rx="0"/>
-          <g class="dome" clip-path="url(#soft-above)"><circle class="wash" cx="${DOME.x}" cy="${DOME.y}" r="${DOME.r}"/></g>
-          ${FAR}${NEAR}
-          <g class="dome" clip-path="url(#soft-above)">
+          <g class="dome" clip-path="url(#ink-above)"><circle class="wash" cx="${DOME.x}" cy="${DOME.y}" r="${DOME.r}"/></g>
+          ${FAR()}${NEAR(V)}
+          <g class="dome" clip-path="url(#ink-above)">
             <circle class="pulse" cx="${DOME.x}" cy="${DOME.y}" r="${DOME.r}"/>
             <circle class="ring" cx="${DOME.x}" cy="${DOME.y}" r="${DOME.r}"/>
             <path class="shine" d="${arc(14, 34, DOME.r - 15)}${arc(40, 44, DOME.r - 15)}"/>
             <g class="fx"></g>
           </g>
-          <rect class="grain" x="40" y="-60" width="924" height="${GROUND + 60}" filter="url(#soft-grain)"/>
           </g>
         </svg>
         <div class="chips"></div>
       </div>`;
     const root = stage.firstElementChild;
+    // each object's outer outline: a copy of the object, grown by the edge width and filled with ink, drawn behind it
+    root.querySelectorAll('.obj').forEach((g) => {
+      const h = g.cloneNode(true);
+      h.removeAttribute('id'); h.classList.remove('obj'); h.classList.add('halo');
+      h.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+      h.querySelectorAll('.vapor').forEach((n) => n.remove());
+      g.before(h);
+    });
     const J = {};
     root.querySelectorAll('[data-j]').forEach((n) => (J[n.dataset.j] = J[n.dataset.j] || []).push(n));
     const rot = (name, a, cx, cy) => (J[name] || []).forEach((n) => n.setAttribute('transform', `rotate(${a.toFixed(2)} ${cx} ${cy})`));
-    const them = root.querySelector('#them'), domes = [...root.querySelectorAll('.dome')];
+    const them = root.querySelector('#them'), themHalo = them.previousElementSibling, domes = [...root.querySelectorAll('.dome')];
     const circles = [...root.querySelectorAll('.dome circle')], pulse = root.querySelector('.pulse'), shine = root.querySelector('.shine'), fx = root.querySelector('.fx'), art = root.querySelector('.art'), turb = root.querySelector('feTurbulence'), disp = root.querySelector('feDisplacementMap');
     let themX = 0, hit = 0, phase = 0, now = 0, wob = -1, boil = 0;
     const marks = []; // where a word hit the dome: two short lines that spread and fade
@@ -175,14 +176,14 @@
         phase += s.dt; now = s.t;
         const still = opt.reduce, tin = s.themIn;
         // Wobble (a lab slider, 0 to 100): the line bends and is redrawn a few times a second. 100 is the first version.
-        const amt = 0; // clean shapes: no wobble in this style
+        const amt = Math.min(1, Math.max(0, (+document.body.dataset.wobble || 0) / 100));
         if (amt !== wob) { wob = amt; art.style.filter = amt > 0 ? 'url(#ink-wob)' : ''; disp.setAttribute('scale', (5 * amt).toFixed(2)); }
         if (amt > 0 && !still && s.dt > 0 && (boil += s.dt) > 0.17) { boil = 0; turb.setAttribute('seed', String(2 + Math.floor(phase * 6) % 3)); }
         themX = (1 - tin) * 470;
-        them.style.visibility = tin > 0.001 ? 'visible' : 'hidden';
+        them.style.visibility = themHalo.style.visibility = tin > 0.001 ? 'visible' : 'hidden';
         // the cook walks in: legs swing from the hip, the body dips when they are apart, and it all settles on arrival
         const settle = Math.min(1, (1 - tin) * 5), swing = tin > 0 && tin < 1 ? Math.sin(tin * Math.PI * 4) * settle : 0;
-        them.setAttribute('transform', `translate(${themX.toFixed(1)} ${(Math.abs(swing) * 4.6).toFixed(1)})`);
+        for (const g of [them, themHalo]) g.setAttribute('transform', `translate(${themX.toFixed(1)} ${(Math.abs(swing) * 4.6).toFixed(1)})`);
         rot('themLegA', swing * 15, 700, 400); rot('themLegB', -swing * 15, 700, 400);
         // people move like people: a slow breath, a small nod with each phrase, the cook's spoon keeps time
         rot('youHead', still ? 0 : Math.sin(phase * 0.8) * 0.7 + (s.youTalks ? Math.sin(phase * 5.2) * 1.3 : 0), 268, 318);
@@ -210,4 +211,8 @@
       destroy() { stage.innerHTML = ''; },
     };
   };
+  // the variations: edge = how far the outer outline grows past the shape; inner lines get their own width and ink
+  window.DibsScenes.weight1 = make({ edge: 1.4, inner: 1.6, color: '#6b6b6e', detail: 1.4, dcolor: '#a3a3a6' });
+  window.DibsScenes.weight2 = make({ edge: 2.2, inner: 1.3, color: '#8a8a8d', detail: 1.2, dcolor: '#b5b5b8' });
+  window.DibsScenes.weight3 = make({ edge: 0.9, inner: 1.9, color: '#4a4a4d', detail: 1.6, dcolor: '#8e8e91' });
 })();
