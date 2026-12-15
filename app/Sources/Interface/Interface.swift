@@ -183,7 +183,10 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     }
 
     @objc private func openSettings() { settings.showInFront() }
-    @objc private func showCredits() { Credits.show() }
+    @objc private func showCredits() {
+        settings.showInFront()
+        NotificationCenter.default.post(name: .showAbout, object: true)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Without an icon, this is the only sign that Dibs opened.

@@ -22,6 +22,12 @@ final class SettingsWindow: NSWindow {
         center()
     }
 
+    /// Opens on the settings next time, not on About.
+    override func close() {
+        NotificationCenter.default.post(name: .showAbout, object: false)
+        super.close()
+    }
+
     func fit() {
         guard height > 0 else { return }
         let total = height + frame.height - contentLayoutRect.height

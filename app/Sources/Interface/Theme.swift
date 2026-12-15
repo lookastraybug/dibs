@@ -21,11 +21,12 @@ enum Theme: String, CaseIterable {
     }
 
     /// `heading` is the title of a setup step, `hero` the name on its first page.
-    enum TextRole { case body, headline, title, heading, hero, script }
+    enum TextRole { case small, body, headline, title, heading, hero, script }
 
     func font(_ role: TextRole) -> Font {
         guard let family else {
             return switch role {
+            case .small: .callout
             case .body: .body
             case .headline: .headline
             case .title: .title2
@@ -35,6 +36,7 @@ enum Theme: String, CaseIterable {
             }
         }
         return switch role {
+        case .small: .custom(family, size: 12)
         case .body: .custom(family, size: 13)
         case .headline: .custom(family, size: 13).bold()
         case .title: .custom(family, size: 17)

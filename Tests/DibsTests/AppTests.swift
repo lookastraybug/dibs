@@ -76,6 +76,24 @@ func theMenuStartsWithWhatCanBeDone(state: Dictation.State, first: String) {
     #expect(menu.menu.items.suffix(2).map(\.title) == ["Settings", "Quit Dibs"])
 }
 
+@Test func `the menu shows only the shortcut that starts dictation`() {
+    let folder = FileManager.default.temporaryDirectory
+    let dictation = Dictation(project: folder, folder: folder)
+    dictation.pretend(.ready)
+    let preferences = Preferences(), before = preferences.trigger
+    defer { preferences.trigger = before }
+    let menu = StatusMenu(dictation: dictation, preferences: preferences, openSettings: {}, openSetup: {})
+    for (trigger, key) in [(Trigger.keyboard, " "), (.trackpad, ""), (.fn, "")] {
+        preferences.trigger = trigger
+        menu.menuNeedsUpdate(menu.menu)
+        #expect(menu.menu.items.first { $0.title == "Start Dictation" }?.keyEquivalent == key)
+    }
+    preferences.trigger = .trackpad
+    #expect(preferences.keys.isEmpty)
+    preferences.trigger = .fn
+    #expect(preferences.keys == [.fn])
+}
+
 @Test func `live words count once two updates agree`() {
     #expect(agreed("look at the", "look at the login page") == "look at the")
     #expect(agreed("look at the lock", "look at the login page") == "look at the")

@@ -66,11 +66,12 @@ final class Preferences {
     var customKey = UserDefaults.standard.data(forKey: "customKey").flatMap { try? JSONDecoder().decode(TalkKey.self, from: $0) } {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(customKey), forKey: "customKey") }
     }
-    /// The key that starts a dictation. ⌥ Space keeps working beside the trackpad and fn, until a key is chosen.
+    /// The key that starts a dictation. Only the chosen way works, so the menu shows what really starts it.
     var keys: [TalkKey] {
         switch trigger {
-        case .keyboard, .trackpad: [.optionSpace]
-        case .fn: [.optionSpace, .fn]
+        case .keyboard: [.optionSpace]
+        case .trackpad: []
+        case .fn: [.fn]
         case .custom: [customKey ?? .optionSpace]
         }
     }

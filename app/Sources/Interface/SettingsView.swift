@@ -7,6 +7,7 @@ struct SettingsView: View {
     let setUpVoice: () -> Void
     let resize: (CGFloat) -> Void
     @State private var isGlobeFree = GlobeKey.isFree
+    @State private var showsAbout = false
     @Environment(\.accessibilityReduceMotion) private var still
 
     private var theme: Theme { preferences.theme }
@@ -14,12 +15,12 @@ struct SettingsView: View {
     var body: some View {
         VStack(spacing: 0) {
             Header(level: dictation.state == .listening ? dictation.level : 0)
-            if theme == .native {
-                Form { groups }.formStyle(.grouped).scrollDisabled(true)
-            } else {
-                VStack(spacing: 16) { groups }.labeledContentStyle(ThemedRow()).padding(20)
+            Group {
+                if showsAbout { cards { SettingsGroup { About() } } } else { cards { groups } }
             }
-            AboutLine().padding(.bottom, 14).padding(.top, theme == .native ? -6 : -8)
+            .transition(still ? .opacity : .opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
+            AboutLine(showsAbout: showsAbout) { show(about: !showsAbout) }
+                .padding(.bottom, 14).padding(.top, theme == .native ? -6 : -8)
         }
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { resize($0 + (theme == .sky ? 8 : 0)) }
@@ -32,6 +33,20 @@ struct SettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             login.refresh()
             isGlobeFree = GlobeKey.isFree
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .showAbout)) { show(about: $0.object as? Bool ?? true) }
+    }
+
+    private func show(about: Bool) {
+        guard about != showsAbout else { return }
+        withAnimation(still ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35)) { showsAbout = about }
+    }
+
+    @ViewBuilder private func cards(@ViewBuilder _ content: () -> some View) -> some View {
+        if theme == .native {
+            Form { content() }.formStyle(.grouped).scrollDisabled(true)
+        } else {
+            VStack(spacing: 16) { content() }.labeledContentStyle(ThemedRow()).padding(20)
         }
     }
 
@@ -170,8 +185,30 @@ private struct Header: View {
     }
 }
 
-/// The version, and a link to the credits the model licenses ask for.
+extension Notification.Name {
+    /// Turns Settings to the About card, or back when the object is false.
+    static let showAbout = Notification.Name("showAbout")
+}
+
+/// Who made Dibs and what is inside it, in place of the settings.
+private struct About: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Text(Credits.text)
+            .font(theme.font(.small))
+            .multilineTextAlignment(.center)
+            .lineSpacing(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+    }
+}
+
+/// The version, and the way to the credits the model licenses ask for, or back from them.
 private struct AboutLine: View {
+    let showsAbout: Bool
+    let action: () -> Void
     @Environment(\.theme) private var theme
     @State private var isHovered = false
 
@@ -179,11 +216,11 @@ private struct AboutLine: View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         HStack(spacing: 4) {
             Text("Dibs \(version) ·")
-            Button("About", action: Credits.show)
+            Button(showsAbout ? "Back" : "About", action: action)
                 .buttonStyle(.plain)
                 .underline(isHovered)
                 .onHover { isHovered = $0 }
-                .focusable()
+                .keyboardShortcut(showsAbout ? .cancelAction : nil)
         }
         .font(theme.font(.body).weight(.regular))
         .foregroundStyle(.secondary)
