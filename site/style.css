@@ -281,7 +281,7 @@ details p { margin: 10px 0 0; color: var(--muted); max-width: 620px; }
 
 /* Plain pages (Privacy, Credits): the brand, the left edge and the footer sit exactly where they are on the home page */
 
-.inner { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: radial-gradient(110% 70% at 70% 0%, #fbfaf8 0%, #f3f2f0 60%, #ebeae8 100%) fixed; --edge: max(40px, 5vw); }
+.inner { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: radial-gradient(110% 70% at 70% 0%, #fbfaf8 0%, #f3f2f0 60%, #ebeae8 100%); --edge: max(40px, 5vw); }
 .bar { display: flex; align-items: center; justify-content: space-between; height: 26px; margin: 28px 0 0; padding: 0 var(--edge); }
 .bar .button { min-height: 40px; padding: 10px 18px; gap: 8px; margin-right: -4px; }
 .page { flex: 1; width: 100%; max-width: calc(620px + 2 * var(--edge)); box-sizing: border-box; padding: clamp(56px, 12vh, 120px) var(--edge) 96px; }
@@ -290,7 +290,7 @@ details p { margin: 10px 0 0; color: var(--muted); max-width: 620px; }
 .page section { margin-top: 56px; }
 .page h2 { margin: 0 0 14px; }
 .page p { margin: 0; color: var(--ink-2); }
-.page section p + p, .page section ul + p { margin-top: 14px; }
+.page section p + p, .page section ul + p, .page section p + ul { margin-top: 14px; }
 .page ul { list-style: none; margin: 0; padding: 0; }
 .page li { position: relative; margin: 0; padding: 0 0 0 20px; color: var(--ink-2); }
 .page li + li { margin-top: 10px; }
@@ -300,9 +300,10 @@ details p { margin: 10px 0 0; color: var(--muted); max-width: 620px; }
 .page .rows li + li { margin-top: 16px; }
 .page .rows a { display: block; margin-bottom: 2px; font-weight: 600; color: var(--ink); }
 .page .rows span { color: var(--muted); }
+.page .rows span a { display: inline; margin: 0; font-weight: inherit; color: inherit; text-decoration: underline; text-decoration-color: rgba(0, 0, 0, 0.18); text-underline-offset: 3px; }
 .page a { text-decoration: underline; text-decoration-color: rgba(0, 0, 0, 0.18); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .page .rows a { text-decoration: none; }
-.page .note { margin-top: 56px; color: var(--faint); }
+.page .note { margin-top: 56px; color: var(--muted); }
 .page section .note { margin-top: 0; }
 .inner .foot { padding: 0 var(--edge) 24px; }
 .inner .foot nav { display: flex; gap: 20px; padding: 0; }

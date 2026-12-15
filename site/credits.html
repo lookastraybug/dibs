@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Credits: Dibs</title>
+<meta name="description" content="The open models, code and type that Dibs is built on.">
 <meta property="og:title" content="Credits: Dibs">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://dibs.straybug.com/credits.html">
@@ -33,23 +34,36 @@
   <p class="intro">Dibs is built on open models and code.</p>
 
   <section>
-    <h2>Models and code</h2>
+    <h2>Models</h2>
+    <p>Dibs downloads these from Hugging Face on first launch.</p>
     <ul class="rows">
-      <li><a href="https://huggingface.co/BUT-FIT/DiCoW_v3_3">DiCoW v3.3</a><span>by BUT Speech@FIT, CC BY 4.0. It is built on Whisper large-v3-turbo by OpenAI, MIT.</span></li>
-      <li><a href="https://huggingface.co/FluidInference/ls-eend-coreml">LS-EEND</a><span>Core ML version by FluidInference, MIT.</span></li>
-      <li><a href="https://huggingface.co/FluidInference/speaker-diarization-coreml">Speaker embeddings</a><span>Core ML version by FluidInference, CC BY 4.0.</span></li>
-      <li><a href="https://github.com/FluidInference/FluidAudio">FluidAudio</a><span>by FluidInference, Apache 2.0.</span></li>
+      <li><a href="https://huggingface.co/BUT-FIT/DiCoW_v3_3">DiCoW v3.3</a><span>by BUT Speech@FIT, built on Whisper large-v3-turbo by OpenAI. CC BY 4.0. Dibs uses an <a href="https://huggingface.co/aryabhushan/dibs-dicow-8bit">8-bit copy converted to MLX</a>.</span></li>
+      <li><a href="https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml">Parakeet TDT 0.6B v3</a><span>by NVIDIA, Core ML version by Fluid Inference. CC BY 4.0.</span></li>
+      <li><a href="https://huggingface.co/FluidInference/ls-eend-coreml">LS-EEND</a><span>by Di Liang and Xiaofei Li, Westlake University, Core ML version hosted by Fluid Inference. MIT.</span></li>
+      <li><a href="https://huggingface.co/FluidInference/speaker-diarization-coreml">WeSpeaker ResNet34-LM</a><span>by WeSpeaker and pyannote, Core ML version by Fluid Inference. CC BY 4.0.</span></li>
+      <li><a href="https://huggingface.co/FluidInference/speaker-diarization-coreml">pyannote segmentation 3.0</a><span>by pyannote, CNRS, Core ML version by Fluid Inference. MIT.</span></li>
+      <li><a href="https://huggingface.co/FluidInference/silero-vad-coreml">Silero VAD</a><span>by Silero, Core ML version by Fluid Inference. MIT.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Code</h2>
+    <ul class="rows">
+      <li><a href="https://github.com/FluidInference/FluidAudio">FluidAudio</a><span>by Fluid Inference. Apache 2.0.</span></li>
+      <li><a href="https://github.com/ml-explore/mlx-swift">MLX Swift</a><span>by ml-explore. MIT.</span></li>
+      <li><a href="https://sparkle-project.org">Sparkle</a><span>for updates. MIT.</span></li>
+      <li><a href="https://github.com/apple/swift-numerics">Swift Numerics</a><span>by Apple. Apache 2.0.</span></li>
     </ul>
   </section>
 
   <section>
     <h2>Type</h2>
     <ul class="rows">
-      <li><a href="https://allo.joshpuckett.me">Allo</a><span>by Josh Puckett, SIL Open Font License 1.1.</span></li>
+      <li><a href="https://allo.joshpuckett.me">Allo</a><span>by Josh Puckett. SIL Open Font License 1.1.</span></li>
     </ul>
   </section>
 
-  <p class="note">[To confirm against the shipped build, including the MLX Swift port.]</p>
+  <p class="note">Full license texts are in <a href="https://github.com/lookastraybug/dibs/blob/main/THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</p>
 </main>
 
 <footer class="foot">
