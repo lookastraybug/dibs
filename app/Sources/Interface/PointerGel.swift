@@ -101,59 +101,47 @@ struct PointerGelView: View {
     }
 }
 
-/// The mark beside the pointer, in the look of the theme. `fill` is how far the press has come, `level` my voice.
+/// The Dibs mark beside the pointer, as it looks in the theme, in a soft glow. `fill` is how far the press has come, and
+/// the glow grows with it. While I talk, `level` is my voice and the glow breathes with it.
 struct PointerMark: View {
     let fill: Double
     var level = 0.0
     var isGrey = false
+    @State private var breath = 0.0
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var still
 
-    var body: some View {
+    private var glow: Color {
         let accent = Color(theme.colors.accent)
-        Group {
-            switch theme {
-            case .native: glass(accent)
-            case .aqua: Gel(fill: fill).frame(width: 22, height: 22).shadow(color: accent.opacity(0.8 * level), radius: 4 + 6 * level)
-            case .sky: sky(accent)
-            }
+        return switch theme {
+        case .native: accent
+        case .aqua: accent.mix(with: .cyan, by: 0.15)
+        case .sky: accent.mix(with: .white, by: 0.35)
         }
-        .grayscale(isGrey ? 1 : 0)
-        .opacity(isGrey ? 0.7 : still && fill == 1 ? 0.7 + 0.3 * level : 1)
-        .scaleEffect(still ? 1 : 1 + 0.25 * level)
-        .animation(.easeOut(duration: 0.15), value: level)
     }
 
-    /// Liquid Glass, with a ring that fills while I press and the menu bar mark inside.
-    private func glass(_ accent: Color) -> some View {
+    var body: some View {
+        let isListening = fill >= 1 && !isGrey
+        // How strong the glow is: it grows with the press, then follows my voice.
+        let strength = isGrey ? 0.15 : isListening ? 0.5 + 0.15 * breath + 0.35 * level : 0.15 + 0.6 * fill
         ZStack {
-            ring(accent).padding(3)
-            if let mark = NSImage(named: "DibsMenuReadyTemplate") {
-                Image(nsImage: mark).renderingMode(.template).resizable().interpolation(.high).frame(width: 19, height: 19).foregroundStyle(fill == 1 ? accent : .primary)
-            }
+            Circle()
+                .fill(glow)
+                .frame(width: 30, height: 30)
+                .scaleEffect(still ? 1.3 : 0.9 + 0.9 * strength)
+                .blur(radius: 6 + 8 * strength)
+                .opacity(min(1, 1.3 * strength))
+            Mark(size: 32)
+                .scaleEffect(still ? 1 : 1 + 0.08 * level)
         }
-        .frame(width: 30, height: 30)
-        .glassEffect(.regular, in: .circle)
-    }
-
-    /// Frosted, with a white rim and the gel inside.
-    private func sky(_ accent: Color) -> some View {
-        ZStack {
-            Circle().fill(.ultraThinMaterial)
-            Circle().fill(EllipticalGradient(colors: [.white.opacity(0.7), .clear], center: .init(x: 0.3, y: 0), endRadiusFraction: 0.7))
-            ring(accent).padding(2.5)
-            Gel(fill: 1).frame(width: 17, height: 17).opacity(fill == 1 ? 1 : 0.35)
-            Circle().strokeBorder(.white.opacity(0.8))
-        }
-        .frame(width: 28, height: 28)
-        .shadow(color: Color(red: 0, green: 0.1, blue: 0.3).opacity(0.3), radius: 4, y: 2)
-    }
-
-    @ViewBuilder private func ring(_ accent: Color) -> some View {
-        if still {
-            Circle().stroke(accent, lineWidth: 2).opacity(fill)
-        } else {
-            Circle().trim(from: 0, to: fill).stroke(accent, style: StrokeStyle(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90))
+        .frame(width: 80, height: 80)  // Room for the glow at its largest, so it is never cut off.
+        .saturation(isGrey ? 0 : 1)
+        .opacity(isGrey ? 0.7 : 1)
+        .animation(.easeOut(duration: 0.12), value: level)
+        .animation(.easeOut(duration: 0.25), value: isGrey)
+        .onChange(of: isListening, initial: true) { _, isListening in
+            guard isListening, !still else { return breath = 0 }
+            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { breath = 1 }
         }
     }
 }

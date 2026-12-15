@@ -82,8 +82,13 @@ enum Screens {
     /// The gel beside the pointer: filling up, full, and after a problem.
     private static func gels(theme: Theme) -> NSWindow {
         let window = NSPanel.overlay()
-        window.contentView = NSHostingView(rootView: HStack(spacing: 24) {
-            ForEach([0, 0.3, 0.6, 1], id: \.self) { PointerMark(fill: $0, level: $0 == 1 ? 0.5 : 0) }
+        window.contentView = NSHostingView(rootView: HStack(spacing: 4) {
+            // Holding, listening quietly and loudly, letting go, and a problem.
+            PointerMark(fill: 0.2)
+            PointerMark(fill: 0.7)
+            PointerMark(fill: 1, level: 0.1)
+            PointerMark(fill: 1, level: 0.9)
+            PointerMark(fill: 1).scaleEffect(0.6).opacity(0.4)
             PointerMark(fill: 1, isGrey: true)
         }
         .padding(24).themed(theme))
