@@ -80,6 +80,14 @@
     layout();
   }
 
+  // Wobble: only the Ink line scene uses it
+  function setWobble(name) {
+    body.dataset.wobble = name; store.set('wobble', name);
+    document.querySelectorAll('.lab [data-wobble]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wobble === name)));
+  }
+  setWobble(pick(q.get('wobble') || store.get('wobble'), ['soft', 'off']));
+  document.querySelectorAll('.lab [data-wobble]').forEach((b) => b.addEventListener('click', () => setWobble(b.dataset.wobble)));
+
   // ---------- controls ----------
   function setPlaying(on) {
     playing = on;

@@ -15,6 +15,7 @@ body.no-lab { --lab: 0px; }
   font-size: 12.5px; line-height: 1;
 }
 .no-lab .lab { display: none; }
+body:not([data-scene="ink"]) .lab-wobble { display: none; }
 .lab-note { margin-right: auto; opacity: 0.5; white-space: nowrap; }
 .lab-group { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, 0.09); }
 .lab-name { padding: 0 8px 0 8px; opacity: 0.5; }
@@ -176,6 +177,8 @@ body.own-typed .dock > .typed { display: none; }
   .lab { flex-wrap: wrap; align-content: center; gap: 5px 8px; padding: 0 8px; font-size: 11.5px; }
   .lab-note, .lab-name { display: none; }
   .lab-group { width: 100%; }
+  body[data-scene="ink"] .lab-wobble { width: calc(42% - 4px); }
+  body[data-scene="ink"] .lab-wobble + .lab-group { width: calc(58% - 4px); }
   .lab button { flex: 1; padding: 7px 2px; }
   .screen {
     grid-template-columns: 1fr;

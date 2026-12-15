@@ -119,8 +119,10 @@
         <svg viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}" aria-hidden="true">
           <defs>
             <clipPath id="ink-above"><rect x="-200" y="-400" width="${W0 + 400}" height="${GROUND + 400}"/></clipPath>
+            <filter id="ink-wob" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
             <radialGradient id="ink-wash"><stop offset="0" stop-color="#36abf3" stop-opacity="0.03"/><stop offset="0.7" stop-color="#36abf3" stop-opacity="0.07"/><stop offset="1" stop-color="#36abf3" stop-opacity="0.16"/></radialGradient>
           </defs>
+          <g class="art">
           <g class="dome" clip-path="url(#ink-above)"><circle class="wash" cx="${DOME.x}" cy="${DOME.y}" r="${DOME.r}"/></g>
           ${FAR}${NEAR}
           <g class="dome" clip-path="url(#ink-above)">
@@ -128,6 +130,7 @@
             <circle class="ring" cx="${DOME.x}" cy="${DOME.y}" r="${DOME.r}"/>
             <path class="shine" d="${arc(14, 34, DOME.r - 15)}${arc(40, 44, DOME.r - 15)}"/>
             <g class="fx"></g>
+          </g>
           </g>
         </svg>
         <div class="chips"></div>
@@ -137,8 +140,8 @@
     root.querySelectorAll('[data-j]').forEach((n) => (J[n.dataset.j] = J[n.dataset.j] || []).push(n));
     const rot = (name, a, cx, cy) => (J[name] || []).forEach((n) => n.setAttribute('transform', `rotate(${a.toFixed(2)} ${cx} ${cy})`));
     const them = root.querySelector('#them'), domes = [...root.querySelectorAll('.dome')];
-    const circles = [...root.querySelectorAll('.dome circle')], pulse = root.querySelector('.pulse'), shine = root.querySelector('.shine'), fx = root.querySelector('.fx');
-    let themX = 0, hit = 0, phase = 0, now = 0;
+    const circles = [...root.querySelectorAll('.dome circle')], pulse = root.querySelector('.pulse'), shine = root.querySelector('.shine'), fx = root.querySelector('.fx'), art = root.querySelector('.art'), turb = root.querySelector('feTurbulence');
+    let themX = 0, hit = 0, phase = 0, now = 0, wob = null, boil = 0, frame = 0;
     const marks = []; // where a word hit the dome: two short lines that spread and fade
     const words = window.DibsWords2D(root.querySelector('.chips'), {
       mouth: (who) => (who === 'you' ? [312, 300] : [660 + themX, 232]),
@@ -165,6 +168,10 @@
       update(s) {
         phase += s.dt; now = s.t;
         const still = opt.reduce, tin = s.themIn;
+        // Wobble (a lab choice): off, or a soft one where the line bends a little and is redrawn about three times a second
+        const want = document.body.dataset.wobble === 'off' ? '' : 'url(#ink-wob)';
+        if (want !== wob) { wob = want; art.style.filter = want; }
+        if (want && !still && s.dt > 0 && (boil += s.dt) > 0.34) { boil = 0; turb.setAttribute('seed', String(3 + (++frame % 3))); }
         themX = (1 - tin) * 470;
         them.style.visibility = tin > 0.001 ? 'visible' : 'hidden';
         // the cook walks in: legs swing from the hip, the body dips when they are apart, and it all settles on arrival
