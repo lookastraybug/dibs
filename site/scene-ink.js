@@ -31,11 +31,9 @@
       <path class="sec" data-j="sec" d="M636 109V86"/>
       <circle class="dot" cx="636" cy="104" r="2.4"/>
       <!-- lamp -->
-      <rect class="c" x="426" y="6" width="28" height="9" rx="4.500"/>
-      <path class="l" d="M440 15V78"/>
-      <path class="c" d="M429 114a11 10 0 0 0 22 0z"/>
-      <path class="c" d="M410 114L423 82Q440 73 457 82L470 114Z"/>
-      <path class="d" d="M417 133l-6 13M440 138v14M463 133l6 13"/>
+      <path class="l" d="M474 -6V140"/>
+      <path class="c" d="M444 178L457 142Q474 133 491 142L504 178Z"/>
+      <path class="l" d="M452 194l-7 15M474 196v17M496 194l7 15"/>
       <!-- shelf -->
       <rect class="c" x="772" y="238" width="188" height="9" rx="4.500"/>
       <path class="l" d="M792 247v14M940 247v14"/>
