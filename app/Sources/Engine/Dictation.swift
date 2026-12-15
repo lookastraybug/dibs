@@ -102,6 +102,9 @@ final class Dictation {
     }
 
     var canRecordVoice: Bool { state == .ready || state == .needsVoice }
+    /// The voice can be set up as soon as its models are here, while DiCoW still downloads.
+    var canSetUpVoice: Bool { (session != nil || isPretending) && (canRecordVoice || state == .needsModels) }
+    private var isPretending = false
 
     func load() async {
         guard download.isDone else {
@@ -122,7 +125,7 @@ final class Dictation {
                 }
             } else {
                 async let loading = loadRecognizer()
-                session = try await ListeningSession(folder: folder, models: models)
+                if let loaded = self.session { session = loaded } else { session = try await ListeningSession(folder: folder, models: models) }
                 recognizer = try await loading
             }
             self.recognizer = recognizer
@@ -140,11 +143,23 @@ final class Dictation {
         guard state == .needsModels else { return }
         problem = nil
         do {
-            try await download.get()
+            try await download.get { [weak self] in await self?.loadListening() }
+            // Not in the middle of reading.
+            while [.startingMicrophone, .recordingVoice, .checkingVoice].contains(state) { try? await Task.sleep(for: .milliseconds(300)) }
             await load()
         } catch is CancellationError {
         } catch {
             problem = explain(error)
+        }
+    }
+
+    /// Only what setting up the voice needs.
+    private func loadListening() async {
+        guard session == nil else { return }
+        do {
+            session = try await ListeningSession(folder: folder, models: project.appending(path: "models"))
+        } catch {
+            log.error("listening models: \(error, privacy: .public)")
         }
     }
 
@@ -233,7 +248,7 @@ final class Dictation {
 
     /// Listens while I read the script, until it has heard enough. Returns whether my voice is set up.
     func setUpVoice() async -> Bool {
-        guard canRecordVoice, let session else { return false }
+        guard canSetUpVoice, let session else { return false }
         let task = Task { await setUpVoice(session) }
         settingUp = task
         return await task.value
@@ -259,7 +274,7 @@ final class Dictation {
             if playsInstead == nil { await microphone.stop() }
             state = .checkingVoice
             try await session.enroll(clip)
-            state = .ready
+            state = recognizer == nil ? before : .ready
             log.notice("voice set up: \(clip.duration, format: .fixed(precision: 1)) s, \(self.reading.read) of \(self.reading.words.count) words")
             return true
         } catch {
@@ -515,8 +530,10 @@ nonisolated func agreed(_ first: String, _ second: String) -> String {
 
 extension Dictation {
     /// Looks like this, for taking pictures of the screens. Nothing is listening.
-    func pretend(_ state: State, level: Double = 0, liveText: String = "", wordsRead: Int = 0) {
+    func pretend(_ state: State, level: Double = 0, liveText: String = "", wordsRead: Int = 0, problem: String? = nil) {
         self.state = state
+        self.problem = problem
+        isPretending = true
         self.level = level
         self.liveText = liveText
         showsLiveText = !liveText.isEmpty

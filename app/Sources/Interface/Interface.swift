@@ -73,13 +73,8 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
                 self?.openSetup()
             }
         }
-        follow({ [setup] in setup.step }) { [weak self] step in
-            guard let self, setupWindow.isVisible else { return }
-            titleSetup()
-            if step == .typing, dictation.canType { setupWindow.close() }
-        }
-        follow({ [dictation] in dictation.canType }) { [weak self, setup] canType in
-            if canType, setup.step == .typing { self?.setupWindow.close() }
+        follow({ [dictation] in dictation.canType }) { [setup] canType in
+            if canType, setup.step == .typing { setup.next() }
         }
     }
 
@@ -126,14 +121,9 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     }
 
     private func openSetup(onlyVoice: Bool = false) {
-        setup.isOnlyVoice = onlyVoice
-        titleSetup()
+        setup.open(onlyVoice: onlyVoice)
+        setupWindow.title = onlyVoice ? "My Voice" : "Set Up Dibs"
         setupWindow.showInFront()
-    }
-
-    private func titleSetup() {
-        setupWindow.title = setup.isOnlyVoice ? "My Voice" : "Set Up Dibs"
-        setupWindow.subtitle = setup.isOnlyVoice ? "" : "\(setup.step.rawValue) of 3"
     }
 
     /// Opens the settings for a moment. Returns what the menu offers, and whether the settings were fully on screen.

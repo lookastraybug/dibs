@@ -38,6 +38,8 @@ final class ModelDownload {
 
     /// From 0 to 1, or nil when nothing is downloading.
     private(set) var progress: Double?
+    /// For pictures of the screens.
+    func pretend(_ progress: Double?) { self.progress = progress }
     /// Everything is here, and is being made ready.
     private(set) var isPreparing = false
     private let folder: URL
@@ -73,7 +75,8 @@ final class ModelDownload {
     }
 
     /// Returns when everything the app needs is here. Throws `CancellationError` after `cancel()`.
-    func get() async throws { try await run { try await self.getAll() } }
+    /// `listening` runs once the models for live text and voices are here, before DiCoW.
+    func get(listening: @escaping () async -> Void = {}) async throws { try await run { try await self.getAll(listening) } }
 
     /// Gets the original DiCoW, for full precision.
     func getFull() async throws { try await run { try await self.getOriginal(from: 0) } }
@@ -101,13 +104,14 @@ final class ModelDownload {
         getting?.cancel()
     }
 
-    private func getAll() async throws {
+    private func getAll(_ listening: () async -> Void) async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try needSpace(3)
         try await ListeningSession.getModels(in: folder) { part in
             Task { @MainActor in self.report(part * (1 - Self.dicowShare)) }
         }
         try Task.checkCancellation()
+        await listening()
         guard !hasFull, !isHere(standard) else { return }
         do {
             try await getSmall()

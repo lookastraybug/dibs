@@ -108,7 +108,7 @@ struct SettingsView: View {
 }
 
 /// Click it, then press the keys. Escape keeps the old ones.
-private struct KeyRecorder: View {
+struct KeyRecorder: View {
     @Bindable var preferences: Preferences
     @State private var watching: Any?
     /// A modifier that was pressed and may be meant alone.
@@ -190,7 +190,7 @@ private struct Header: View {
 }
 
 /// A tiny screen that shows the chosen indicator at work.
-private struct IndicatorPreview: View {
+struct IndicatorPreview: View {
     let display: Display
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var scheme
