@@ -113,6 +113,12 @@ More in [app](results/app.md) and [native-port](results/native-port.md).
 - Dictations are not saved.
 - The voice setup recording and your voiceprint stay in `~/Library/Application Support/Dibs`, with the models. The voiceprint keeps learning from dictations where nobody else is heard.
 
+## Uninstall
+
+1. Turn off Open at login in Settings, then quit Dibs from its menu.
+2. Drag Dibs from Applications to the Trash.
+3. In Finder, choose Go > Go to Folder, enter `~/Library/Application Support/Dibs`, and move that folder to the Trash. It holds the models, your voice recording and your voiceprint.
+
 ## Build from source
 
 Needs macOS 26 or later, and Xcode 26 or later with its Metal toolchain.
