@@ -37,7 +37,7 @@ app/rehearse.sh enroll.m4a clip.m4a  # the same, with real key presses and typin
 
 ## Privacy
 
-Audio and text stay on the Mac. Dibs goes online only to download the models. It keeps the voice setup recording and a voiceprint in its own folder in Application Support. The voiceprint also learns from dictations where nobody else is heard. Dictations are not saved unless Keep audio is on, and that also records anyone else in the room, so ask them first. Git ignores recordings, voiceprints and models.
+Audio and text stay on the Mac. Dibs goes online only to download the models. It keeps the voice setup recording and a voiceprint in its own folder in Application Support. The voiceprint also learns from dictations where nobody else is heard. Dictations are not saved. Git ignores recordings, voiceprints and models.
 
 ## Results
 

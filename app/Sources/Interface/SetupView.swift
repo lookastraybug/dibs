@@ -187,7 +187,7 @@ private struct LookStep: View {
 
     var body: some View {
         Text("How it looks").font(theme.font(.title)).accessibilityAddTraits(.isHeader)
-        Cards(preferences.displays, selection: $preferences.display) { IndicatorPreview(display: $0).scaleEffect(1.5) } label: { $0.label }
+        Cards(Display.allCases, selection: $preferences.display) { IndicatorPreview(display: $0).scaleEffect(1.5) } label: { $0.label }
         Cards(Theme.allCases, selection: $preferences.theme) { ThemePreview(look: $0) } label: { $0.label }
     }
 }

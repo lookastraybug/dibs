@@ -112,34 +112,11 @@ enum Rehearsal {
     static func settings(dictation: Dictation, preferences: Preferences, interface: Interface) async throws {
         dictation.pretend(.ready)
         let window = interface.settings
-        UserDefaults.standard.set(false, forKey: "showsAdvanced")
         for theme in Theme.allCases {
             preferences.theme = theme
             window.showInFront()
             try await Task.sleep(for: .seconds(1))
-            let top = window.frame.maxY, row = window.frame.minY + (theme == .sky ? 48 : 40)
-            for (name, x) in [("label", window.frame.minX + 70), ("middle", window.frame.midX), ("chevron", window.frame.maxX - 50)] {
-                // Opened with a click on one part of the row, and closed again with the same click.
-                let place = CGPoint(x: x, y: row), closed = window.frame.height
-                let local = window.convertPoint(fromScreen: place)
-                var heights: [Int] = [], states: [Bool] = []
-                for _ in 0..<2 {
-                    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                        guard let event = NSEvent.mouseEvent(
-                            with: type, location: CGPoint(x: local.x, y: local.y + window.frame.height - closed), modifierFlags: [],
-                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0,
-                            clickCount: 1, pressure: 1) else { continue }
-                        NSApp.postEvent(event, atStart: false)
-                        try await Task.sleep(for: .milliseconds(30))
-                    }
-                    for _ in 0..<8 {
-                        heights.append(Int(window.frame.height))
-                        try await Task.sleep(for: .milliseconds(50))
-                    }
-                    states.append(UserDefaults.standard.bool(forKey: "showsAdvanced"))
-                }
-                print("\(theme.label), Advanced clicked on its \(name): open \(states), heights \(heights), top moved \(window.frame.maxY - top)")
-            }
+            print("\(theme.label): height \(Int(window.frame.height)), fully on screen \(NSScreen.screens.contains { $0.frame.contains(window.frame) })")
         }
         preferences.theme = .native
         window.close()
@@ -151,6 +128,9 @@ enum Rehearsal {
         interface.item.isVisible = true  // Like someone putting it back from outside.
         try await Task.sleep(for: .seconds(0.5))
         print("back: setting \(preferences.showsInMenuBar)")
+        preferences.showsInMenuBar = false
+        preferences.display = .icon
+        print("icon only chosen while hidden: icon \(interface.item.isVisible), setting \(preferences.showsInMenuBar)")
         preferences.showsInMenuBar = false
         print("OPEN")
         fflush(stdout)

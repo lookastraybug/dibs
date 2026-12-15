@@ -7,7 +7,6 @@ struct SettingsView: View {
     let setUpVoice: () -> Void
     let resize: (CGFloat) -> Void
     @State private var isGlobeFree = GlobeKey.isFree
-    @AppStorage("showsAdvanced") private var showsAdvanced = false
     @Environment(\.accessibilityReduceMotion) private var still
 
     private var theme: Theme { preferences.theme }
@@ -40,7 +39,7 @@ struct SettingsView: View {
             LabeledContent("Listening indicator") {
                 HStack(spacing: 10) {
                     IndicatorPreview(display: preferences.display)
-                    Choice("Listening indicator", $preferences.display, of: preferences.displays, hidesTitle: true, \.label)
+                    Choice("Listening indicator", $preferences.display, of: Display.allCases, hidesTitle: true, \.label)
                 }
             }
             Choice("Shortcut", $preferences.trigger, \.label)
@@ -57,33 +56,15 @@ struct SettingsView: View {
             Switch("Open at login", Binding { login.isOn } set: { login.set($0) })
         }
         SettingsGroup {
-            Button { showsAdvanced.toggle() } label: {
-                HStack(spacing: 8) {
-                    Text("Advanced")
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(showsAdvanced ? 90 : 0))
-                        .animation(still ? nil : .easeInOut(duration: 0.2), value: showsAdvanced)
-                }
-                .frame(minHeight: 24)
-                .contentShape(.rect.inset(by: -10))
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(showsAdvanced ? "Expanded" : "Collapsed")
-            if showsAdvanced {
-                LabeledContent("My voice") {
-                    HStack(spacing: 10) {
-                        if let date = dictation.voiceDate {
-                            Text(date, format: .dateTime.day().month().year()).foregroundStyle(.secondary)
-                        }
-                        Button("Set Up Again…", action: setUpVoice).themedButton().disabled(!dictation.canRecordVoice)
+            LabeledContent("My voice") {
+                HStack(spacing: 10) {
+                    if let date = dictation.voiceDate {
+                        Text(date, format: .dateTime.day().month().year()).foregroundStyle(.secondary)
                     }
+                    Button("Set Up Again…", action: setUpVoice).themedButton().disabled(!dictation.canRecordVoice)
                 }
-                model
-                Switch("Keep recordings", $dictation.keepsAudio)
             }
+            model
         }
     }
 

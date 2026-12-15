@@ -52,7 +52,10 @@ enum TextAppears: String, CaseIterable {
 @Observable
 final class Preferences {
     var display = saved("display") ?? Display.pill {
-        didSet { UserDefaults.standard.set(display.rawValue, forKey: "display") }
+        didSet {
+            UserDefaults.standard.set(display.rawValue, forKey: "display")
+            if display == .icon, !showsInMenuBar { showsInMenuBar = true }  // The icon is what shows.
+        }
     }
     var trigger = saved("trigger") ?? Trigger.keyboard {
         didSet { UserDefaults.standard.set(trigger.rawValue, forKey: "trigger") }
@@ -81,8 +84,6 @@ final class Preferences {
             if !showsInMenuBar, display == .icon { display = .pill }  // Or nothing would show at all.
         }
     }
-    /// What can be shown while dictating.
-    var displays: [Display] { Display.allCases.filter { $0 != .icon || showsInMenuBar } }
 
     var theme = saved("theme") ?? Theme.native {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: "theme") }

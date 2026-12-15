@@ -26,11 +26,7 @@ enum Screens {
             }
             dictation.pretend(.ready)
             let settings = SettingsWindow(dictation: dictation, preferences: preferences, login: LoginItem()) {}
-            for (title, isOpen) in [("settings", false), ("settings-advanced", true)] {
-                UserDefaults.standard.set(isOpen, forKey: "showsAdvanced")
-                try await shoot(title, settings)
-            }
-            UserDefaults.standard.set(false, forKey: "showsAdvanced")
+            try await shoot("settings", settings)
             for (title, trigger, display) in [("settings-fn", Trigger.fn, Display.glow), ("settings-keys", .custom, .pill), ("settings-trackpad", .trackpad, .icon)] {
                 preferences.customKey = TalkKey(code: 61, modifiers: 0)
                 (preferences.trigger, preferences.display) = (trigger, display)

@@ -42,3 +42,5 @@ For a real session without scripts, `--keep` saves the audio and text in `record
 `-click <clip> -enroll <recording>` stops a dictation with a click on the pill, and clicks a message.
 
 `-settings YES` clicks through Settings, hides the icon and waits for the app to be opened again. `-typeLive <clip> -enroll <recording>` types a recording into a text box of its own while it plays. That one needs the typing permission.
+
+To keep the audio of every dictation for testing, which also records anyone else in the room, so ask them first: `defaults write com.lookastraybug.dibs keepsAudio -bool YES`. Settings does not offer it. The clips go into `recordings/sessions` in the project folder, laid out like `--keep`.
