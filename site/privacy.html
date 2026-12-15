@@ -2,25 +2,28 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy: Dibs</title>
 <meta name="theme-color" content="#f6f6f8">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<div class="wrap">
+<body class="inner">
 
-  <nav>
-    <a class="brand" href="index.html"><img class="mark" src="img/dibs-mark.png" alt="" width="26" height="26">Dibs</a>
-    <a href="index.html#download">Download</a>
-  </nav>
+<header class="bar">
+  <a class="brand" href="index.html"><img class="mark" src="img/dibs-mark.png" alt="" width="26" height="26">Dibs</a>
+  <a class="button" href="https://github.com/lookastraybug/dibs/releases/latest/download/Dibs.dmg">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+    Download for Mac
+  </a>
+</header>
 
-  <main class="page">
-    <h1>Privacy</h1>
-    <p>Dibs turns speech into text on your Mac. It doesn't upload your audio or your text, and there is no account.</p>
+<main class="page">
+  <h1>Privacy</h1>
+  <p class="intro">Dibs turns speech into text on your Mac. It doesn't upload your audio or your text, and there is no account.</p>
 
+  <section>
     <h2>Kept on your Mac</h2>
     <ul>
       <li>The sentence you read during setup, and the voiceprint made from it.</li>
@@ -28,19 +31,23 @@
       <li>A log of each dictation: how long and how loud it was, and how well each voice matched. Never the words.</li>
       <li>The audio of each dictation, only if you turn on Keep audio. It is off by default, and it records anyone else who talks too, so ask them first.</li>
     </ul>
+  </section>
 
+  <section>
     <h2>Sent from your Mac</h2>
-    <p>[To confirm before launch: the speech model download on first launch, and update checks.]</p>
+    <p class="note">[To confirm before launch: the speech model download on first launch, and update checks.]</p>
+  </section>
 
+  <section>
     <h2>This website</h2>
     <p>No cookies and no analytics.</p>
-  </main>
+  </section>
+</main>
 
-  <footer>
-    <span>Dibs</span>
-    <nav aria-label="Footer"><a href="privacy.html">Privacy</a><a href="credits.html">Credits</a><a href="https://aryabhushan.com">Made by Arya Bhushan</a></nav>
-  </footer>
+<footer class="foot">
+  <nav aria-label="Footer"><a href="privacy.html" aria-current="page">Privacy</a><a href="credits.html">Credits</a><a href="https://aryabhushan.com">By Arya</a></nav>
+</footer>
 
-</div>
+<script src="glass.js"></script>
 </body>
 </html>

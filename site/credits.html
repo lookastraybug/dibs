@@ -2,39 +2,51 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Credits: Dibs</title>
 <meta name="theme-color" content="#f6f6f8">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<div class="wrap">
+<body class="inner">
 
-  <nav>
-    <a class="brand" href="index.html"><img class="mark" src="img/dibs-mark.png" alt="" width="26" height="26">Dibs</a>
-    <a href="index.html#download">Download</a>
-  </nav>
+<header class="bar">
+  <a class="brand" href="index.html"><img class="mark" src="img/dibs-mark.png" alt="" width="26" height="26">Dibs</a>
+  <a class="button" href="https://github.com/lookastraybug/dibs/releases/latest/download/Dibs.dmg">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+    Download for Mac
+  </a>
+</header>
 
-  <main class="page">
-    <h1>Credits</h1>
-    <p>Dibs is built on open models and code.</p>
-    <ul>
-      <li><a href="https://huggingface.co/BUT-FIT/DiCoW_v3_3">DiCoW v3.3</a> by BUT Speech@FIT, CC BY 4.0. It is built on Whisper large-v3-turbo by OpenAI, MIT.</li>
-      <li><a href="https://huggingface.co/FluidInference/ls-eend-coreml">LS-EEND</a>, Core ML version by FluidInference, MIT.</li>
-      <li><a href="https://huggingface.co/FluidInference/speaker-diarization-coreml">Speaker embeddings</a>, Core ML version by FluidInference, CC BY 4.0.</li>
-      <li><a href="https://github.com/FluidInference/FluidAudio">FluidAudio</a> by FluidInference, Apache 2.0.</li>
+<main class="page">
+  <h1>Credits</h1>
+  <p class="intro">Dibs is built on open models and code.</p>
+
+  <section>
+    <h2>Models and code</h2>
+    <ul class="rows">
+      <li><a href="https://huggingface.co/BUT-FIT/DiCoW_v3_3">DiCoW v3.3</a><span>by BUT Speech@FIT, CC BY 4.0. It is built on Whisper large-v3-turbo by OpenAI, MIT.</span></li>
+      <li><a href="https://huggingface.co/FluidInference/ls-eend-coreml">LS-EEND</a><span>Core ML version by FluidInference, MIT.</span></li>
+      <li><a href="https://huggingface.co/FluidInference/speaker-diarization-coreml">Speaker embeddings</a><span>Core ML version by FluidInference, CC BY 4.0.</span></li>
+      <li><a href="https://github.com/FluidInference/FluidAudio">FluidAudio</a><span>by FluidInference, Apache 2.0.</span></li>
     </ul>
-    <p>This site is set in <a href="https://allo.joshpuckett.me">Allo</a> by Josh Puckett, SIL Open Font License 1.1.</p>
-    <p>[To confirm against the shipped build, including the MLX Swift port.]</p>
-  </main>
+  </section>
 
-  <footer>
-    <span>Dibs</span>
-    <nav aria-label="Footer"><a href="privacy.html">Privacy</a><a href="credits.html">Credits</a><a href="https://aryabhushan.com">Made by Arya Bhushan</a></nav>
-  </footer>
+  <section>
+    <h2>Type</h2>
+    <ul class="rows">
+      <li><a href="https://allo.joshpuckett.me">Allo</a><span>by Josh Puckett, SIL Open Font License 1.1.</span></li>
+    </ul>
+  </section>
 
-</div>
+  <p class="note">[To confirm against the shipped build, including the MLX Swift port.]</p>
+</main>
+
+<footer class="foot">
+  <nav aria-label="Footer"><a href="privacy.html">Privacy</a><a href="credits.html" aria-current="page">Credits</a><a href="https://aryabhushan.com">By Arya</a></nav>
+</footer>
+
+<script src="glass.js"></script>
 </body>
 </html>
