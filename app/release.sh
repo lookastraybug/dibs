@@ -82,13 +82,16 @@ fi
 
 step "Packaging"
 ditto -c -k --keepParent "$APP" "$ZIP"
-mkdir "$WORK/disk"
+mkdir -p "$WORK/disk/.background"
 ditto "$APP" "$WORK/disk/Dibs.app"
 ln -s /Applications "$WORK/disk/Applications"
+# The window's picture is drawn in app/dmg.
+cp app/dmg/background.tiff "$WORK/disk/.background/"
 hdiutil create -quiet -volname Dibs -srcfolder "$WORK/disk" -fs APFS -format UDRW -ov "$WORK/disk.dmg"
+MOUNT=$(hdiutil attach -readwrite -noverify -noautoopen "$WORK/disk.dmg" 2>/dev/null | awk -F'\t' '/\/Volumes\// { print $NF }')
 if [ "${DMG_LAYOUT:-1}" = 1 ]; then
-    # Dibs on the left, Applications on the right. macOS may ask once to let this terminal control Finder. If not allowed, the window keeps Finder's layout.
-    MOUNT=$(hdiutil attach -readwrite -noverify -noautoopen "$WORK/disk.dmg" | awk -F'\t' '/\/Volumes\// { print $NF }')
+    # Dibs on the left, Applications on the right, on the picture. macOS may ask once to let this terminal control Finder.
+    # If not allowed, the window keeps Finder's plain layout.
     osascript - "$(basename "$MOUNT")" <<'EOF' >/dev/null || echo "Could not lay out the disk image window. It still works."
 on run argv
     tell application "Finder"
@@ -98,16 +101,24 @@ on run argv
                 set current view to icon view
                 set toolbar visible to false
                 set statusbar visible to false
-                set bounds to {200, 120, 740, 460}
+                set pathbar visible to false
+                -- 640 by 400 points inside, the size of the picture, plus the title bar.
+                set bounds to {200, 120, 840, 552}
             end tell
             set viewOptions to icon view options of container window
             set arrangement of viewOptions to not arranged
             set icon size of viewOptions to 128
             set text size of viewOptions to 13
-            set position of item "Dibs.app" of container window to {140, 150}
-            set position of item "Applications" of container window to {400, 150}
+            set label position of viewOptions to bottom
+            set shows item info of viewOptions to false
+            set shows icon preview of viewOptions to false
+            set background picture of viewOptions to file ".background:background.tiff"
+            set position of item "Dibs.app" of container window to {160, 190}
+            set position of item "Applications" of container window to {480, 190}
             close
             open
+            -- Again, since Finder keeps the window wide while the toolbar is still showing.
+            set bounds of container window to {200, 120, 840, 552}
             update without registering applications
             delay 2
             close
@@ -115,10 +126,14 @@ on run argv
     end tell
 end run
 EOF
-    sync
-    sleep 1
-    hdiutil detach -quiet "$MOUNT"
 fi
+# The disk shows the Dibs icon. It goes on last, since Finder drops it while laying out the window.
+install -m 644 icon/Dibs.icns "$MOUNT/.VolumeIcon.icns"
+SetFile -c icnC "$MOUNT/.VolumeIcon.icns"
+SetFile -a C "$MOUNT"
+sync
+sleep 1
+hdiutil detach -quiet "$MOUNT"
 hdiutil convert -quiet "$WORK/disk.dmg" -format ULFO -o "$DMG"
 codesign --force "--timestamp${LOCAL:+=none}" --sign "${IDENTITY:--}" "$DMG"
 

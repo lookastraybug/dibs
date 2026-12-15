@@ -49,6 +49,10 @@ Drafts and pre-releases are not the latest, so a draft can be checked before any
 
 - `app/release.sh --local` packages `app/build/Dibs.app` as it is, without notarizing, to try the disk image. Other Macs block it.
 - `DMG_LAYOUT=0` skips arranging the disk image window. Arranging it controls Finder, which macOS asks about once.
+
+## The disk image window
+
+The window shows Dibs on the left and Applications on the right, on a picture of a spoken word turning into an arrow. The picture is `app/dmg/background.html`, at 640 by 400 points. After changing it, run `app/dmg/render.sh` to make `background.tiff` at 1x and 2x, and commit both. Finder always writes the names under the icons in black on a picture, even in dark mode, so the picture stays light.
 - `NOTARY_PROFILE=<name>` uses credentials saved under another name.
 
 ## README pictures

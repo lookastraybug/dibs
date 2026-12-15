@@ -14,6 +14,7 @@
     <key>LSUIElement</key><true/>
     <key>NSMicrophoneUsageDescription</key><string>To type what you say. Audio stays on this Mac.</string>
     <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUPublicEDKey</key><string>Xo7EBt2nvKdkmHjdbwN4GlvvjxdBpa0cpmAXNe9gNs4=</string>
     <key>SUFeedURL</key><string>https://github.com/lookastraybug/dibs/releases/latest/download/appcast.xml</string>
     <key>SURequireSignedFeed</key><true/>
     <key>SUVerifyUpdateBeforeExtraction</key><true/>
