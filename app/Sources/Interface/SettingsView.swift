@@ -1,10 +1,6 @@
 import SwiftUI
 
 struct SettingsView: View {
-    /// Where the way to the credits sits. Only pictures of the screens try the footer.
-    enum AboutPlace { case header, footer }
-    static var aboutPlace = AboutPlace.header
-
     @Bindable var dictation: Dictation
     @Bindable var preferences: Preferences
     let login: LoginItem
@@ -17,13 +13,13 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Header(level: dictation.state == .listening ? dictation.level : 0, showsAbout: Self.aboutPlace == .header)
+            Header(level: dictation.state == .listening ? dictation.level : 0)
             if theme == .native {
                 Form { groups }.formStyle(.grouped).scrollDisabled(true)
             } else {
                 VStack(spacing: 16) { groups }.labeledContentStyle(ThemedRow()).padding(20)
             }
-            if Self.aboutPlace == .footer { AboutLine(prefix: "Dibs").padding(.bottom, 14).padding(.top, theme == .native ? -6 : -8) }
+            AboutLine().padding(.bottom, 14).padding(.top, theme == .native ? -6 : -8)
         }
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { resize($0 + (theme == .sky ? 8 : 0)) }
@@ -156,7 +152,6 @@ struct KeyRecorder: View {
 /// The app's icon and name. The gel lights up with my voice while I dictate.
 private struct Header: View {
     let level: Double
-    let showsAbout: Bool
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -169,7 +164,6 @@ private struct Header: View {
                 .animation(.easeOut(duration: 0.15), value: level)
                 .accessibilityHidden(true)
             Text("Dibs").font(theme.font(.title).weight(.semibold)).accessibilityAddTraits(.isHeader)
-            if showsAbout { AboutLine(prefix: "Version") }
         }
         .padding(.top, theme == .sky ? 16 : 0)
         .frame(maxWidth: .infinity)
@@ -178,14 +172,13 @@ private struct Header: View {
 
 /// The version, and a link to the credits the model licenses ask for.
 private struct AboutLine: View {
-    let prefix: String
     @Environment(\.theme) private var theme
     @State private var isHovered = false
 
     var body: some View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         HStack(spacing: 4) {
-            Text("\(prefix) \(version) ·")
+            Text("Dibs \(version) ·")
             Button("About", action: Credits.show)
                 .buttonStyle(.plain)
                 .underline(isHovered)

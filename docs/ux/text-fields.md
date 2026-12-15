@@ -13,10 +13,11 @@ How: `-textFields YES` in the test copy. For each open app it finds up to six te
 | Google Chrome (input, text area, editable box, address bar) | 4 of 4 | 0 of 6 |
 | Claude | 2 of 2 | 0 of 6 |
 | Finder (search and rename fields) | 6 of 6 | 0 of 6 |
-| Safari (address bar only) | 0 of 1 | 1 of 6 |
+| Safari, first run (address bar only) | 0 of 1 | 1 of 6 |
+| Safari, with a test page (input, text area, editable box, address bar) | 4 of 4 | 0 of 6 |
 
-In Safari the address bar sits inside the tab, and the press lands on the tab's title or on the field depending on where in the tab it is. The one "wrong" answer is the field itself. A press on the address bar may not start dictation there; web page fields were not tried in Safari.
+In Safari's first run the address bar sat inside the active tab. The "wrong" answer was a tab whose middle is the address field itself, so a press there starting dictation is right; the field that was "missed" was covered by the tab's title at that spot. With a test page in front, every field in the page and the address bar counted, and nothing else did.
 
 The first run found every element in Chrome counted as a text field, since Chrome says any of them can be changed. Dibs no longer goes by that, only by the kind of element and by editable web content.
 
-Result: main text fields work in 7 of the 8 apps tried, with no wrong starts outside Safari's tab bar. The switch stays, on by default.
+Result: main text fields work in all 8 apps tried, with no wrong starts. The switch stays, on by default.
