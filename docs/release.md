@@ -1,6 +1,6 @@
 # Releasing Dibs
 
-`app/release.sh` builds Dibs from the last commit, signs it with a Developer ID, has Apple notarize it, and makes `Dibs.dmg` and `Dibs.zip` in `app/release/<version>/`. Both open on any Mac without a warning.
+`app/release.sh` builds Dibs from the last commit, signs it with a Developer ID, has Apple notarize it, and makes `Dibs.dmg` and `Dibs.zip` in `app/release/<version>/`. Both open on any Mac without a warning. It also writes `appcast.xml`, which tells copies already installed that there is a new version.
 
 ## Once per Mac
 
@@ -11,22 +11,39 @@
    xcrun notarytool store-credentials dibs --apple-id <Apple ID> --team-id J47L287885
    ```
 
+3. **Update key.** Dibs installs an update only if it was signed with this key. Make it in the keychain, put its public half in `app/Info.plist`, and keep a copy of the private half in a password manager. If it is lost, copies already installed can no longer update and need a new download.
+
+   ```sh
+   swift package resolve
+   .build/artifacts/sparkle/Sparkle/bin/generate_keys --account dibs
+   plutil -insert SUPublicEDKey -string "$(.build/artifacts/sparkle/Sparkle/bin/generate_keys --account dibs -p)" app/Info.plist
+   .build/artifacts/sparkle/Sparkle/bin/generate_keys --account dibs -x ~/Desktop/dibs-update-key
+   ```
+
+   Move `dibs-update-key` into the password manager, then delete it. On another Mac, `generate_keys --account dibs -f <file>` puts it back in the keychain. The public key is safe to commit.
+
 The first build signed with the Developer ID looks like a new app to macOS, so on this Mac the microphone and Accessibility have to be allowed once more.
 
 ## Each release
 
 1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in `app/Info.plist`.
 2. If a package changed, run `app/notices.sh` to rewrite `THIRD_PARTY_NOTICES.md`.
-3. Commit, then run `app/release.sh`. Notarizing usually takes a few minutes. The script waits up to 2 hours and says how to check later if Apple is slow.
-4. Open the DMG on another Mac or a new user account, drag Dibs to Applications and open it. There should be no warning.
-5. Tag and upload. Uploading to a public repository publishes the release.
+3. To show notes in the update window, write them in `docs/releases/<version>.md`, in Markdown.
+4. Commit, then run `app/release.sh`. Notarizing usually takes a few minutes. The script waits up to 2 hours and says how to check later if Apple is slow.
+5. Open the DMG on another Mac or a new user account, drag Dibs to Applications and open it. There should be no warning.
+6. Tag and upload. Uploading to a public repository publishes the release, and installed copies find it within a day.
 
    ```sh
    git tag v0.1 && git push origin v0.1
-   gh release create v0.1 app/release/0.1/Dibs.dmg app/release/0.1/Dibs.zip app/release/0.1/SHA256SUMS.txt --title "Dibs 0.1"
+   gh release create v0.1 app/release/0.1/{Dibs.dmg,Dibs.zip,appcast.xml,SHA256SUMS.txt} --title "Dibs 0.1"
    ```
 
-The file names stay the same in every release, so this link always gives the newest DMG once the repository is public: `https://github.com/lookastraybug/dibs/releases/latest/download/Dibs.dmg`.
+The file names stay the same in every release, so these links always give the newest release once the repository is public. The site links to the first, and Dibs checks the second:
+
+- `https://github.com/lookastraybug/dibs/releases/latest/download/Dibs.dmg`
+- `https://github.com/lookastraybug/dibs/releases/latest/download/appcast.xml`
+
+Drafts and pre-releases are not the latest, so a draft can be checked before anyone gets it. A release without `appcast.xml` breaks the update check until the next one, since the second link then finds nothing.
 
 ## Other ways to run it
 

@@ -44,6 +44,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         if !dictation.canType { add("Allow Typing…") { Typing.askPermission() } }
         if dictation.lastText != nil { add("Copy Last Text") { [dictation] in dictation.copyLastText() } }
         menu.addItem(.separator())
+        if let updates = Updates.shared {
+            if let update = updates.waiting {
+                add("Update to Dibs \(update.displayVersionString)…") { updates.check() }
+            } else if updates.canCheck {
+                add("Check for Updates…") { updates.check() }
+            } else {
+                add("Check for Updates…")
+            }
+        }
         add("Settings…", key: ",", action: openSettings)
         add("Quit Dibs", key: "q") { NSApp.terminate(nil) }
     }

@@ -45,16 +45,16 @@ Dibs needs macOS 26 or later on Apple silicon, 1.4 GB of disk for the models, an
 
 ## Use it
 
-Press ⌥ Space, talk, and press it again. Dibs types your words into the app in front. Everything else is in Settings, which also opens when you open Dibs again while its menu bar icon is hidden.
+Press ⌥ Space, talk, and press it again. Dibs types your words into the app in front. Everything else is in Settings, which also opens when you open Dibs again while its menu bar icon is hidden. New versions show up in the menu.
 
 | Setting | Choices |
 | --- | --- |
-| Shortcut | ⌥ Space, fn, any key or combination, or a long press on the trackpad |
+| Shortcut | ⌥ Space, fn, any key or combination, or a long press on the trackpad, in text fields or anywhere |
 | Talk mode | Tap to toggle, or push to talk |
 | Typing | As you speak, or when you finish |
 | Listening indicator | Icon only, pill, or a glow around the screen |
 | Theme | Native, Aqua Gel or Sky Glass |
-| Model | Standard (8-bit), or full precision, a 3.57 GB download |
+| Model | Standard (faster), or full precision (slower, a 3.57 GB download) |
 
 <p align="center">
   <picture>
@@ -109,7 +109,7 @@ More in [app](results/app.md) and [native-port](results/native-port.md).
 
 ## Privacy
 
-- Audio and text stay on your Mac. Dibs goes online only to download the models, so there is no account and nothing is tracked.
+- Audio and text stay on your Mac. Dibs goes online only to download the models and to check GitHub for a new version once a day, so there is no account and nothing is tracked.
 - Dictations are not saved.
 - The voice setup recording and your voiceprint stay in `~/Library/Application Support/Dibs`, with the models. The voiceprint keeps learning from dictations where nobody else is heard.
 
@@ -132,7 +132,7 @@ app/check.sh enroll.m4a clip.m4a     # recordings in place of the microphone, an
 app/rehearse.sh enroll.m4a clip.m4a  # the same, with real key presses and typing into its own window
 ```
 
-Making the signed download is in [docs/release.md](docs/release.md).
+Making the signed download and the update is in [docs/release.md](docs/release.md).
 
 ## Research
 
@@ -178,7 +178,7 @@ To see the website, run `python3 -m http.server 8090 -d site` and open http://lo
 
 ## Credits
 
-Dibs is built on [FluidAudio](https://github.com/FluidInference/FluidAudio) and [MLX Swift](https://github.com/ml-explore/mlx-swift), with speech models by BUT Speech@FIT, NVIDIA, pyannote, WeSpeaker, Silero, and Di Liang and Xiaofei Li. Their licenses and credits are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and the licenses of parts that were only tested are in [docs/research.md](docs/research.md#licenses-and-sizes).
+Dibs is built on [FluidAudio](https://github.com/FluidInference/FluidAudio) and [MLX Swift](https://github.com/ml-explore/mlx-swift), updates itself with [Sparkle](https://sparkle-project.org), and uses speech models by BUT Speech@FIT, NVIDIA, pyannote, WeSpeaker, Silero, and Di Liang and Xiaofei Li. Their licenses and credits are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and the licenses of parts that were only tested are in [docs/research.md](docs/research.md#licenses-and-sizes).
 
 ## License
 

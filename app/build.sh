@@ -17,11 +17,20 @@ directions/native-port/gpu.sh "${SCRATCH:-.build}" "${SCRATCH:-.build}/mlx.metal
 cp "${SCRATCH:-.build}/mlx.metallib" "$GPU/default.metallib"
 # SwiftPM marks apps as made for the oldest macOS they run on, and macOS then gives them its old look.
 vtool -set-build-version macos 26.0 "$(xcrun --sdk macosx --show-sdk-version)" -replace -output "$APP/Contents/MacOS/Dibs" "$APP/Contents/MacOS/Dibs" 2>/dev/null
+# Sparkle, for updates, goes in Frameworks. Its XPC services are only for sandboxed apps.
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+rm -rf "$SPARKLE"
+mkdir -p "$APP/Contents/Frameworks"
+ditto "${SCRATCH:-.build}/release/Sparkle.framework" "$SPARKLE"
+rm -rf "$SPARKLE/Versions/B/XPCServices" "$SPARKLE/XPCServices"
+otool -l "$APP/Contents/MacOS/Dibs" | grep -q '@executable_path/../Frameworks' ||
+    install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/Dibs"
 xcrun actool icon/Dibs.icon --compile "$APP/Contents/Resources" --app-icon Dibs --platform macosx --target-device mac \
     --minimum-deployment-target 26.0 --output-partial-info-plist "${SCRATCH:-.build}/icon.plist" --output-format human-readable-text \
     --errors --warnings >&2
 cp icon/menubar/*.png "$APP/Contents/Resources/"
 cp icon/in-app/DibsMark-*-256*.png "$APP/Contents/Resources/"
+cp THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
 cp app/Info.plist "$APP/Contents/Info.plist"
 if [ "$1" = test ]; then
     plutil -replace CFBundleIdentifier -string com.lookastraybug.dibs.test "$APP/Contents/Info.plist"
@@ -32,6 +41,11 @@ fi
 
 # The same certificate every time keeps the permissions after a rebuild. Without one they have to be given again.
 IDENTITY=$(security find-identity -v -p codesigning | awk '/Developer ID Application/ { id = $2; exit } /Apple Development/ && !id { id = $2 } END { print id }')
-# The hardened runtime is needed for notarizing later. With it, the microphone has to be asked for in the entitlements.
-codesign --force --timestamp=none --options runtime --entitlements app/Dibs.entitlements --sign "${IDENTITY:--}" "$APP"
+# The hardened runtime is needed for notarizing, and app/release.sh passes SIGN_TIMESTAMP=--timestamp for it too.
+# With the hardened runtime, the microphone has to be asked for in the entitlements.
+sign() { codesign --force ${SIGN_TIMESTAMP:---timestamp=none} --options runtime --sign "${IDENTITY:--}" "$@"; }
+# From the inside out: Sparkle's helpers, Sparkle, then the app.
+sign "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app"
+sign "$SPARKLE"
+sign --entitlements app/Dibs.entitlements "$APP"
 echo "$APP"

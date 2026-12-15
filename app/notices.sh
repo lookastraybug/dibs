@@ -4,7 +4,8 @@
 set -e
 cd "$(dirname "$0")/.."
 C="${SCRATCH:-.build}/checkouts"
-[ -d "$C/mlx-swift" ] && [ -d "$C/FluidAudio" ] || { echo "No packages in $C. Run app/build.sh first, with the same SCRATCH." >&2; exit 1; }
+A="${SCRATCH:-.build}/artifacts"
+[ -d "$C/mlx-swift" ] && [ -d "$C/FluidAudio" ] && [ -f "$A/sparkle/Sparkle/LICENSE" ] || { echo "No packages in $C. Run app/build.sh first, with the same SCRATCH." >&2; exit 1; }
 
 version() {  # The version Package.resolved pins for a package.
     i=0
@@ -53,6 +54,7 @@ package "MLX C, inside MLX Swift" "" "https://github.com/ml-explore/mlx-c" "$C/m
 package "metal-cpp, inside MLX Swift" "" "https://developer.apple.com/metal/cpp/" "$C/mlx-swift/Source/Cmlx/metal-cpp/LICENSE.txt"
 package "{fmt}, inside MLX Swift" "" "https://github.com/fmtlib/fmt" "$C/mlx-swift/Source/Cmlx/fmt/LICENSE"
 package "JSON for Modern C++, inside MLX Swift" "" "https://github.com/nlohmann/json" "$C/mlx-swift/Source/Cmlx/json/LICENSE.MIT"
+package "Sparkle" "$(version sparkle)" "https://sparkle-project.org" "$A/sparkle/Sparkle/LICENSE"
 package "Swift Numerics" "$(version swift-numerics)" "https://github.com/apple/swift-numerics" "$C/swift-numerics/LICENSE.txt"
 } > THIRD_PARTY_NOTICES.md
 echo THIRD_PARTY_NOTICES.md

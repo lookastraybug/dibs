@@ -104,6 +104,7 @@ enum DibsApp {
             return
         } else {
             showInterface().listenForTriggers()
+            _ = Updates.shared  // Starts the daily check.
             Task { await dictation.load() }
             Task { await dictation.watchPermission() }
         }

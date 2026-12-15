@@ -8,6 +8,8 @@ let package = Package(
         // Only the diarizer is needed. This leaves out text to speech and the prebuilt text normalizer.
         .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7", traits: ["Diarizer"]),
         .package(path: "directions/native-port"),
+        // Updates the app from the appcast on GitHub Releases.
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.0"),
     ],
     targets: [
         .target(name: "LockCore"),
@@ -20,7 +22,9 @@ let package = Package(
         .target(name: "LiveListening", dependencies: ["LockCore", "VoiceprintGate", "FluidModels"]),
         .executableTarget(name: "locklive", dependencies: ["LockCore", "LiveListening"]),
         .executableTarget(
-            name: "Dibs", dependencies: ["LockCore", "LiveListening", .product(name: "DiCoW", package: "native-port")], path: "app/Sources",
+            name: "Dibs",
+            dependencies: ["LockCore", "LiveListening", .product(name: "DiCoW", package: "native-port"), .product(name: "Sparkle", package: "Sparkle")],
+            path: "app/Sources",
             swiftSettings: [.defaultIsolation(MainActor.self), .enableUpcomingFeature("NonisolatedNonsendingByDefault")]),
         .testTarget(
             name: "DibsTests", dependencies: ["Dibs"], swiftSettings: [.defaultIsolation(MainActor.self)]),

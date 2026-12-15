@@ -1,6 +1,7 @@
 #!/bin/sh
 # Makes the download: app/release/<version>/Dibs.dmg and Dibs.zip, signed with a Developer ID, notarized by Apple
-# and stapled, so they open on any Mac without a warning. One-time setup and the rest of a release are in docs/release.md.
+# and stapled, so they open on any Mac without a warning, and appcast.xml, which tells Dibs on other Macs to update.
+# One-time setup and the rest of a release are in docs/release.md.
 #
 #   app/release.sh           builds from the last commit, then signs, notarizes and packages it
 #   app/release.sh --local   packages app/build/Dibs.app as it is, without notarizing. Other Macs will block it
@@ -14,7 +15,10 @@ case "$1" in
     *) echo "Unknown option $1. See the top of $0." >&2; exit 2 ;;
 esac
 PROFILE=${NOTARY_PROFILE:-dibs}
+REPO=https://github.com/lookastraybug/dibs
 VERSION=$(plutil -extract CFBundleShortVersionString raw app/Info.plist)
+BUILD=$(plutil -extract CFBundleVersion raw app/Info.plist)
+SPARKLE="${SCRATCH:-.build}/artifacts/sparkle/Sparkle/bin"
 step() { printf '\n== %s\n' "$*"; }
 fail() { printf '\n%s\n' "$*" >&2; exit 1; }
 
@@ -22,12 +26,10 @@ if [ -n "$LOCAL" ]; then
     OUT="app/release/$VERSION-local"
     # The same choice as app/build.sh.
     IDENTITY=$(security find-identity -v -p codesigning | awk '/Developer ID Application/ { id = $2; exit } /Apple Development/ && !id { id = $2 } END { print id }')
-    TIMESTAMP=--timestamp=none
     [ -d app/build/Dibs.app ] || fail "There is no app/build/Dibs.app yet. Run app/build.sh first."
 else
     OUT="app/release/$VERSION"
     IDENTITY=$(security find-identity -v -p codesigning | awk '/Developer ID Application/ { print $2; exit }')
-    TIMESTAMP=--timestamp
     [ -n "$IDENTITY" ] || fail "There is no Developer ID Application certificate in the keychain. Make one in Xcode: Settings > Accounts > Manage Certificates > + > Developer ID Application."
     xcrun notarytool history --keychain-profile "$PROFILE" >/dev/null 2>&1 || fail "There are no notary credentials saved as \"$PROFILE\". Save them once, as docs/release.md shows."
     # A release is built from a commit, so it can always be traced back.
@@ -35,8 +37,12 @@ else
         fail "The app has changes that are not committed. Commit them first."
     git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null &&
         fail "v$VERSION is already released. Raise CFBundleShortVersionString and CFBundleVersion in app/Info.plist."
-    step "Building $VERSION from $(git rev-parse --short HEAD)"
-    app/build.sh
+    # Every update is signed with this key, and Dibs installs only what it signed.
+    swift package resolve --disable-keychain ${SCRATCH:+--scratch-path "$SCRATCH"} >/dev/null
+    KEY=$(plutil -extract SUPublicEDKey raw app/Info.plist 2>/dev/null) || fail "app/Info.plist has no SUPublicEDKey. Make the update key once, as docs/release.md shows."
+    [ "$("$SPARKLE/generate_keys" --account dibs -p 2>/dev/null)" = "$KEY" ] || fail "The update key in the keychain does not match SUPublicEDKey in app/Info.plist."
+    step "Building $VERSION ($BUILD) from $(git rev-parse --short HEAD)"
+    SIGN_TIMESTAMP=--timestamp app/build.sh
 fi
 
 WORK=$(mktemp -d)
@@ -48,11 +54,13 @@ ZIP="$OUT/Dibs.zip"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
-step "Signing"
+step "Checking the signature"
 ditto app/build/Dibs.app "$APP"
-cp THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
-codesign --force $TIMESTAMP --options runtime --entitlements app/Dibs.entitlements --sign "${IDENTITY:--}" "$APP"
 codesign --verify --strict --deep "$APP"
+if [ -z "$LOCAL" ]; then
+    codesign -dvv "$APP" 2>&1 | grep -q '^Authority=Developer ID Application' || fail "The app is not signed with the Developer ID."
+    codesign -dvv "$APP" 2>&1 | grep -q '^Timestamp=' || fail "The app's signature has no secure timestamp, which Apple needs."
+fi
 # Apple refuses apps that let debuggers attach.
 codesign -d --entitlements - "$APP" 2>/dev/null | grep -q get-task-allow && fail "The app allows debugging, which Apple refuses. Check app/Dibs.entitlements."
 
@@ -112,7 +120,7 @@ EOF
     hdiutil detach -quiet "$MOUNT"
 fi
 hdiutil convert -quiet "$WORK/disk.dmg" -format ULFO -o "$DMG"
-codesign --force $TIMESTAMP --sign "${IDENTITY:--}" "$DMG"
+codesign --force "--timestamp${LOCAL:+=none}" --sign "${IDENTITY:--}" "$DMG"
 
 if [ -z "$LOCAL" ]; then
     step "Notarizing the disk image"
@@ -123,6 +131,39 @@ if [ -z "$LOCAL" ]; then
     spctl --assess --type open --context context:primary-signature "$DMG"
     xcrun stapler validate -q "$DMG"
     echo "Gatekeeper accepts both."
+
+    step "Signing the update"
+    # Lists only the newest version. Notes in docs/releases/<version>.md, if there are any, show in the update window.
+    NOTES="docs/releases/$VERSION.md"
+    SIGNATURE=$("$SPARKLE/sign_update" --account dibs -p "$ZIP")
+    {
+        cat <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+    <channel>
+        <title>Dibs</title>
+        <item>
+            <title>Dibs $VERSION</title>
+            <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
+            <sparkle:version>$BUILD</sparkle:version>
+            <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>$(plutil -extract LSMinimumSystemVersion raw app/Info.plist)</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <link>$REPO/releases/tag/v$VERSION</link>
+EOF
+        [ -f "$NOTES" ] && printf '            <description sparkle:format="markdown"><![CDATA[%s]]></description>\n' "$(cat "$NOTES")"
+        cat <<EOF
+            <enclosure url="$REPO/releases/download/v$VERSION/Dibs.zip" sparkle:edSignature="$SIGNATURE" length="$(stat -f %z "$ZIP")" type="application/octet-stream"/>
+        </item>
+    </channel>
+</rss>
+EOF
+    } >"$OUT/appcast.xml"
+    xmllint --noout "$OUT/appcast.xml"
+    # The appcast is signed too, since Dibs refuses one that is not.
+    "$SPARKLE/sign_update" --account dibs "$OUT/appcast.xml"
+    "$SPARKLE/sign_update" --account dibs --verify "$OUT/appcast.xml"
+    "$SPARKLE/sign_update" --account dibs --verify "$ZIP" "$SIGNATURE"
 fi
 
 (cd "$OUT" && shasum -a 256 Dibs.dmg Dibs.zip >SHA256SUMS.txt)
