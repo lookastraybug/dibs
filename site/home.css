@@ -70,8 +70,8 @@
 }
 .cap.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .cap.on .cta { pointer-events: auto; }
-.cap p { margin: 0; font-size: clamp(32px, 3.1vw, 44px); line-height: 1.08; font-weight: 600; letter-spacing: -0.025em; }
-.cap h1 { font-size: clamp(44px, 4.5vw, 64px); line-height: 1.02; letter-spacing: -0.035em; }
+.cap p { margin: 0; font-size: clamp(32px, 3.1vw, 44px); line-height: 1.08; font-weight: 600; letter-spacing: -0.016em; }
+.cap h1 { font-size: clamp(44px, 4.5vw, 64px); line-height: 1.02; letter-spacing: -0.022em; }
 /* Buttons over the stage */
 
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
@@ -79,7 +79,7 @@
 
 /* The end */
 
-.cap.end h2 { font-size: clamp(44px, 4.5vw, 64px); line-height: 1.02; font-weight: 600; letter-spacing: -0.035em; }
+.cap.end h2 { font-size: clamp(44px, 4.5vw, 64px); line-height: 1.02; font-weight: 600; letter-spacing: -0.022em; }
 .cap .always { margin: 22px 0 0; font-size: 21px; line-height: 1.45; font-weight: 500; letter-spacing: -0.01em; color: var(--ink); }
 .cap .always .x { white-space: nowrap; }
 .cap .always .w { color: var(--faint); }

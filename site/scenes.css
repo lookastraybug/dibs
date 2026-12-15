@@ -1,0 +1,183 @@
+/* Dibs, flat scenes. Every scene draws on a fixed canvas that lab.js scales to fit. */
+.flat { position: absolute; inset: 0; }
+.chips, .sv-hits { position: absolute; inset: 0; pointer-events: none; }
+.chip {
+  position: absolute; left: 0; top: 0;
+  padding: 0.3em 0.72em;
+  border-radius: 999px;
+  font-size: calc(15px * var(--inv, 1)); line-height: 1.2; font-weight: 600; letter-spacing: -0.005em;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+/* ---------- Voices ---------- */
+.sv .chip.you { background: linear-gradient(180deg, #4db8ff, #1f8ef0); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 14px -6px rgba(20, 110, 220, 0.6); }
+.sv .chip.them { background: linear-gradient(180deg, #fff, #f1f1f3); color: #6e6e73; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 6px 14px -8px rgba(0, 0, 0, 0.35); }
+
+.sv-orb { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); transform: translate(-50%, -50%); will-change: transform; }
+.sv-orb img { position: relative; display: block; width: 100%; height: 100%; filter: drop-shadow(0 14px 14px rgba(20, 90, 200, 0.28)); }
+.sv-orb.them img { filter: grayscale(1) brightness(1.16) contrast(0.86) drop-shadow(0 12px 12px rgba(0, 0, 0, 0.2)); }
+.sv-orb span { position: absolute; left: 50%; top: calc(100% + 14px); transform: translateX(-50%); font-size: calc(14px * var(--inv, 1)); line-height: 1; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.sv-orb.them span { color: var(--muted); }
+.sv-orb i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #36abf3; opacity: 0; }
+.sv-orb.them i { border-color: #a9a9ae; }
+.sv-orb.talk i { animation: sv-ring 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+.sv-orb.talk i:nth-child(2) { animation-delay: -0.6s; }
+.sv-orb.talk i:nth-child(3) { animation-delay: -1.2s; }
+@keyframes sv-ring { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.75); opacity: 0; } }
+.paused .sv-orb.talk i { animation-play-state: paused; }
+
+.sv-field { position: absolute; font-size: calc(17px * var(--inv, 1)); }
+
+/* the glass sphere */
+.sv-ball { position: absolute; border-radius: 50%; opacity: 0; will-change: transform, opacity; }
+.sv-ball.under {
+  background:
+    radial-gradient(closest-side, rgba(255, 255, 255, 0) 55%, rgba(120, 200, 255, 0.07) 78%, rgba(54, 171, 243, 0.2) 96%, rgba(54, 171, 243, 0.3) 100%);
+  box-shadow: 0 50px 70px -46px rgba(20, 100, 210, 0.35);
+}
+.sv-ball.over {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.95),
+    inset 0 0 0 3px rgba(54, 171, 243, calc(0.28 + var(--hit, 0) * 0.5)),
+    inset 0 0 calc(30px + var(--hit, 0) * 30px) rgba(54, 171, 243, calc(0.2 + var(--hit, 0) * 0.35)),
+    inset 0 -26px 50px -22px rgba(255, 255, 255, 0.95),
+    0 0 0 1px rgba(54, 171, 243, 0.25);
+}
+/* light on the glass: a soft cap top left, a thin glint bottom right */
+.sv-ball.over b { position: absolute; left: 30%; top: 2.2%; width: 40%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.28) 60%, rgba(255, 255, 255, 0) 100%); filter: blur(5px); }
+.sv-ball.over u { position: absolute; inset: 3.5%; border-radius: 50%; border: 3px solid transparent; border-bottom-color: rgba(255, 255, 255, 0.9); border-right-color: rgba(255, 255, 255, 0.5); transform: rotate(18deg); filter: blur(2px); -webkit-mask-image: linear-gradient(135deg, transparent 62%, #000 86%); mask-image: linear-gradient(135deg, transparent 62%, #000 86%); }
+.sv-ground { position: absolute; height: 30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(20, 70, 150, 0.2), rgba(20, 70, 150, 0)); opacity: 0; }
+.sv-hits i { position: absolute; width: 10px; height: 64px; margin: -32px 0 0 -5px; border-radius: 50%; border-left: 3px solid rgba(54, 171, 243, 0.9); animation: sv-hit 0.55s ease-out forwards; }
+@keyframes sv-hit { 0% { opacity: 1; scale: 0.5; } 100% { opacity: 0; scale: 1.7; } }
+
+/* ---------- the flat kitchen: shared ---------- */
+.sk svg, .sk .backdrop, .sk .grain, .sk .gelclip { position: absolute; left: 0; top: 0; }
+.sk svg { overflow: visible; }
+.sk .backdrop, .sk .grain { inset: 0; }
+.sk .gelclip { width: 100%; overflow: hidden; }
+.sk .gel { position: absolute; border-radius: 50%; opacity: 0; will-change: transform, opacity; }
+.sk .limb path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sk .ln, .sk .cut, .sk .hand, .sk .rod { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sk .vapor { stroke-dasharray: 5 9; animation: fl-vapor 2.6s linear infinite; }
+.sk .vapor.s2 { animation-delay: -1.3s; }
+@keyframes fl-vapor { to { stroke-dashoffset: -28; } }
+.paused .sk .vapor { animation-play-state: paused; }
+
+/* ---------- Shadow puppets ---------- */
+.sk-shadow { --card: #241b17; --light: #f8e6bf; }
+/* lamplight on the wall: a warm pool that fades into the page */
+.sk-shadow .backdrop { inset: -6% -4% 0 -4%; background: radial-gradient(45% 60% at 50% 50%, rgba(255, 233, 180, 0.98) 0%, rgba(255, 226, 164, 0.86) 30%, rgba(252, 214, 148, 0.5) 56%, rgba(250, 208, 140, 0.16) 78%, rgba(250, 208, 140, 0) 96%); }
+.sk-shadow .grain { pointer-events: none; mix-blend-mode: multiply; opacity: 0.4; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.42 0 0 0 0 0.28 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); -webkit-mask-image: radial-gradient(45% 60% at 50% 50%, #000 30%, transparent 86%); mask-image: radial-gradient(45% 60% at 50% 50%, #000 30%, transparent 86%); }
+.sk-shadow .pt, .sk-shadow .hair, .sk-shadow .shoe, .sk-shadow .floor { fill: var(--card); }
+.sk-shadow .limb .o { display: none; }
+.sk-shadow .limb .f, .sk-shadow .ln, .sk-shadow .hand { stroke: var(--card); }
+.sk-shadow .ln { stroke-width: 3; }
+.sk-shadow .ln.thin { stroke-width: 4; }
+.sk-shadow .hand { stroke-width: 2.4; }
+.sk-shadow .hand.sec { stroke-width: 1.3; }
+.sk-shadow .rod { stroke: var(--card); stroke-width: 2; opacity: 0.75; }
+.sk-shadow .hole { fill: var(--light); opacity: 0.92; }
+.sk-shadow .cut { stroke: var(--light); stroke-width: 2.4; opacity: 0.9; }
+.sk-shadow .night { fill: var(--light); opacity: 0.6; }
+.sk-shadow .moon { fill: #fffdf6; }
+.sk-shadow .glow { fill: url(#fl-glow); }
+.sk-shadow .rivets circle { fill: var(--light); }
+.sk-shadow .lcd { fill: #2f9bf0; }
+.sk-shadow .ink-only, .sk-shadow .ground { display: none; }
+.sk-shadow .vapor { stroke-width: 3.5; opacity: 0.5; }
+/* things far from the screen cast soft, paler shadows; the puppets press against it and stay crisp */
+.sk-shadow .far { filter: blur(1.8px); opacity: 0.62; }
+.sk-shadow .far .pt, .sk-shadow .far .ln, .sk-shadow .far .hand { fill: #6f553f; stroke: #6f553f; }
+.sk-shadow .far .ln, .sk-shadow .far .hand { fill: none; }
+.sk-shadow .far .hole { fill: var(--light); opacity: 1; }
+.sk-shadow .near { filter: blur(0.4px); }
+.sk-shadow .gel.under { background: radial-gradient(closest-side, rgba(120, 205, 255, 0.5) 0%, rgba(70, 175, 250, 0.56) 62%, rgba(30, 140, 240, 0.72) 100%); mix-blend-mode: multiply; }
+.sk-shadow .gel.over { box-shadow: inset 0 0 0 2px rgba(20, 110, 215, calc(0.5 + var(--hit, 0) * 0.5)), inset 0 0 calc(26px + var(--hit, 0) * 40px) rgba(40, 150, 245, calc(0.35 + var(--hit, 0) * 0.5)); }
+.sk-shadow .chip { filter: blur(0.25px); }
+.sk-shadow .chip.you { background: #1f8ff0; color: #fff8e6; box-shadow: 0 0 14px rgba(40, 150, 245, 0.45); }
+.sk-shadow .chip.them { background: var(--card); color: var(--light); }
+
+/* ---------- Ink line ---------- */
+.sk-ink { --ink-line: #1d1d1f; }
+.sk-ink .art { filter: url(#fl-wob); }
+.sk-ink .pt, .sk-ink .hole { fill: #fff; stroke: var(--ink-line); stroke-width: 2.6; stroke-linejoin: round; }
+.sk-ink .pt.tone { fill: #e3e2de; }
+.sk-ink .pt.blue { fill: var(--blue); }
+.sk-ink .hair, .sk-ink .shoe { fill: var(--ink-line); stroke: var(--ink-line); stroke-width: 2.6; stroke-linejoin: round; }
+.sk-ink .limb .o { stroke: var(--ink-line); }
+.sk-ink .limb .f { stroke: #fff; }
+.sk-ink .limb.blue .f { stroke: var(--blue); }
+.sk-ink .limb.dark .f { stroke: #3a3a3c; }
+.sk-ink .limb.wood .f, .sk-ink .limb.spoon .f { stroke: #fff; }
+.sk-ink .ln, .sk-ink .cut, .sk-ink .hand { stroke: var(--ink-line); stroke-width: 2.6; }
+.sk-ink .ln.thin, .sk-ink .cut { stroke-width: 2.2; }
+.sk-ink .hand.sec { stroke: var(--blue); stroke-width: 1.6; }
+.sk-ink .night { fill: var(--ink-line); }
+.sk-ink .moon { fill: #fff; }
+.sk-ink .lcd { fill: var(--blue); }
+.sk-ink .gsh ellipse { fill: rgba(0, 0, 0, 0.07); }
+.sk-ink .floor, .sk-ink .rivets, .sk-ink .rod, .sk-ink .glow, .sk-ink .backdrop, .sk-ink .grain { display: none; }
+.sk-ink .vapor { stroke-width: 2.2; }
+.sk-ink .gel.under { background: radial-gradient(closest-side, rgba(54, 171, 243, 0.05) 0%, rgba(54, 171, 243, 0.1) 70%, rgba(54, 171, 243, 0.2) 100%); }
+.sk-ink .gel.over { box-shadow: inset 0 0 0 3.2px var(--blue), inset 0 0 0 calc(3.2px + var(--hit, 0) * 7px) rgba(54, 171, 243, 0.35); }
+.sk-ink .gel.over b { position: absolute; inset: 6.5%; border-radius: 50%; border: 4px solid #fff; -webkit-mask-image: conic-gradient(from 296deg, #000 0deg 30deg, transparent 30deg 37deg, #000 37deg 43deg, transparent 43deg); mask-image: conic-gradient(from 296deg, #000 0deg 30deg, transparent 30deg 37deg, #000 37deg 43deg, transparent 43deg); }
+.sk-ink .chip { border: 2.4px solid var(--ink-line); padding: 0.24em 0.66em; }
+.sk-ink .chip.you { background: var(--blue); color: #fff; }
+.sk-ink .chip.them { background: #fff; color: var(--ink-line); }
+
+/* ---------- Paper 3D (scene.js) ---------- */
+.stage3d { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 46%; }
+
+/* ---------- Cut paper: the same kitchen as flat coloured card ---------- */
+.sk-cut { --edge: rgba(40, 25, 10, 0.16); }
+.sk-cut svg { filter: drop-shadow(0 1.5px 1px rgba(70, 45, 20, 0.2)) drop-shadow(0 7px 9px rgba(70, 45, 20, 0.1)); }
+.sk-cut .pt, .sk-cut .hole, .sk-cut .hair, .sk-cut .shoe, .sk-cut .night { stroke: var(--edge); stroke-width: 1.2; stroke-linejoin: round; }
+.sk-cut .pt { fill: #f4efe6; }
+.sk-cut .limb .o { stroke: rgba(40, 25, 10, 0.13); }
+.sk-cut .backdrop, .sk-cut .grain, .sk-cut .rivets, .sk-cut .rod, .sk-cut .ink-only, .sk-cut .ground { display: none; }
+.sk-cut .floor { fill: #e2d3b8; stroke: var(--edge); stroke-width: 1.2; }
+/* window, lamp, clock, shelf */
+.sk-cut .frm { fill: #f3ead8; }
+.sk-cut .night { fill: #1f2b4d; }
+.sk-cut .moon { fill: #fdf2c4; }
+.sk-cut .glow { fill: url(#fl-glow); opacity: 0.9; }
+.sk-cut .ln { stroke: #3a3a3c; stroke-width: 2; }
+.sk-cut .lamp { fill: #2e5a4c; }
+.sk-cut .clk { fill: #3a3a3c; }
+.sk-cut .hole { fill: #fffdf8; }
+.sk-cut .hand { stroke: #3a3a3c; stroke-width: 2.2; }
+.sk-cut .hand.sec { stroke: var(--blue); stroke-width: 1.4; }
+.sk-cut .shelf { fill: #b98350; }
+.sk-cut .far .ln { stroke: #9a6b3f; stroke-width: 3; }
+.sk-cut .far path.ln:first-of-type { stroke: #3a3a3c; stroke-width: 1.6; }
+.sk-cut .j1 { fill: #ecc967; } .sk-cut .j1d { fill: #c98f45; }
+.sk-cut .j2 { fill: #86ab7f; } .sk-cut .j3 { fill: #e88d72; } .sk-cut .j4 { fill: #c97b55; }
+.sk-cut .leaf { fill: #5d9960; }
+/* stove */
+.sk-cut .stv { fill: #a9c5a5; } .sk-cut .stvtop { fill: #ece6da; }
+.sk-cut .hole.oven { fill: #33363d; } .sk-cut .night.ovenwin { fill: #17181c; }
+.sk-cut .hole.drw, .sk-cut .near .hole:not(.oven) { fill: #bcd4b7; }
+.sk-cut .cut { stroke: #6e8b6b; stroke-width: 3; }
+.sk-cut .pot { fill: #d25f43; } .sk-cut .pot.lid { fill: #bd4f36; } .sk-cut .knob { fill: #3a3a3c; }
+.sk-cut .vapor { stroke: #cfcbc3; stroke-width: 3; }
+/* furniture */
+.sk-cut .limb.wood .f { stroke: #a9723f; } .sk-cut .seat { fill: #b47c46; }
+.sk-cut .tbl { fill: #dcaa6e; } .sk-cut .tbl2 { fill: #c99458; }
+.sk-cut .mac { fill: #d9dce2; } .sk-cut .lcd { fill: var(--blue); }
+.sk-cut .mug { fill: #fffdf8; } .sk-cut .ln.thin { stroke: #cfc8bb; stroke-width: 3; }
+/* people */
+.sk-cut .skin.sy { fill: #f1c9a5; } .sk-cut .skin.st { fill: #b47b55; }
+.sk-cut .hair.hy { fill: #4a3426; } .sk-cut .hair.ht { fill: #201a17; }
+.sk-cut .blue { fill: var(--blue); } .sk-cut .limb.blue .f { stroke: var(--blue); }
+.sk-cut .limb.legy .f { stroke: #46526d; } .sk-cut .limb.dark .f { stroke: #3d4250; }
+.sk-cut .shoe { fill: #26262a; }
+.sk-cut .shirt { fill: #a7b6c9; } .sk-cut .limb.sleeve .f { stroke: #a7b6c9; }
+.sk-cut .apron { fill: #f1e4c6; } .sk-cut .near > #them .cut { stroke: #d9c9a4; stroke-width: 3; }
+.sk-cut .limb.spoon .f { stroke: #c08a4e; } .sk-cut .spoonbowl { fill: #c08a4e; }
+/* the dome: glass, the only glossy thing in a matte paper room */
+.sk-cut .gel.under { background: radial-gradient(closest-side, rgba(255, 255, 255, 0) 52%, rgba(120, 200, 255, 0.1) 76%, rgba(54, 171, 243, 0.26) 96%, rgba(54, 171, 243, 0.36) 100%); }
+.sk-cut .gel.over { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.95), inset 0 0 0 3px rgba(54, 171, 243, calc(0.3 + var(--hit, 0) * 0.5)), inset 0 0 calc(30px + var(--hit, 0) * 30px) rgba(54, 171, 243, calc(0.22 + var(--hit, 0) * 0.35)), 0 0 0 1px rgba(54, 171, 243, 0.25); }
+.sk-cut .gel.over b { position: absolute; left: 30%; top: 2.6%; width: 40%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.3) 60%, rgba(255, 255, 255, 0) 100%); filter: blur(4px); }
+.sk-cut .chip.you { background: var(--blue); color: #fff; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16), 0 6px 12px rgba(0, 0, 0, 0.1); }
+.sk-cut .chip.them { background: #fff; color: var(--faint); box-shadow: 0 0 0 1px #dcdce1, 0 2px 0 1px #d0d0d6, 0 6px 12px rgba(0, 0, 0, 0.06); }

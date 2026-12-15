@@ -1,3 +1,12 @@
+/* Allo by Josh Puckett, SIL Open Font License 1.1 (fonts/OFL.txt). https://allo.joshpuckett.me */
+@font-face {
+  font-family: "Allo";
+  src: url("fonts/AlloVariableFriendly.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --ground: #f6f6f8;
   --surface: #ffffff;
@@ -20,7 +29,7 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  font-family: "Allo", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   font-size: 17px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -49,28 +58,18 @@ nav {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   text-decoration: none;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .mark {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #fff;
-  border: 1px solid var(--edge);
-  display: grid;
-  place-items: center;
-}
-
-.mark::after {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--blue);
+  width: 26px;
+  height: 26px;
+  display: block;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.16)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.08));
 }
 
 nav a:not(.brand) { font-size: 14px; text-decoration: none; }
@@ -192,7 +191,7 @@ h1 {
   font-size: 64px;
   line-height: 1.08;
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.016em;
 }
 
 /* Proof */

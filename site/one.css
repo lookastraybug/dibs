@@ -19,7 +19,7 @@ body { overflow: hidden; }
 .brand { grid-area: brand; align-self: start; padding: 28px 0 0; }
 
 .copy { grid-area: copy; align-self: center; position: relative; z-index: 3; padding-bottom: 4vh; }
-.copy h1 { font-size: clamp(40px, 4.1vw, 62px); line-height: 1.02; letter-spacing: -0.035em; }
+.copy h1 { font-size: clamp(40px, 4.1vw, 62px); line-height: 1.02; letter-spacing: -0.022em; }
 .always { margin: 20px 0 0; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.45; font-weight: 500; letter-spacing: -0.01em; }
 .always .x { white-space: nowrap; }
 .always .w { color: var(--faint); }
