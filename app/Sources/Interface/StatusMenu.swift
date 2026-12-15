@@ -33,6 +33,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case .needsModels:
             if let progress = dictation.download.progress {
                 add("Downloading speech models… \(progress.formatted(.percent.precision(.fractionLength(0))))")
+            } else if let problem = dictation.problem {
+                add(problem)
+                add("Try Again") { [dictation] in Task { await dictation.getModels() } }
             } else {
                 add("Set Up Dibs…", action: openSetup)
             }

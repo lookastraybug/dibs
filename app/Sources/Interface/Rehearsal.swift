@@ -218,6 +218,30 @@ enum Rehearsal {
         tell("\(dictation.state) \(dictation.problem ?? "no problem")")
     }
 
+    /// Tries the download again after each stop, as Try Again would, and says how far each try got.
+    static func downloadAgain(_ dictation: Dictation) async {
+        func tell(_ text: String) { print(Date.now.formatted(date: .omitted, time: .standard), text) }
+        await dictation.load()
+        let watch = Task {
+            var last = -1
+            while !Task.isCancelled {
+                let now = Int((dictation.download.progress ?? -0.1) * 10) * 10
+                if now != last, now >= 0 { tell("\(now)%") }
+                last = now
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+        }
+        for _ in 0..<10 where dictation.state == .needsModels {
+            await dictation.getModels()
+            tell("\(dictation.state), \(dictation.problem ?? "no problem")")
+            let menu = StatusMenu(dictation: dictation, preferences: Preferences(), openSettings: {}, openSetup: {}, tryIt: {})
+            menu.menuNeedsUpdate(menu.menu)
+            tell("menu: \(menu.menu.items.prefix(3).map(\.title))")
+            try? await Task.sleep(for: .seconds(4))
+        }
+        watch.cancel()
+    }
+
     /// Shows every look of the edge glow for a few seconds. It lets clicks through and takes no keys.
     static func showGlow() async {
         let glow = EdgeGlow()

@@ -44,8 +44,6 @@ final class ModelDownload {
     private(set) var isPreparing = false
     private let folder: URL
     private var getting: Task<Void, any Error>?
-    /// Where a download that lost its connection can go on.
-    private var unfinished: (address: URL, data: Data)?
 
     init(folder: URL) { self.folder = folder }
 
@@ -79,7 +77,18 @@ final class ModelDownload {
     func get(listening: @escaping () async -> Void = {}) async throws { try await run { try await self.getAll(listening) } }
 
     /// Gets the original DiCoW, for full precision.
-    func getFull() async throws { try await run { try await self.getOriginal(from: 0) } }
+    func getFull() async throws {
+        clearDownloads()
+        try await run { try await self.getOriginal(from: 0) }
+    }
+
+    /// Finished files left by a quit are dropped. Parts are kept to go on from.
+    private func clearDownloads() {
+        let parts = folder.appending(path: "downloads")
+        for file in (try? FileManager.default.contentsOfDirectory(at: parts, includingPropertiesForKeys: nil)) ?? [] where file.pathExtension != "part" {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
 
     private func run(_ work: @escaping () async throws -> Void) async throws {
         guard getting == nil else { throw CancellationError() }
@@ -100,12 +109,12 @@ final class ModelDownload {
     }
 
     func cancel() {
-        unfinished = nil
         getting?.cancel()
     }
 
     private func getAll(_ listening: () async -> Void) async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        clearDownloads()
         try needSpace(3)
         try await ListeningSession.getModels(in: folder) { part in
             Task { @MainActor in self.report(part * (1 - Self.dicowShare)) }
@@ -160,36 +169,29 @@ final class ModelDownload {
         }
     }
 
+    /// Kept in a part file next to the models, so a lost connection or a quit goes on from where it stopped.
     private func download(
         _ name: String, of page: Page, fingerprint: String, progress: @escaping @Sendable (Double) -> Void = { _ in }
     ) async throws -> URL {
-        let address = URL(string: page.address)!.appending(path: name)
-        let watcher = DownloadWatcher(report: progress)
-        let download: URL, response: URLResponse
-        do {
-            if let unfinished, unfinished.address == address {
-                (download, response) = try await URLSession.shared.download(resumeFrom: unfinished.data, delegate: watcher)
-            } else {
-                (download, response) = try await URLSession.shared.download(from: address, delegate: watcher)
-            }
-        } catch let error as URLError {
-            if let data = error.downloadTaskResumeData { unfinished = (address, data) }
-            throw error
+        var address = URL(string: page.address)!.appending(path: name)
+        if let server = UserDefaults.standard.string(forKey: "modelServer"), let local = URL(string: server) {  // For tests.
+            address = local.appending(path: address.path())
         }
-        self.unfinished = nil
-        // MLX goes by the file's extension.
-        let file = download.deletingLastPathComponent().appending(path: "\(UUID().uuidString)-\(name)")
-        try FileManager.default.moveItem(at: download, to: file)
-        do {
-            guard let status = (response as? HTTPURLResponse)?.statusCode, 200..<300 ~= status else {
-                throw BadDownload(description: "The download page did not answer.")
-            }
+        let parts = folder.appending(path: "downloads")
+        try FileManager.default.createDirectory(at: parts, withIntermediateDirectories: true)
+        let part = parts.appending(path: "\(fingerprint.prefix(16))-\(name).part")
+        // A part kept from before may be what is wrong, so a damaged file is fetched once more from the start.
+        for attempt in 1...2 {
+            try await PartDownload(from: address, to: part, report: progress).run()
             isPreparing = name == "model.safetensors"
-            guard try await Self.hash(of: file) == fingerprint else { throw BadDownload(description: "The download was damaged.") }
-        } catch {
-            try? FileManager.default.removeItem(at: file)
-            throw error
+            if try await Self.hash(of: part) == fingerprint { break }
+            try? FileManager.default.removeItem(at: part)
+            isPreparing = false
+            if attempt == 2 { throw BadDownload(description: "The download was damaged.") }
         }
+        // MLX goes by the file's extension.
+        let file = parts.appending(path: "\(UUID().uuidString)-\(name)")
+        try FileManager.default.moveItem(at: part, to: file)
         return file
     }
 
@@ -210,17 +212,94 @@ private nonisolated struct BadDownload: Error, CustomStringConvertible {
     var description: String
 }
 
-/// Reports every tenth of a percent.
-private nonisolated final class DownloadWatcher: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-    private let report: @Sendable (Double) -> Void
-    private var observation: NSKeyValueObservation?  // Set once, before the download starts.
+/// Gets one file into `file`, asking only for what is not there yet.
+private nonisolated final class PartDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private let address: URL, file: URL, report: @Sendable (Double) -> Void
+    // Touched only on the session's own queue, one call at a time.
+    private var handle: FileHandle?
+    private var have: Int64 = 0, total: Int64 = 0, shown = -1
+    private var finished: CheckedContinuation<Void, any Error>?
+    private var failure: (any Error)?
 
-    init(report: @escaping @Sendable (Double) -> Void) { self.report = report }
+    init(from address: URL, to file: URL, report: @escaping @Sendable (Double) -> Void) {
+        (self.address, self.file, self.report) = (address, file, report)
+    }
 
-    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
-        observation = task.progress.observe(\.fractionCompleted, options: [.old, .new]) { [report] _, change in
-            let now = ((change.newValue ?? 0) * 1000).rounded(.down)
-            if now != ((change.oldValue ?? 0) * 1000).rounded(.down) { report(now / 1000) }
+    func run() async throws {
+        if !FileManager.default.fileExists(atPath: file.path) { FileManager.default.createFile(atPath: file.path, contents: nil) }
+        have = Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        var request = URLRequest(url: address, timeoutInterval: 30)
+        if have > 0 { request.setValue("bytes=\(have)-", forHTTPHeaderField: "Range") }
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        let session = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: queue)
+        defer { session.invalidateAndCancel() }
+        let task = session.dataTask(with: request)
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                queue.addOperation {
+                    self.finished = continuation
+                    task.resume()
+                }
+            }
+        } onCancel: {
+            task.cancel()
         }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse) async -> URLSession.ResponseDisposition {
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        do {
+            switch status {
+            case 206:
+                total = have + response.expectedContentLength
+            case 200:  // The server sends all of it again.
+                have = 0
+                total = response.expectedContentLength
+                try Data().write(to: file)
+            case 416:  // Nothing is missing.
+                return .cancel
+            default:
+                throw BadDownload(description: "The download page did not answer.")
+            }
+            handle = try FileHandle(forWritingTo: file)
+            try handle?.seekToEnd()
+            return .allow
+        } catch {
+            failure = error
+            return .cancel
+        }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        do {
+            try handle?.write(contentsOf: data)
+        } catch {
+            failure = error
+            return dataTask.cancel()
+        }
+        have += Int64(data.count)
+        guard total > 0 else { return }
+        let now = Int(Double(have) / Double(total) * 1000)
+        if now != shown {
+            shown = now
+            report(Double(now) / 1000)
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
+        try? handle?.close()
+        handle = nil
+        let status = (task.response as? HTTPURLResponse)?.statusCode
+        if let failure {
+            finished?.resume(throwing: failure)
+        } else if status == 416 {
+            finished?.resume()
+        } else if let error {
+            finished?.resume(throwing: (error as? URLError)?.code == .cancelled ? CancellationError() : error)
+        } else {
+            finished?.resume()
+        }
+        finished = nil
     }
 }

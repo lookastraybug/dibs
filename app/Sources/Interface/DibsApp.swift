@@ -49,6 +49,11 @@ enum DibsApp {
                 for clip in clips { print(clip.lastPathComponent, await dictation.rehearseVoice(clip), dictation.problem ?? "") }
                 exit(0)
             }
+        } else if settings.bool(forKey: "downloadAgain") {
+            Task {
+                await Rehearsal.downloadAgain(dictation)
+                exit(0)
+            }
         } else if settings.bool(forKey: "getModels") {
             Task {
                 await Rehearsal.getModels(dictation)

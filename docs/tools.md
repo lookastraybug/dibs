@@ -44,3 +44,7 @@ For a real session without scripts, `--keep` saves the audio and text in `record
 `-settings YES` clicks through Settings, hides the icon and waits for the app to be opened again. `-typeLive <clip> -enroll <recording>` types a recording into a text box of its own while it plays. That one needs the typing permission.
 
 To keep the audio of every dictation for testing, which also records anyone else in the room, so ask them first: `defaults write com.lookastraybug.dibs keepsAudio -bool YES`. Settings does not offer it. The clips go into `recordings/sessions` in the project folder, laid out like `--keep`.
+
+`-modelServer http://127.0.0.1:8765 -downloadAgain YES` gets the models from a local server instead of Hugging Face, and tries again after each stop the way Try Again does. Stop the server partway to see a lost connection, then start it again: the download goes on from where it stopped. A server that answers `Range` requests, at the same paths as Hugging Face, is all it needs.
+
+`-textFields YES` says, for each app on screen, whether its text fields count as places to type for the trackpad press. The test copy needs Accessibility access for it.

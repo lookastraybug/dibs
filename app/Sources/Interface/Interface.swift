@@ -77,6 +77,11 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
                 self?.openSetup()
             }
         }
+        // A download that stops in the background says so, with a way to go on.
+        follow({ [dictation] in dictation.state == .needsModels ? dictation.problem : nil }) { [weak self] problem in
+            guard let self, let problem, !setupWindow.isVisible else { return }
+            overlay.notice(problem, label: "Try Again") { [dictation] in Task { await dictation.getModels() } }
+        }
         // A download that went on in the background says when Dibs can be used, and offers a first try.
         follow({ [dictation] in dictation.state }) { [weak self] state in
             guard let self else { return }
