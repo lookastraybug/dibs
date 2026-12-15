@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="scenes.css">
 </head>
-<body data-scene="ink" data-story="steps" data-wobble="soft">
+<body data-scene="ink" data-story="steps" data-wobble="50">
 
 <!-- Preview only: this strip is not part of the site. -->
 <div class="lab" id="lab">
@@ -27,10 +27,10 @@
     <button type="button" data-scene="inkold">Ink line, old</button>
     <button type="button" data-scene="paper">Paper 3D</button>
   </div>
-  <div class="lab-group lab-wobble" role="group" aria-label="Wobble">
-    <span class="lab-name">Line</span>
-    <button type="button" data-wobble="soft">Soft wobble</button>
-    <button type="button" data-wobble="off">Steady</button>
+  <div class="lab-group lab-wobble">
+    <label class="lab-name" for="wobble">Wobble</label>
+    <input type="range" id="wobble" min="0" max="100" step="5" value="50" aria-label="Wobble, 0 to 100">
+    <output id="wobbleOut" for="wobble">50</output>
   </div>
   <div class="lab-group" role="group" aria-label="Story">
     <span class="lab-name">Story</span>

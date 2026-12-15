@@ -132,9 +132,9 @@
     const J = {};
     root.querySelectorAll('[data-j]').forEach((n) => (J[n.dataset.j] = J[n.dataset.j] || []).push(n));
     const rot = (name, a, cx, cy) => (J[name] || []).forEach((n) => n.setAttribute('transform', `rotate(${a.toFixed(2)} ${cx} ${cy})`));
-    const them = root.querySelector('#them'), gels = [...root.querySelectorAll('.gel')], turb = root.querySelector('feTurbulence');
+    const them = root.querySelector('#them'), gels = [...root.querySelectorAll('.gel')], turb = root.querySelector('feTurbulence'), disp = root.querySelector('feDisplacementMap'), arts = [...root.querySelectorAll('.art')];
     for (const g of gels) { g.style.left = BUBBLE.x - BUBBLE.r + 'px'; g.style.top = BUBBLE.y - BUBBLE.r + 'px'; g.style.width = g.style.height = BUBBLE.r * 2 + 'px'; }
-    let themX = 0, hit = 0, phase = 0, boil = 0;
+    let themX = 0, hit = 0, phase = 0, boil = 0, wob = -1;
     const words = window.DibsWords2D(root.querySelector('.chips'), {
       mouth: (who) => (who === 'you' ? [312, 300] : [660 + themX, 232]),
       target: () => [452, 352],
@@ -166,7 +166,10 @@
           J.rod[0].setAttribute('d', `M${(655 + dx * Math.cos(a) - dy * Math.sin(a)).toFixed(1)} ${(336 + dx * Math.sin(a) + dy * Math.cos(a)).toFixed(1)}L608 ${GROUND + 8}`);
         }
         rot('sec', Math.floor(s.clock) * 6, 604, 118);
-        if (skin === 'ink' && !still && s.dt > 0 && (boil += s.dt) > 0.17) { boil = 0; turb.setAttribute('seed', String(2 + Math.floor(phase * 6) % 3)); }
+        // the lab's Wobble slider: 100 is this scene as it first was
+        const amt = Math.min(1, Math.max(0, (+document.body.dataset.wobble || 0) / 100));
+        if (amt !== wob) { wob = amt; arts.forEach((a) => { a.style.filter = amt > 0 ? '' : 'none'; }); disp.setAttribute('scale', (5 * amt).toFixed(2)); }
+        if (amt > 0 && !still && s.dt > 0 && (boil += s.dt) > 0.17) { boil = 0; turb.setAttribute('seed', String(2 + Math.floor(phase * 6) % 3)); }
         const k = s.lock, grow = still ? 1 : 0.8 + 0.2 * back(clamp(k));
         hit *= s.dt > 0 ? Math.pow(0.02, s.dt) : 1;
         for (const g of gels) { g.style.opacity = clamp(k * 1.5).toFixed(3); g.style.transform = `scale(${(k > 0 ? grow : 0.8).toFixed(4)})`; g.style.setProperty('--hit', hit.toFixed(3)); }

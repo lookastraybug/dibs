@@ -8,7 +8,7 @@
   const typedEl = $('typed'), captionEl = $('caption'), modeEl = $('mode'), modeName = $('modeName');
   if (!show || !window.DibsScenes) return;
 
-  const SCENES = ['ink', 'inkold', 'paper'], STORIES = ['steps', 'list', 'caption', 'silent'];
+  const SCENES = ['ink', 'inkold', 'ink3d', 'inkshoulder', 'paper'].filter((n) => window.DibsScenes[n]), STORIES = ['steps', 'list', 'caption', 'silent'];
   const store = {
     get(k) { try { return localStorage.getItem('dibs-lab-' + k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem('dibs-lab-' + k, v); } catch (e) { /* private mode */ } },
@@ -80,13 +80,15 @@
     layout();
   }
 
-  // Wobble: only the Ink line scene uses it
-  function setWobble(name) {
-    body.dataset.wobble = name; store.set('wobble', name);
-    document.querySelectorAll('.lab [data-wobble]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wobble === name)));
+  // Wobble: how much the ink line moves, 0 to 100. 100 is the first version. Only the ink line scenes use it.
+  const wobIn = $('wobble'), wobOut = $('wobbleOut');
+  function setWobble(v) {
+    v = Math.round(Math.min(100, Math.max(0, v)));
+    body.dataset.wobble = String(v); wobIn.value = String(v); wobOut.textContent = String(v); store.set('wobble', String(v));
   }
-  setWobble(pick(q.get('wobble') || store.get('wobble'), ['soft', 'off']));
-  document.querySelectorAll('.lab [data-wobble]').forEach((b) => b.addEventListener('click', () => setWobble(b.dataset.wobble)));
+  const wob0 = q.has('wobble') ? q.get('wobble') : store.get('wobble');
+  setWobble(wob0 === null || wob0 === '' || isNaN(+wob0) ? 50 : +wob0);
+  wobIn.addEventListener('input', () => setWobble(+wobIn.value));
 
   // ---------- controls ----------
   function setPlaying(on) {
