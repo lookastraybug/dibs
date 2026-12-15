@@ -97,3 +97,102 @@ canvas.ink3d {
 
 /* ---------- Paper 3D (scene.js) ---------- */
 .stage3d { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 46%; }
+
+/* ---------- Voices: two waveforms and the window they type into ---------- */
+.vx { position: absolute; inset: 0; --vx-text: 19px; }
+.vx > * { position: absolute; }
+.vx-lane {
+  display: flex; align-items: center; gap: 14px; padding: 0 18px 0 14px;
+  background: #fff; border-radius: 22px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.04), 0 14px 34px rgba(0, 0, 0, 0.07);
+  transition: box-shadow 0.4s ease;
+}
+.vx-lane canvas { flex: 1; height: 56%; min-width: 0; display: block; }
+.vx-av { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.vx-av svg { width: 30px; height: 30px; }
+.vx-lane.you .vx-av { background: radial-gradient(circle at 35% 30%, #7fd0ff 0%, var(--blue) 55%, #1a7fe0 100%); box-shadow: inset 0 -3px 6px rgba(0, 40, 120, 0.25), 0 4px 10px rgba(30, 130, 230, 0.3); }
+.vx-lane.you .vx-av svg { fill: #fff; }
+.vx-lane.them .vx-av { background: #ececf0; }
+.vx-lane.them .vx-av svg { fill: #a7a7ae; }
+.vx-lane.you.on { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--blue) 45%, transparent), 0 14px 34px color-mix(in srgb, var(--blue) 18%, transparent); }
+
+.vx-win {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border-radius: 16px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04), 0 30px 70px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.6s ease;
+}
+.vx-win.lock { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--blue) 50%, transparent), 0 0 0 6px color-mix(in srgb, var(--blue) 9%, transparent), 0 30px 70px color-mix(in srgb, var(--blue) 16%, transparent); }
+.vx-bar { flex: none; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: #f6f6f8; border-bottom: 1px solid #ececef; }
+.vx-bar i { width: 12px; height: 12px; border-radius: 50%; background: #dedee3; }
+.vx-doc { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 26px 30px 22px; }
+.vx-doc b { display: block; height: 12px; width: 42%; border-radius: 6px; background: #ececf0; }
+.vx-doc b.s { width: 26%; height: 9px; background: #f2f2f5; margin-bottom: 10px; }
+.vx-text { flex: 1; min-height: 0; overflow: hidden; font-size: var(--vx-text); line-height: 1.5; color: var(--ink); }
+.vx-text.over { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1.4em); mask-image: linear-gradient(180deg, transparent 0, #000 1.4em); }
+.vx-text .t { color: var(--faint); background: #ececf0; border-radius: 5px; padding: 0 3px; }
+.vx-text .caret { vertical-align: -0.12em; }
+
+/* the glass: only your words pass */
+.vx-glass { opacity: 0; border-radius: 999px; --flash: 0; }
+.vx-glass i {
+  position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.9), color-mix(in srgb, var(--blue) 38%, #fff) 45%, color-mix(in srgb, var(--blue) 70%, #0a84ff));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 0 calc(14px + var(--flash) * 26px) color-mix(in srgb, var(--blue) calc(35% + var(--flash) * 40%), transparent);
+}
+.vx.narrow .vx-glass i { background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), color-mix(in srgb, var(--blue) 38%, #fff) 45%, color-mix(in srgb, var(--blue) 70%, #0a84ff)); }
+
+.vx-chips { inset: 0; pointer-events: none; }
+.vx-chip {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity;
+  padding: 0.32em 0.75em; border-radius: 999px; font-size: calc(var(--vx-text) * 0.8); font-weight: 600; line-height: 1.2;
+}
+.vx-chip.you { background: var(--blue); color: #fff; box-shadow: 0 6px 14px color-mix(in srgb, var(--blue) 30%, transparent); }
+.vx-chip.them { background: #fff; color: var(--muted); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 6px 14px rgba(0, 0, 0, 0.06); }
+
+.vx.narrow .vx-lane { gap: 8px; padding: 0 10px 0 8px; border-radius: 18px; }
+.vx.narrow .vx-av { width: 34px; height: 34px; }
+.vx.narrow .vx-av svg { width: 23px; height: 23px; }
+.vx.narrow .vx-bar { height: 30px; padding: 0 12px; gap: 6px; }
+.vx.narrow .vx-bar i { width: 9px; height: 9px; }
+.vx.narrow .vx-doc { padding: 16px 18px; gap: 8px; }
+
+/* ---------- Up close: the Mac on a desk, sound from both sides, a glass dome ---------- */
+.cx { position: absolute; inset: 0; --cx-text: 16px; }
+.cx > * { position: absolute; }
+.cx-waves { left: 0; top: 0; }
+.cx-desk { left: 6%; right: 6%; height: 1px; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.12) 20%, rgba(0, 0, 0, 0.12) 80%, transparent); }
+.cx-desk::after { content: ""; position: absolute; left: 30%; right: 30%; top: -10px; height: 20px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.14), transparent); }
+.cx-mac { display: flex; flex-direction: column; align-items: center; }
+.cx-lid {
+  position: relative; width: 100%; padding: 2.2% 2.2% 3.4%;
+  border-radius: 18px 18px 6px 6px;
+  background: linear-gradient(180deg, #2a2a2d, #18181a);
+  box-shadow: inset 0 0 0 1.5px #3c3c40, inset 0 0 0 3px #111, 0 30px 60px -20px rgba(0, 0, 0, 0.35);
+}
+.cx-cam { position: absolute; left: 50%; top: 1%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #0c0c0e; box-shadow: inset 0 0 0 1px #2c2c30; }
+.cx-screen { width: 100%; height: 100%; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; background: linear-gradient(160deg, #fdfdff, #f1f4f9); }
+.cx-menu { flex: none; height: 7%; min-height: 12px; display: flex; align-items: center; gap: 6px; padding: 0 3%; background: rgba(255, 255, 255, 0.7); border-bottom: 1px solid #e6e8ee; }
+.cx-menu i { width: 8px; height: 8px; border-radius: 50%; background: #dcdde3; }
+.cx-doc { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6%; padding: 6% 7%; }
+.cx-doc b { flex: none; display: block; width: 38%; height: 9px; border-radius: 5px; background: #e6e8ee; }
+.cx-text { flex: 1; min-height: 0; overflow: hidden; font-size: var(--cx-text); line-height: 1.5; color: var(--ink); }
+.cx-text.over { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1.4em); mask-image: linear-gradient(180deg, transparent 0, #000 1.4em); }
+.cx-text .t { color: var(--faint); background: #e9e9ee; border-radius: 5px; padding: 0 3px; }
+.cx-base { position: relative; width: 112%; border-radius: 2px 2px 14px 14px / 2px 2px 100% 100%; background: linear-gradient(180deg, #e4e4e8 0%, #c9c9ce 60%, #a9a9af 100%); box-shadow: 0 10px 20px -8px rgba(0, 0, 0, 0.25); }
+.cx-base span { position: absolute; left: 50%; top: 0; width: 16%; height: 40%; margin-left: -8%; border-radius: 0 0 8px 8px; background: linear-gradient(180deg, #b7b7bc, #cfcfd4); }
+
+.cx-dome {
+  opacity: 0; border-radius: 50%; --hit: 0; transform-origin: 50% 86%;
+  clip-path: inset(0 0 var(--cut) 0);
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0) 58%, color-mix(in srgb, var(--blue) 12%, transparent) 82%, color-mix(in srgb, var(--blue) 30%, transparent) 100%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--blue) calc(55% + var(--hit) * 40%), transparent), inset 0 0 40px color-mix(in srgb, var(--blue) calc(12% + var(--hit) * 20%), transparent);
+  pointer-events: none;
+}
+.cx-dome .shine { position: absolute; left: 14%; top: 9%; width: 30%; height: 18%; border-radius: 50%; border-top: 3px solid rgba(255, 255, 255, 0.95); transform: rotate(-28deg); filter: blur(0.3px); }
+.cx-mac.lock .cx-lid { box-shadow: inset 0 0 0 1.5px #3c3c40, inset 0 0 0 3px #111, 0 30px 60px -20px color-mix(in srgb, var(--blue) 45%, rgba(0, 0, 0, 0.3)); }
+
+.cx-chips { inset: 0; pointer-events: none; }
+.cx-chip { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity; padding: 0.32em 0.75em; border-radius: 999px; font-size: calc(var(--cx-text) * 0.95); font-weight: 600; line-height: 1.2; }
+.cx-chip.you { background: var(--blue); color: #fff; box-shadow: 0 6px 14px color-mix(in srgb, var(--blue) 30%, transparent); }
+.cx-chip.them { background: #fff; color: var(--muted); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 6px 14px rgba(0, 0, 0, 0.06); }
