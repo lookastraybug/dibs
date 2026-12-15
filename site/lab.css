@@ -165,7 +165,7 @@ body[data-story="list"] .list { display: block; }
   transition: box-shadow 0.5s, border-color 0.5s, opacity 0.5s ease;
 }
 .typed.lock { border-color: color-mix(in srgb, var(--blue) 55%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 12%, transparent), 0 20px 50px color-mix(in srgb, var(--blue) 16%, transparent); }
-.typed .tx { max-height: 3em; overflow: hidden; }
+.typed .tx { max-height: 3em; max-height: 2lh; overflow: hidden; }
 .typed .tx.over { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 1.1em); mask-image: linear-gradient(180deg, transparent 0, #000 1.1em); }
 .typed .t { color: var(--faint); background: #ececf0; border-radius: 5px; padding: 0 3px; }
 body.own-typed .dock > .typed { display: none; }
