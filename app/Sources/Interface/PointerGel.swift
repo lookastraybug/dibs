@@ -158,14 +158,22 @@ struct PointerMark: View {
     }
 }
 
-/// The app's icon, drawn again for each theme. Aqua Gel is the app icon itself.
-struct AppIcon: View {
+/// The Dibs mark on nothing: the orb from the app's icon, drawn again for each theme. No tile behind it.
+struct Mark: View {
+    /// How wide the orb is. The picture is larger, with room for the orb's shadow.
+    let size: Double
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let name = theme == .aqua ? nil : "DibsIcon-\(theme == .native ? "native" : "sky")-\(scheme == .dark ? "dark" : "light")-128"
-        Image(nsImage: name.flatMap(NSImage.init(named:)) ?? NSApp.applicationIconImage).resizable().interpolation(.high)
+        if let picture = NSImage(named: "DibsMark-\(theme.rawValue)-\(scheme == .dark ? "dark" : "light")-256") {
+            Image(nsImage: picture).resizable().interpolation(.high)
+                .frame(width: size / 0.78125, height: size / 0.78125)
+                .offset(y: size * 0.03)  // The orb sits a little high in its picture. This puts it in the middle.
+                .frame(width: size, height: size)
+        } else {
+            Gel(fill: 1).frame(width: size, height: size)
+        }
     }
 }
 

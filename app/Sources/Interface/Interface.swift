@@ -27,6 +27,7 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
         let window = SetupWindow(title: "Set Up Dibs", SetupView(setup: setup, preferences: preferences))
         window.delegate = self
         setup.close = { [weak window] in window?.close() }
+        window.move = { [setup, preferences] in setup.move(by: $0, in: preferences) }
         return window
     }()
 
@@ -177,9 +178,19 @@ private nonisolated struct Lone: Equatable {
     var isTap: Bool
 }
 
-/// Escape closes it, which also stops the recording.
+/// Escape closes it, which also stops the recording. The arrow keys change the choice of a step.
 final class SetupWindow: NSWindow {
+    var move: (Int) -> Void = { _ in }
+
     override func cancelOperation(_ sender: Any?) { performClose(sender) }
+
+    override func keyDown(with event: NSEvent) {
+        switch event.keyCode {
+        case 123: move(-1)
+        case 124: move(1)
+        default: super.keyDown(with: event)
+        }
+    }
 }
 
 extension NSWindow {

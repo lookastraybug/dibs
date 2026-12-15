@@ -21,7 +21,7 @@ xcrun actool icon/Dibs.icon --compile "$APP/Contents/Resources" --app-icon Dibs 
     --minimum-deployment-target 26.0 --output-partial-info-plist "${SCRATCH:-.build}/icon.plist" --output-format human-readable-text \
     --errors --warnings >&2
 cp icon/menubar/*.png "$APP/Contents/Resources/"
-cp icon/in-app/DibsIcon-*-128*.png "$APP/Contents/Resources/"
+cp icon/in-app/DibsMark-*-256*.png "$APP/Contents/Resources/"
 cp app/Info.plist "$APP/Contents/Info.plist"
 if [ "$1" = test ]; then
     plutil -replace CFBundleIdentifier -string com.lookastraybug.dibs.test "$APP/Contents/Info.plist"

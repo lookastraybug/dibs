@@ -42,13 +42,20 @@ enum Screens {
                 ("09-allow-typing", .tryIt, .needsModels, 0.71, 0, nil), ("10-finishing-download", .tryIt, .needsModels, 0.86, 0, nil),
                 ("11-try", .tryIt, .ready, nil, 0, nil), ("12-try-heard", .tryIt, .ready, nil, 0, nil),
                 ("13-download-failed", .download, .needsModels, nil, 0, "The download stopped. Check the internet connection."),
-                ("14-microphone-refused", .voice, .needsVoice, nil, 0, denied),
+                ("14-microphone-refused", .voice, .needsVoice, nil, 0, denied), ("15-shortcut-keys", .shortcut, .needsModels, 0.2, 0, nil),
+                ("16-voice-done", .voice, .needsModels, 0.6, 0, nil),
             ]
             for (title, step, state, progress, words, problem) in steps {
                 dictation.pretend(state, wordsRead: words, problem: problem)
                 dictation.download.pretend(progress)
                 dictation.pretend(canType: !title.hasSuffix("allow-typing"), lastText: title.hasSuffix("heard") ? "Let's move the standup to Thursday." : nil)
+                preferences.trigger = title.hasSuffix("keys") ? .custom : .keyboard
+                setup.pretend(voiceDone: title.hasSuffix("voice-done"))
                 setup.step = step
+                if step == .talking {  // Its keys move in turns of 3 seconds. The picture catches them at work.
+                    let turn = (Date.now.timeIntervalSinceReferenceDate + 0.8).truncatingRemainder(dividingBy: 3)
+                    try await Task.sleep(for: .seconds(turn < 0.4 ? 0.4 - turn : 3.4 - turn))
+                }
                 let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup, preferences: preferences).environment(\.controlActiveState, .key))
                 try await shoot("setup-\(title)", window)
             }

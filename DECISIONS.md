@@ -67,6 +67,7 @@ Newest last.
 - **A mark beside the pointer** during a trackpad press, in place of the ring, in the look of the theme: Liquid Glass with the menu bar mark in Native, the gel in Aqua Gel, frosted glass in Sky Glass. Asked for by arya.
 - **Messages that ask for something stay until they are answered or closed.** Others go away after 4 seconds.
 - **Setup is one decision per step.** Asked for by arya: Welcome, Download (it can go on in the background, shown in the menu bar), Shortcut, Talk mode, Listening indicator, Read aloud, then Allow typing and Try it together. Themes stay in Settings, to be found later. Read aloud is laid out like the first version. Pictures are in [onboarding](docs/ux/screens/onboarding).
+- **Setup keeps one layout.** The title sits at the same height on every step but Read aloud, which keeps its first layout, and one bottom row holds Back on the left and the one blue button on the right. Welcome and the Settings header show the bare orb, with no tile behind it. What was wrong before is in the [review](docs/ux/onboarding-review.md).
 - **Live words go only into the text box.** Asked for by arya. Where an app does not allow it, nothing shows while talking and the text is typed at the end.
 
 ## 2026-12-15

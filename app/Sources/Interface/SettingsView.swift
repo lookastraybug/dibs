@@ -155,7 +155,7 @@ private struct Header: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            AppIcon().frame(width: 64, height: 64)
+            Mark(size: 52).padding(6)
                 .brightness(0.12 * level)
                 .shadow(color: Color(theme.colors.accent).opacity(0.7 * level), radius: 10)
                 .scaleEffect(still ? 1 : 1 + 0.06 * level)

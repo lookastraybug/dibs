@@ -20,7 +20,8 @@ enum Theme: String, CaseIterable {
         }
     }
 
-    enum TextRole { case body, headline, title, script }
+    /// `heading` is the title of a setup step, `hero` the name on its first page.
+    enum TextRole { case body, headline, title, heading, hero, script }
 
     func font(_ role: TextRole) -> Font {
         guard let family else {
@@ -28,6 +29,8 @@ enum Theme: String, CaseIterable {
             case .body: .body
             case .headline: .headline
             case .title: .title2
+            case .heading: .title
+            case .hero: .largeTitle
             case .script: .system(size: 22)
             }
         }
@@ -35,7 +38,9 @@ enum Theme: String, CaseIterable {
         case .body: .custom(family, size: 13)
         case .headline: .custom(family, size: 13).bold()
         case .title: .custom(family, size: 17)
-        case .script: .custom(family, size: 24)
+        case .heading: .custom(family, size: 20)
+        case .hero: .custom(family, size: 26)
+        case .script: .custom(family, size: 22)
         }
     }
 
@@ -103,7 +108,7 @@ private struct ThemedButton: ViewModifier {
     func body(content: Content) -> some View {
         switch theme {
         case .native where isMain: content.buttonStyle(.borderedProminent)
-        case .native: content
+        case .native: content.tint(nil)  // Or its text would be blue, like a second main button.
         case .aqua, .sky: content.buttonStyle(RaisedButton(isMain: isMain))
         }
     }
@@ -218,7 +223,7 @@ struct ThemedProgress: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: theme == .sky ? 3 : 6)
         GeometryReader { space in
-            let width = max(space.size.height, space.size.width * value)
+            let width = value > 0 ? max(space.size.height, space.size.width * value) : 0
             if theme == .native {  // The system's bar turns grey when the window is not in front.
                 shape.fill(.quaternary).overlay(alignment: .leading) { shape.fill(.tint).frame(width: width) }
             } else {
