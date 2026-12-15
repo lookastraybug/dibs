@@ -273,3 +273,84 @@ canvas.ink3d {
 .soft .vapor.v2 { animation-delay: -1.7s; }
 .paused .soft .vapor { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .soft .vapor { animation: none; } }
+
+/* ---------- Sticker: the same kitchen in a flat sticker style ---------- */
+.sticker { position: absolute; inset: 0; --dk: #343433; --sb: #00b2ff; --sky: #64c6ff; --sg: #00c978; --so: #ff3e00; --sy: #ffcd6c; --cream: #f6f4ee; --sand: #f3ebdf; }
+.sticker svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.sticker .wall, .sticker .grain, .sticker .shadow { display: none; }
+.sticker .c { fill: #fff; stroke: none; }
+.sticker .l { fill: none; stroke: var(--dk); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sticker .d { fill: none; stroke: rgba(52, 52, 51, 0.25); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.sticker .k { fill: var(--dk); stroke: none; }
+.sticker .w { fill: #fff; }
+.sticker .tw { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.sticker .floorline { stroke: var(--sand); stroke-width: 4; }
+.sticker .discs circle { fill: #ede7dc; opacity: 0.7; }
+.sticker .glint { fill: #fff; opacity: 0.25; }
+.sticker .spark path { fill: var(--sy); }
+.sticker .star path { fill: var(--sand); stroke: var(--sand); stroke-width: 5; stroke-linejoin: round; }
+.sticker .dots .o1 { fill: var(--sg); } .sticker .dots .o2 { fill: var(--so); } .sticker .dots .o3 { fill: var(--sky); } .sticker .dots .o4 { fill: #e5d5c3; }
+.sticker .limb path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sticker .limb .o { stroke: none; }
+.sticker .limb .f { stroke: var(--dk); }
+.sticker .hand { fill: var(--dk); }
+.sticker .boot { fill: none; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
+.sticker .b1 { stroke: var(--so); } .sticker .b2 { stroke: var(--sg); }
+.sticker .face { fill: none; stroke: var(--dk); stroke-width: 3.4; stroke-linecap: round; }
+.sticker .cheek { fill: #fff; opacity: 0.3; }
+/* room */
+.sticker .p-win .frame, .sticker .p-win .sill { fill: var(--sky); }
+.sticker .p-win .k { fill: var(--sb); }
+.sticker .p-clock .c { fill: var(--sy); }
+.sticker .p-clock .d { stroke: rgba(52, 52, 51, 0.45); stroke-width: 3; }
+.sticker .p-clock .l { stroke-width: 3.6; }
+.sticker .p-clock .dot { fill: var(--dk); }
+.sticker .sec { fill: none; stroke: var(--so); stroke-width: 2.2; stroke-linecap: round; }
+.sticker .p-lamp .l { stroke-width: 3; }
+.sticker .p-lamp .shade { fill: var(--sy); }
+.sticker .p-lamp .rays { stroke: var(--sy); stroke-width: 4; }
+.sticker .p-shelf .board { fill: #e5d5c3; }
+.sticker .p-shelf .l { stroke: #e5d5c3; stroke-width: 5; }
+.sticker .p-shelf .c { fill: var(--sky); }
+.sticker .p-shelf .d { stroke: rgba(255, 255, 255, 0.6); }
+.sticker .p-shelf .bowl { fill: var(--sy); }
+.sticker .p-shelf .leaf { fill: var(--sg); }
+.sticker .p-shelf .pot2 { fill: var(--so); }
+.sticker .p-stove .body { fill: var(--sky); }
+.sticker .p-stove .hob { fill: var(--sb); }
+.sticker .p-stove .door { fill: #fff; }
+.sticker .p-stove .k { fill: var(--dk); }
+.sticker .p-stove .d { stroke: #fff; }
+.sticker .p-stove .l { stroke: rgba(52, 52, 51, 0.35); stroke-width: 4; }
+.sticker .p-stove .c.tn { fill: var(--so); }
+.sticker .p-stove .vapor { stroke: #e5d5c3; stroke-width: 4; }
+.sticker .p-chair .seat { fill: var(--so); }
+.sticker .limb.wood .f { stroke: var(--so); }
+.sticker .p-table .top2 { fill: var(--sy); }
+.sticker .p-table .apron2 { fill: #ffb112; }
+.sticker .p-table .leg { fill: var(--dk); }
+.sticker .p-laptop .c.tn { fill: #e5d5c3; }
+.sticker .lcd { fill: var(--sb); }
+.sticker .p-mug .c { fill: var(--sg); }
+.sticker .p-mug .d { stroke: var(--sg); stroke-width: 3.4; }
+/* you and the cook */
+.sticker .skin, .sticker .skin2 { fill: var(--sy); }
+.sticker #you .top { fill: var(--sb); }
+.sticker #them .shirt { fill: var(--so); }
+.sticker #them .apron { fill: #fff; }
+.sticker #them .d { stroke: rgba(52, 52, 51, 0.2); }
+.sticker .limb.spoon .f { stroke: #ffb112; }
+.sticker #them .spoon { fill: #ffb112; }
+/* Dibs */
+.sticker .wash { fill: rgba(100, 198, 255, 0.16); }
+.sticker .ring { fill: none; stroke: var(--sky); stroke-width: 5; }
+.sticker .pulse { fill: none; stroke: var(--sky); opacity: 0; }
+.sticker .shine { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; }
+.sticker .hitmark { fill: none; stroke: var(--sky); stroke-width: 3; stroke-linecap: round; }
+.sticker .chip { font-weight: 600; }
+.sticker .chip.you { background: var(--sb); color: #fff; }
+.sticker .chip.them { background: var(--so); color: #fff; }
+.sticker .vapor { animation: ink-vapor 3.4s ease-in-out infinite; }
+.sticker .vapor.v2 { animation-delay: -1.7s; }
+.paused .sticker .vapor { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .sticker .vapor { animation: none; } }
