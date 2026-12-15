@@ -69,7 +69,7 @@ nav {
   width: 26px;
   height: 26px;
   display: block;
-  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.16)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.08));
+  filter: drop-shadow(0 2px 3px rgba(20, 100, 210, 0.3));
 }
 
 nav a:not(.brand) { font-size: 14px; text-decoration: none; }

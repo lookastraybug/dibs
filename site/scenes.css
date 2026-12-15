@@ -45,5 +45,46 @@
 .ink .chip.them { background: #fff; color: var(--line); }
 @media (prefers-reduced-motion: reduce) { .ink .vapor { animation: none; } }
 
+/* ---------- Ink line, old: the first version, kept to compare ---------- */
+.flat { position: absolute; inset: 0; }
+.sk svg, .sk .backdrop, .sk .grain, .sk .gelclip { position: absolute; left: 0; top: 0; }
+.sk svg { overflow: visible; }
+.sk .backdrop, .sk .grain { inset: 0; }
+.sk .gelclip { width: 100%; overflow: hidden; }
+.sk .gel { position: absolute; border-radius: 50%; opacity: 0; will-change: transform, opacity; }
+.sk .limb path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sk .ln, .sk .cut, .sk .hand, .sk .rod { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sk .vapor { stroke-dasharray: 5 9; animation: fl-vapor 2.6s linear infinite; }
+.sk .vapor.s2 { animation-delay: -1.3s; }
+@keyframes fl-vapor { to { stroke-dashoffset: -28; } }
+.paused .sk .vapor { animation-play-state: paused; }
+
+.sk-ink { --ink-line: #1d1d1f; }
+.sk-ink .art { filter: url(#fl-wob); }
+.sk-ink .pt, .sk-ink .hole { fill: #fff; stroke: var(--ink-line); stroke-width: 2.6; stroke-linejoin: round; }
+.sk-ink .pt.tone { fill: #e3e2de; }
+.sk-ink .pt.blue { fill: var(--blue); }
+.sk-ink .hair, .sk-ink .shoe { fill: var(--ink-line); stroke: var(--ink-line); stroke-width: 2.6; stroke-linejoin: round; }
+.sk-ink .limb .o { stroke: var(--ink-line); }
+.sk-ink .limb .f { stroke: #fff; }
+.sk-ink .limb.blue .f { stroke: var(--blue); }
+.sk-ink .limb.dark .f { stroke: #3a3a3c; }
+.sk-ink .limb.wood .f, .sk-ink .limb.spoon .f { stroke: #fff; }
+.sk-ink .ln, .sk-ink .cut, .sk-ink .hand { stroke: var(--ink-line); stroke-width: 2.6; }
+.sk-ink .ln.thin, .sk-ink .cut { stroke-width: 2.2; }
+.sk-ink .hand.sec { stroke: var(--blue); stroke-width: 1.6; }
+.sk-ink .night { fill: var(--ink-line); }
+.sk-ink .moon { fill: #fff; }
+.sk-ink .lcd { fill: var(--blue); }
+.sk-ink .gsh ellipse { fill: rgba(0, 0, 0, 0.07); }
+.sk-ink .floor, .sk-ink .rivets, .sk-ink .rod, .sk-ink .glow, .sk-ink .backdrop, .sk-ink .grain { display: none; }
+.sk-ink .vapor { stroke-width: 2.2; }
+.sk-ink .gel.under { background: radial-gradient(closest-side, rgba(54, 171, 243, 0.05) 0%, rgba(54, 171, 243, 0.1) 70%, rgba(54, 171, 243, 0.2) 100%); }
+.sk-ink .gel.over { box-shadow: inset 0 0 0 3.2px var(--blue), inset 0 0 0 calc(3.2px + var(--hit, 0) * 7px) rgba(54, 171, 243, 0.35); }
+.sk-ink .gel.over b { position: absolute; inset: 6.5%; border-radius: 50%; border: 4px solid #fff; -webkit-mask-image: conic-gradient(from 296deg, #000 0deg 30deg, transparent 30deg 37deg, #000 37deg 43deg, transparent 43deg); mask-image: conic-gradient(from 296deg, #000 0deg 30deg, transparent 30deg 37deg, #000 37deg 43deg, transparent 43deg); }
+.sk-ink .chip { border: 2.4px solid var(--ink-line); padding: 0.24em 0.66em; }
+.sk-ink .chip.you { background: var(--blue); color: #fff; }
+.sk-ink .chip.them { background: #fff; color: var(--ink-line); }
+
 /* ---------- Paper 3D (scene.js) ---------- */
 .stage3d { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 46%; }

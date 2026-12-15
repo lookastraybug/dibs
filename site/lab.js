@@ -8,7 +8,7 @@
   const typedEl = $('typed'), captionEl = $('caption'), modeEl = $('mode'), modeName = $('modeName');
   if (!show || !window.DibsScenes) return;
 
-  const SCENES = ['ink', 'paper'], STORIES = ['steps', 'list', 'caption', 'silent'];
+  const SCENES = ['ink', 'inkold', 'paper'], STORIES = ['steps', 'list', 'caption', 'silent'];
   const store = {
     get(k) { try { return localStorage.getItem('dibs-lab-' + k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem('dibs-lab-' + k, v); } catch (e) { /* private mode */ } },
