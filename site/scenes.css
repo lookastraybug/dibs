@@ -86,5 +86,14 @@
 .sk-ink .chip.you { background: var(--blue); color: #fff; }
 .sk-ink .chip.them { background: #fff; color: var(--ink-line); }
 
+/* ---------- Ink 3D and Ink, over the shoulder: one canvas ---------- */
+canvas.ink3d {
+  position: absolute; left: 0; top: 0; display: block;
+  /* the drawing fades at the sides and before the story controls, so a close framing never ends on a hard edge */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 93%, transparent 100%), linear-gradient(180deg, transparent 0, #000 7%, #000 calc(var(--ink3d-end, 100%) - 70px), transparent var(--ink3d-end, 100%));
+  mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 93%, transparent 100%), linear-gradient(180deg, transparent 0, #000 7%, #000 calc(var(--ink3d-end, 100%) - 70px), transparent var(--ink3d-end, 100%));
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+
 /* ---------- Paper 3D (scene.js) ---------- */
 .stage3d { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 46%; }
