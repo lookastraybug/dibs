@@ -63,17 +63,17 @@ func themeTextIsReadable(theme: Theme, mode: NSAppearance.Name) {
 }
 
 @Test(arguments: [
-    (Dictation.State.ready, "Start Dictation"), (.listening, "Stop Dictation"), (.needsVoice, "Set Up My Voice…"),
-    (.needsModels, "Set Up Dibs…"), (.failed, "Could not load the speech models"),
+    (Dictation.State.ready, "Start Dictation"), (.listening, "Stop Dictation"), (.needsVoice, "Set Up My Voice"),
+    (.needsModels, "Set Up Dibs"), (.failed, "Could not load the speech models"),
 ])
 func theMenuStartsWithWhatCanBeDone(state: Dictation.State, first: String) {
     let folder = FileManager.default.temporaryDirectory
     let dictation = Dictation(project: folder, folder: folder)
     dictation.pretend(state)
-    let menu = StatusMenu(dictation: dictation, preferences: Preferences(), openSettings: {}, openSetup: {}, tryIt: {})
+    let menu = StatusMenu(dictation: dictation, preferences: Preferences(), openSettings: {}, openSetup: {})
     menu.menuNeedsUpdate(menu.menu)
     #expect(menu.menu.items.first?.title == first)
-    #expect(menu.menu.items.suffix(2).map(\.title) == ["Settings…", "Quit Dibs"])
+    #expect(menu.menu.items.suffix(2).map(\.title) == ["Settings", "Quit Dibs"])
 }
 
 @Test func `live words count once two updates agree`() {

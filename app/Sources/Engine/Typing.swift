@@ -9,6 +9,11 @@ enum Typing {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     }
 
+    /// Straight to the switch for Dibs, for when it was turned off later.
+    static func openSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
+
     /// Into the app in front, or only into `app`, so nothing lands anywhere else.
     static func type(_ text: String, in app: pid_t? = nil) async {
         for piece in pieces(of: text) {

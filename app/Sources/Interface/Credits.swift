@@ -3,6 +3,8 @@ import AppKit
 /// Who made the models and packages inside Dibs, shown in the About window. The full license texts are in
 /// THIRD_PARTY_NOTICES.md, which the app carries too.
 enum Credits {
+    static let issues = URL(string: "https://github.com/lookastraybug/dibs/issues")!
+
     static func show() { show(activating: true) }
 
     /// Returns the About window. Pictures of it are taken without bringing Dibs forward.

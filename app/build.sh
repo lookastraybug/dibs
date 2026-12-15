@@ -25,8 +25,9 @@ ditto "${SCRATCH:-.build}/release/Sparkle.framework" "$SPARKLE"
 rm -rf "$SPARKLE/Versions/B/XPCServices" "$SPARKLE/XPCServices"
 otool -l "$APP/Contents/MacOS/Dibs" | grep -q '@executable_path/../Frameworks' ||
     install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/Dibs"
-xcrun actool icon/Dibs.icon --compile "$APP/Contents/Resources" --app-icon Dibs --platform macosx --target-device mac \
-    --minimum-deployment-target 26.0 --output-partial-info-plist "${SCRATCH:-.build}/icon.plist" --output-format human-readable-text \
+# Whole paths, since actool can run in a helper that started in another folder.
+xcrun actool "$PWD/icon/Dibs.icon" --compile "$PWD/$APP/Contents/Resources" --app-icon Dibs --platform macosx --target-device mac \
+    --minimum-deployment-target 26.0 --output-partial-info-plist "${SCRATCH:-$PWD/.build}/icon.plist" --output-format human-readable-text \
     --errors --warnings >&2
 cp icon/menubar/*.png "$APP/Contents/Resources/"
 cp icon/in-app/DibsMark-*-256*.png "$APP/Contents/Resources/"

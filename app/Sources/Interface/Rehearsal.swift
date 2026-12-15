@@ -234,7 +234,7 @@ enum Rehearsal {
         for _ in 0..<10 where dictation.state == .needsModels {
             await dictation.getModels()
             tell("\(dictation.state), \(dictation.problem ?? "no problem")")
-            let menu = StatusMenu(dictation: dictation, preferences: Preferences(), openSettings: {}, openSetup: {}, tryIt: {})
+            let menu = StatusMenu(dictation: dictation, preferences: Preferences(), openSettings: {}, openSetup: {})
             menu.menuNeedsUpdate(menu.menu)
             tell("menu: \(menu.menu.items.prefix(3).map(\.title))")
             try? await Task.sleep(for: .seconds(4))

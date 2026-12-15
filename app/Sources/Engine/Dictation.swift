@@ -18,7 +18,7 @@ nonisolated enum Remedy {
         switch self {
         case .getModels: "Download…"
         case .setUpVoice: "Set Up My Voice…"
-        case .allowTyping: "Allow Typing…"
+        case .allowTyping: "Enable Typing in System Settings"
         case .copyText: "Copy Text"
         case .tryAgain: "Try Again"
         }

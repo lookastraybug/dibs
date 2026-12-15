@@ -4,15 +4,14 @@ import AppKit
 final class StatusMenu: NSObject, NSMenuDelegate {
     private let dictation: Dictation
     private let preferences: Preferences
-    private let openSettings: () -> Void, openSetup: () -> Void, tryIt: () -> Void
+    private let openSettings: () -> Void, openSetup: () -> Void
     let menu = NSMenu()
 
-    init(dictation: Dictation, preferences: Preferences, openSettings: @escaping () -> Void, openSetup: @escaping () -> Void, tryIt: @escaping () -> Void) {
+    init(dictation: Dictation, preferences: Preferences, openSettings: @escaping () -> Void, openSetup: @escaping () -> Void) {
         self.dictation = dictation
         self.preferences = preferences
         self.openSettings = openSettings
         self.openSetup = openSetup
-        self.tryIt = tryIt
         super.init()
         menu.autoenablesItems = false
         menu.delegate = self
@@ -26,39 +25,36 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case .ready:
             if let problem = dictation.problem { add(problem) }
             add("Start Dictation", key: letter, with: modifiers) { [dictation] in dictation.toggle() }
-            if !dictation.hasTried { add("Try Dibs…", action: tryIt) }
         case .startingMicrophone, .listening: add("Stop Dictation", key: letter, with: modifiers) { [dictation] in dictation.toggle() }
-        case .transcribing: add("Typing…")
-        case .loading: add("Loading…")
+        case .transcribing: add("Typing")
+        case .loading: add("Loading")
         case .needsModels:
             if let progress = dictation.download.progress {
-                add("Downloading speech models… \(progress.formatted(.percent.precision(.fractionLength(0))))")
+                add("Downloading speech models, \(progress.formatted(.percent.precision(.fractionLength(0))))")
             } else if let problem = dictation.problem {
                 add(problem)
                 add("Try Again") { [dictation] in Task { await dictation.getModels() } }
             } else {
-                add("Set Up Dibs…", action: openSetup)
+                add("Set Up Dibs", action: openSetup)
             }
-        case .needsVoice, .recordingVoice, .checkingVoice: add("Set Up My Voice…", action: openSetup)
+        case .needsVoice, .recordingVoice, .checkingVoice: add("Set Up My Voice", action: openSetup)
         case .failed:
             add("Could not load the speech models")
             add("Try Again") { [dictation] in Task { await dictation.load() } }
         }
-        if !dictation.canType { add("Allow Typing…") { Typing.askPermission() } }
+        if !dictation.canType { add(Remedy.allowTyping.label, action: Typing.openSettings) }
         if dictation.lastText != nil { add("Copy Last Text") { [dictation] in dictation.copyLastText() } }
         menu.addItem(.separator())
         if let updates = Updates.shared {
             if let update = updates.waiting {
-                add("Update to Dibs \(update.displayVersionString)…") { updates.check() }
+                add("Update to Dibs \(update.displayVersionString)") { updates.check() }
             } else if updates.canCheck {
-                add("Check for Updates…") { updates.check() }
+                add("Check for Updates") { updates.check() }
             } else {
-                add("Check for Updates…")
+                add("Check for Updates")
             }
         }
-        add("Report a Problem…") { NSWorkspace.shared.open(URL(string: "https://github.com/lookastraybug/dibs/issues")!) }
-        add("About Dibs", action: Credits.show)
-        add("Settings…", key: ",", action: openSettings)
+        add("Settings", key: ",", action: openSettings)
         add("Quit Dibs", key: "q") { NSApp.terminate(nil) }
     }
 

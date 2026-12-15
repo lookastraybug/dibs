@@ -69,6 +69,7 @@ struct SettingsView: View {
             HStack {
                 Button("Acknowledgements…", action: Credits.show).themedButton()
                 Spacer()
+                Button("Report a Problem…") { NSWorkspace.shared.open(Credits.issues) }.themedButton()
             }
         }
     }

@@ -10,8 +10,6 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
         self?.settings.showInFront()
     } openSetup: { [weak self] in
         self?.openSetup()
-    } tryIt: { [weak self] in
-        self?.openSetup(only: .tryIt)
     }
     private let setup: Setup
     private var hasOfferedSetup = false
@@ -142,7 +140,7 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
         case .getModels: openSetup()
         case .setUpVoice: openSetup(only: dictation.state != .needsVoice ? .voice : nil)
         case .allowTyping:
-            Typing.askPermission()
+            Typing.openSettings()
             if dictation.lastText != nil {
                 overlay.notice("Your text was not typed.", label: Remedy.copyText.label) { [dictation] in dictation.copyLastText() }
             }
