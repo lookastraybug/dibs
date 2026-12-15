@@ -49,6 +49,7 @@ enum Screens {
                 let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup, preferences: preferences).environment(\.controlActiveState, .key))
                 try await shoot("setup-\(title)", window)
             }
+            dictation.download.pretend(nil)
             let long = "Next would be to close the open window and check whether they are ok with being recorded while you both prompt your agents."
             for (title, content, text) in [("status", Bubble.Content.notice("Heard nothing.", label: nil), ""), ("pill", Bubble.Content.pill, ""), ("pill-live", .pill, long), ("notice", .notice("Did not recognize your voice.", label: Remedy.setUpVoice.label), "")] {
                 dictation.pretend(.listening, level: 0.8, liveText: text)

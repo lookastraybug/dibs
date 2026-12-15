@@ -106,7 +106,7 @@ private struct Welcome: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 112, height: 112).accessibilityHidden(true)
+        DibsIcon(size: 112).accessibilityHidden(true)
         Text("Dibs").font(theme.font(.title).weight(.semibold)).accessibilityAddTraits(.isHeader)
         Button("Get Started", action: setup.begin).themedButton(isMain: true).keyboardShortcut(.defaultAction).padding(.top, 12)
     }

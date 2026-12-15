@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The gel from the app's icon, beside the pointer while the trackpad is pressed. It never takes a click.
-final class PointerGel {
+final class PointerGel: NSObject {
     enum Phase { case gone, filling, filled, failed }
 
     @Observable final class Look { var phase = Phase.gone }
@@ -9,35 +9,27 @@ final class PointerGel {
     let look = Look()
     var phase: Phase { look.phase }
     private let panel = NSPanel.overlay()
-    private var following: Task<Void, Never>?
+    private var following: [Any] = []
     private var leaving: Task<Void, Never>?
-    static let size = 56.0
+    /// Room for the mark at its largest, and its shadow.
+    static let size = 96.0
 
     init(dictation: Dictation, preferences: Preferences) {
+        super.init()
         panel.contentView = NSHostingView(rootView: PointerGelView(look: look, dictation: dictation, preferences: preferences))
     }
 
     func show(_ phase: Phase) {
         guard phase != look.phase else { return }
         leaving?.cancel()
-        if phase != .gone, following == nil {
-            place()
-            panel.orderFrontRegardless()
-            following = Task {
-                while !Task.isCancelled {
-                    place()
-                    try? await Task.sleep(for: .milliseconds(16))
-                }
-            }
-        }
+        if phase != .gone, following.isEmpty { follow() }
         look.phase = phase
         switch phase {
         case .gone:
             leaving = Task {
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
-                following?.cancel()
-                following = nil
+                stopFollowing()
                 panel.orderOut(nil)
             }
         case .failed:
@@ -49,12 +41,38 @@ final class PointerGel {
         }
     }
 
+    /// Moves with every move of the pointer, also while the trackpad is held down, and with each frame of the screen as well.
+    private func follow() {
+        place()
+        panel.orderFrontRegardless()
+        let moves: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
+        let global = NSEvent.addGlobalMonitorForEvents(matching: moves) { [weak self] _ in MainActor.assumeIsolated { self?.place() } }
+        let local = NSEvent.addLocalMonitorForEvents(matching: moves) { [weak self] event in
+            MainActor.assumeIsolated { self?.place() }
+            return event
+        }
+        let frames = (NSScreen.main ?? NSScreen.screens.first)?.displayLink(target: self, selector: #selector(frame))
+        frames?.add(to: .main, forMode: .common)
+        following = [global, local, frames].compactMap(\.self)
+    }
+
+    private func stopFollowing() {
+        for watcher in following {
+            if let link = watcher as? CADisplayLink { link.invalidate() } else { NSEvent.removeMonitor(watcher) }
+        }
+        following = []
+    }
+
+    @objc private func frame() { place() }
+
     /// Below and to the right, off the text. On the other side at the edge of the screen.
     private func place() {
         let pointer = NSEvent.mouseLocation, size = Self.size
         let screen = NSScreen.screens.first { $0.frame.insetBy(dx: -1, dy: -1).contains(pointer) }?.frame ?? .infinite
         let middle = CGPoint(
-            x: pointer.x + (pointer.x + 42 > screen.maxX ? -24 : 26), y: pointer.y + (pointer.y - 42 < screen.minY ? 24 : -28))
+            x: pointer.x + (pointer.x + 46 > screen.maxX ? -26 : 28), y: pointer.y + (pointer.y - 46 < screen.minY ? 26 : -30))
+        let frame = CGRect(x: middle.x - size / 2, y: middle.y - size / 2, width: size, height: size)
+        guard frame != panel.frame else { return }
         panel.setFrame(CGRect(x: middle.x - size / 2, y: middle.y - size / 2, width: size, height: size), display: true)
     }
 }
@@ -111,7 +129,7 @@ struct PointerMark: View {
         ZStack {
             ring(accent).padding(3)
             if let mark = NSImage(named: "DibsMenuReadyTemplate") {
-                Image(nsImage: mark).renderingMode(.template).resizable().frame(width: 14, height: 14).foregroundStyle(fill == 1 ? accent : .primary)
+                Image(nsImage: mark).renderingMode(.template).resizable().interpolation(.high).frame(width: 19, height: 19).foregroundStyle(fill == 1 ? accent : .primary)
             }
         }
         .frame(width: 30, height: 30)
@@ -124,7 +142,7 @@ struct PointerMark: View {
             Circle().fill(.ultraThinMaterial)
             Circle().fill(EllipticalGradient(colors: [.white.opacity(0.7), .clear], center: .init(x: 0.3, y: 0), endRadiusFraction: 0.7))
             ring(accent).padding(2.5)
-            Gel(fill: 1).frame(width: 12, height: 12).opacity(fill == 1 ? 1 : 0.35)
+            Gel(fill: 1).frame(width: 17, height: 17).opacity(fill == 1 ? 1 : 0.35)
             Circle().strokeBorder(.white.opacity(0.8))
         }
         .frame(width: 28, height: 28)
@@ -136,6 +154,40 @@ struct PointerMark: View {
             Circle().stroke(accent, lineWidth: 2).opacity(fill)
         } else {
             Circle().trim(from: 0, to: fill).stroke(accent, style: StrokeStyle(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90))
+        }
+    }
+}
+
+/// The app's icon, in the look of the theme: Liquid Glass with the mark in Native, the gel in Aqua Gel, frosted in Sky Glass.
+struct DibsIcon: View {
+    let size: Double
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let accent = Color(theme.colors.accent)
+        switch theme {
+        case .aqua:
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: size, height: size)
+        case .native:
+            Group {
+                if let mark = NSImage(named: "DibsMenuReadyTemplate") {
+                    Image(nsImage: mark).renderingMode(.template).resizable().interpolation(.high).foregroundStyle(accent)
+                        .frame(width: size * 0.5, height: size * 0.5)
+                }
+            }
+            .frame(width: size * 0.8, height: size * 0.8)
+            .glassEffect(.regular, in: .circle)
+            .frame(width: size, height: size)
+        case .sky:
+            ZStack {
+                Circle().fill(.ultraThinMaterial)
+                Circle().fill(EllipticalGradient(colors: [.white.opacity(0.7), .clear], center: .init(x: 0.3, y: 0), endRadiusFraction: 0.7))
+                Gel(fill: 1).frame(width: size * 0.42, height: size * 0.42)
+                Circle().strokeBorder(.white.opacity(0.8))
+            }
+            .frame(width: size * 0.8, height: size * 0.8)
+            .shadow(color: Color(red: 0, green: 0.1, blue: 0.3).opacity(0.3), radius: 6, y: 3)
+            .frame(width: size, height: size)
         }
     }
 }
