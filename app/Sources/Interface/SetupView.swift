@@ -125,7 +125,7 @@ struct SetupView: View {
             }
             Spacer()
             if let main {
-                Button(main.title, action: main.action).themedButton(isMain: main.title != "Start Over").keyboardShortcut(.defaultAction).disabled(!main.isOn)
+                Button(main.title, action: main.action).themedButton(isMain: main.title != "Start Over").keyboardShortcut(main.title == "Start Over" ? nil : .defaultAction).disabled(!main.isOn)
             }
             if setup.step == .welcome { Spacer() }  // Nothing to go back to, so it sits in the middle.
         }
@@ -410,39 +410,49 @@ private struct TalkPreview: View {
 
 // MARK: Voice, typing, trying
 
-/// Waits until Dibs can hear, then shows the words and listens straight away.
-private struct VoiceStep: View {
+/// Waits until Dibs can hear, counts down, then shows the words. Listening is already on by then.
+struct VoiceStep: View {
     let setup: Setup
+    /// Pictures of the screens catch one number of the countdown.
+    static var pictureCount: Int?
+    @State private var phase = Phase.waiting
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var still
+
+    enum Phase: Equatable { case waiting, title, count(Int), reading }
 
     var body: some View {
         let dictation = setup.dictation
         let isReady = dictation.canSetUpVoice || setup.isVoiceDone
         let isRefused = dictation.problem == ListeningError.microphoneDenied.description
-        // The words show once sound comes in, or after a take, to read again.
-        let showsWords = setup.isVoiceDone || dictation.state == .checkingVoice || (dictation.state == .recordingVoice && dictation.hearsSound)
+        let isListening = dictation.state == .recordingVoice && dictation.hearsSound
+        // After a take, the words stay to read again.
+        let isAfter = setup.isVoiceDone || dictation.state == .checkingVoice
             || (dictation.canSetUpVoice && dictation.problem != nil && !isRefused && !dictation.listeningFailed)
-        Group {
-            if showsWords {
-                VStack(spacing: 20) {
-                    Text("Read this out loud").font(theme.font(.heading).weight(.semibold)).accessibilityAddTraits(.isHeader)
-                    script
-                        .font(theme.font(.script))
-                        .lineSpacing(theme == .native ? 8 : 6)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .animation(.easeOut(duration: 0.2), value: dictation.reading.read)
-                        .accessibilityLabel(Dictation.script)
-                    ZStack { progress }.frame(maxWidth: .infinity).frame(height: 36)  // Keeps its room while it is empty.
-                }
-                .transition(.opacity)
-            } else {
-                Page("Getting ready to hear you") { waiting }.transition(.opacity)
+        let shown: Phase = isAfter ? .reading : isListening ? phase : .waiting
+        ZStack {
+            switch shown {
+            case .waiting: Page("Getting ready to hear you") { waiting }
+            case .title: countdown(nil)
+            case .count(let number): countdown(number)
+            case .reading: words
             }
         }
-        .animation(still ? nil : .easeInOut(duration: 0.3), value: showsWords)
+        .transition(.opacity)
+        .animation(still ? nil : .easeInOut(duration: 0.3), value: shown)
         .task { await dictation.askForMicrophone() }
+        .task(id: isListening) {
+            guard isListening else { return phase = .waiting }
+            if let number = Self.pictureCount { return phase = .count(number) }
+            if dictation.isPretend { return phase = .reading }
+            phase = .title
+            try? await Task.sleep(for: .seconds(1.2))
+            for number in [3, 2, 1] where !Task.isCancelled {
+                phase = .count(number)
+                try? await Task.sleep(for: .seconds(0.8))
+            }
+            if !Task.isCancelled { phase = .reading }
+        }
         // Listening starts by itself whenever Dibs is ready and nothing is wrong.
         .task(id: isReady && !setup.isVoiceDone && !dictation.isHearingVoice && dictation.state != .checkingVoice && dictation.problem == nil) {
             guard dictation.canSetUpVoice, !setup.isVoiceDone, !dictation.isHearingVoice, dictation.state != .checkingVoice, dictation.problem == nil else { return }
@@ -453,6 +463,40 @@ private struct VoiceStep: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             dictation.microphoneMayBeAllowed()
         }
+    }
+
+    private func countdown(_ number: Int?) -> some View {
+        VStack(spacing: 20) {
+            Text("Read this out loud").font(theme.font(.heading).weight(.semibold)).accessibilityAddTraits(.isHeader)
+            ZStack {
+                if let number {
+                    Text("\(number)")
+                        .font(theme.font(.count).weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color(theme.colors.accent))
+                        .id(number)
+                        .transition(still ? .opacity : .opacity.combined(with: .scale(scale: 0.8)))
+                }
+            }
+            .frame(height: 70)
+            .animation(still ? nil : .easeOut(duration: 0.25), value: number)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var words: some View {
+        let dictation = setup.dictation
+        return VStack(spacing: 24) {
+            script
+                .font(theme.font(.script))
+                .lineSpacing(theme == .native ? 8 : 6)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .animation(.easeOut(duration: 0.2), value: dictation.reading.read)
+                .accessibilityLabel(Dictation.script)
+            ZStack { below }.frame(maxWidth: .infinity).frame(height: 36)  // Keeps its room while it is empty.
+        }
+        .frame(maxHeight: .infinity)
     }
 
     /// How far the models for the voice are, or what stopped them.
@@ -474,21 +518,13 @@ private struct VoiceStep: View {
         }
     }
 
-    /// The bar fills with speech, not time. A problem shows in its place.
-    @ViewBuilder private var progress: some View {
+    /// The sound while listening. The words show how far the reading is. A problem shows in its place.
+    @ViewBuilder private var below: some View {
         let dictation = setup.dictation
         if setup.isVoiceDone {
             Label("Got it", systemImage: "checkmark").font(theme.font(.headline))
         } else if dictation.isHearingVoice {
-            HStack(spacing: 12) {
-                Image(systemName: "mic.fill")
-                    .foregroundStyle(Color(theme.colors.accent))
-                    .opacity(0.45 + 0.55 * dictation.level)
-                    .scaleEffect(still ? 1 : 1 + 0.25 * dictation.level)
-                    .animation(.easeOut(duration: 0.1), value: dictation.level)
-                    .accessibilityLabel("Listening")
-                ThemedProgress(value: dictation.reading.progress)
-            }
+            Waveform(level: dictation.level).accessibilityLabel("Listening")
         } else if let problem = dictation.problem {
             Problem(text: problem).frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -504,6 +540,31 @@ private struct VoiceStep: View {
             text += part
         }
         return Text(text)
+    }
+}
+
+/// The last few moments of sound, newest on the right.
+private struct Waveform: View {
+    let level: Double
+    @State private var levels = Array(repeating: 0.0, count: 36)
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(levels.indices, id: \.self) { index in
+                Capsule().fill(Color(theme.colors.accent)).frame(width: 3, height: 3 + 25 * levels[index])
+            }
+        }
+        .frame(height: 28)
+        .animation(.linear(duration: 0.08), value: levels)
+        .onChange(of: level) { _, new in
+            levels.removeFirst()
+            levels.append(new)
+        }
+        .onAppear {
+            // A picture of the screen has one steady level. It looks like speech instead.
+            if level > 0 { levels = levels.indices.map { level * (0.3 + 0.7 * abs(sin(Double($0) * 0.9))) } }
+        }
     }
 }
 

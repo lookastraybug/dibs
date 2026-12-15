@@ -8,15 +8,15 @@ public struct ReadAlong: Sendable {
     public private(set) var speech = 0.0
     public private(set) var isDone = false
 
-    /// This much speech is plenty. 10 s did as well as 60 s in the tests, and the extra leaves room for a bad start.
-    public static let enough = 15.0
+    /// Enough speech for a good voiceprint. 10 s did as well as 60 s in the tests.
     private static let least = 8.0
-    private static let most = 25.0
+    /// Most of the text, read, is enough once there is a pause.
+    private static let most = 0.8
 
     public init(script: String) { words = script.split(separator: " ").map(String.init) }
 
-    /// From 0 to 1. Pauses do not move it.
-    public var progress: Double { isDone ? 1 : min(speech / Self.enough, 0.95) }
+    /// From 0 to 1, by the words read.
+    public var progress: Double { isDone ? 1 : min(Double(read) / Double(max(words.count, 1)), 0.95) }
 
     /// `text` is everything heard so far. `quiet` is how long ago the last word ended.
     public mutating func hear(_ text: String, speech: Double, quiet: Double) {
@@ -41,10 +41,10 @@ public struct ReadAlong: Sendable {
         }
         // Later text can revise earlier words, but a lit word never goes dark again.
         read = max(read, position)
-        // The last word or two are the easiest to mishear.
-        let finished = read >= words.count - 1 && self.speech >= Self.least
-        // Someone who says something else gives just as good a recording. Wait for a pause, not mid-sentence.
-        isDone = isDone || finished || (self.speech >= Self.enough && quiet >= 1.5) || self.speech >= Self.most
+        guard self.speech >= Self.least else { return }
+        // The last word or two are the easiest to mishear. Most of it is enough at a pause, not mid-sentence.
+        let finished = read >= words.count - 1 || (Double(read) >= Self.most * Double(words.count) && quiet >= 1.2)
+        isDone = isDone || finished
     }
 }
 

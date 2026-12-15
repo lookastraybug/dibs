@@ -47,6 +47,7 @@ enum Screens {
                 ("13-download-failed", .download, .needsModels, nil, 0, "The download stopped. Check the internet connection."),
                 ("14-microphone-refused", .voice, .needsVoice, nil, 0, denied), ("15-shortcut-keys", .shortcut, .needsModels, 0.2, 0, nil),
                 ("16-voice-done", .voice, .needsModels, 0.6, 0, nil), ("17-voice-waiting", .voice, .needsModels, 0.2, 0, nil),
+                ("18-voice-countdown", .voice, .recordingVoice, 0.5, 0, nil),
             ]
             for (title, step, state, progress, words, problem) in steps {
                 dictation.pretend(state, level: title.hasSuffix("reading") ? 0.7 : 0, wordsRead: words, problem: problem, listening: !title.hasSuffix("waiting"))
@@ -55,6 +56,7 @@ enum Screens {
                 preferences.trigger = title.hasSuffix("keys") ? .custom : .keyboard
                 setup.pretend(voiceDone: title.hasSuffix("voice-done"))
                 setup.step = step
+                VoiceStep.pictureCount = title.hasSuffix("countdown") ? 3 : nil
                 if step == .talking {  // Its keys move in turns of 3 seconds. The picture catches them at work.
                     let turn = (Date.now.timeIntervalSinceReferenceDate + 0.8).truncatingRemainder(dividingBy: 3)
                     try await Task.sleep(for: .seconds(turn < 0.4 ? 0.4 - turn : 3.4 - turn))

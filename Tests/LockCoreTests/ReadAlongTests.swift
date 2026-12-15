@@ -21,12 +21,10 @@ private let script = "Look at the login page and find out why the button stays d
     #expect(reading.isDone && reading.progress == 1)
 }
 
-@Test func otherWordsCountAsSpeechAndEndAtAPause() {
+@Test func otherWordsDoNotFinishIt() {
     var reading = ReadAlong(script: script)
-    reading.hear("something completely different", speech: 16, quiet: 0.2)
-    #expect(!reading.isDone && reading.progress < 1)
-    reading.hear("something completely different", speech: 16, quiet: 2)
-    #expect(reading.isDone)
+    reading.hear("something completely different", speech: 30, quiet: 3)
+    #expect(!reading.isDone && reading.progress == 0)
 }
 
 @Test func `a reader who starts late or skips ahead is followed there`() {

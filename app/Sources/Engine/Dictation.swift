@@ -117,6 +117,8 @@ final class Dictation {
     /// The voice can be set up as soon as its models are here, while DiCoW still downloads.
     var canSetUpVoice: Bool { (session != nil || isPretending && pretendsListening) && (canRecordVoice || state == .needsModels) }
     private var isPretending = false
+    /// Pictures of the screens, not real use.
+    var isPretend: Bool { isPretending }
     private var pretendsListening = true
     /// Sound is coming in while the voice is read. The words show only then, so nothing said early is lost.
     private(set) var hearsSound = false
