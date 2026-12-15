@@ -1,5 +1,5 @@
-// Dibs scene: Ink line, weighted. The same drawing as Ink line, with a line hierarchy: each object's outermost outline is
-// the boldest line, and every line inside that boundary is thinner and lighter. Variations differ only in the weights.
+// Dibs scene: the kitchen as a weighted line drawing. Each object's outermost outline is the boldest line,
+// and every line inside that boundary is thinner and lighter (black at lower opacity).
 (() => {
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const back = (v) => { const c = 1.6, u = v - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
@@ -227,8 +227,6 @@
       destroy() { stage.innerHTML = ''; },
     };
   };
-  // the variations: edge = how far the outer outline grows past the shape; inner lines get their own width and ink
-  window.DibsScenes.weight1 = make({ edge: 1.4, inner: 1.6, io: 0.62, detail: 1.4, do: 0.4 });
-  window.DibsScenes.weight2 = make({ edge: 2.2, inner: 1.3, io: 0.45, detail: 1.2, do: 0.3 });
-  window.DibsScenes.weight3 = make({ edge: 0.9, inner: 1.9, io: 0.75, detail: 1.6, do: 0.5 });
+  // the final weights (Weighted B in the lab): bold outer outline, inner lines black at 45%, details at 30%
+  window.DibsScenes.weighted = make({ edge: 2.2, inner: 1.3, io: 0.45, detail: 1.2, do: 0.3 });
 })();

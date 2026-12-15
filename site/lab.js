@@ -9,7 +9,7 @@
   const typedEl = $('typed'), captionEl = $('caption'), modeEl = $('mode'), modeName = $('modeName'), lab = $('lab');
   if (!show || !window.DibsScenes) return;
 
-  const SCENES = ['ink', 'weight1', 'weight2', 'weight3'].filter((n) => window.DibsScenes[n]), STORIES = ['silent'];
+  const SCENES = ['weighted'].filter((n) => window.DibsScenes[n]), STORIES = ['silent'];
   const store = {
     get(k) { if (!lab) return null; try { return localStorage.getItem('dibs-lab-' + k); } catch (e) { return null; } },
     set(k, v) { if (!lab) return; try { localStorage.setItem('dibs-lab-' + k, v); } catch (e) { /* private mode */ } },
@@ -92,6 +92,15 @@
   const wob0 = want('wobble');
   setWobble(wob0 === undefined || wob0 === null || wob0 === '' || isNaN(+wob0) ? 65 : +wob0);
   if (wobIn) wobIn.addEventListener('input', () => setWobble(+wobIn.value));
+
+  // Words: chips, or plain text in each speaker's colour. The lab lets you switch; the site shows what <body> says.
+  const WORDS = ['chips', 'plain'];
+  function setWords(v) {
+    body.dataset.words = v; store.set('words', v);
+    document.querySelectorAll('.lab [data-words]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.words === v)));
+  }
+  setWords(pick(want('words'), WORDS));
+  document.querySelectorAll('.lab [data-words]').forEach((b) => b.addEventListener('click', () => setWords(b.dataset.words)));
 
   // ---------- controls ----------
   function setPlaying(on) {

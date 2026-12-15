@@ -53,3 +53,8 @@
 .ink2 .limb .o { stroke: var(--line); }
 .ink2 .limb .los { opacity: var(--io); }
 .ink2 .floorline { stroke: var(--line); stroke-opacity: 1; stroke-width: var(--ow); }
+
+/* Words as plain text: no chip, each speaker's colour, a soft paper halo so they read over the drawing */
+body[data-words="plain"] .ink .chip { background: none; border: 0; padding: 0; box-shadow: none; font-weight: 600; text-shadow: 0 0 3px #f5f4f2, 0 0 6px #f5f4f2, 0 0 1px #f5f4f2; }
+body[data-words="plain"] .ink .chip.you { color: var(--blue); }
+body[data-words="plain"] .ink .chip.them { color: #1d1d1f; }

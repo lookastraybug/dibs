@@ -16,22 +16,15 @@
 <link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="scenes.css">
 </head>
-<body data-scene="ink" data-story="silent" data-wobble="65">
+<body data-scene="weighted" data-story="silent" data-wobble="65" data-words="chips">
 
 <!-- Preview only: this strip is not part of the site. -->
 <div class="lab" id="lab">
   <span class="lab-note">Preview only</span>
-  <div class="lab-group lab-wobble">
-    <label class="lab-name" for="wobble">Wobble</label>
-    <input type="range" id="wobble" min="0" max="100" step="5" value="65" aria-label="Wobble, 0 to 100">
-    <output id="wobbleOut" for="wobble">65</output>
-  </div>
-  <div class="lab-group" role="group" aria-label="Scene">
-    <span class="lab-name">Scene</span>
-    <button type="button" data-scene="ink">Ink line</button>
-    <button type="button" data-scene="weight1">Weighted A</button>
-    <button type="button" data-scene="weight2">Weighted B</button>
-    <button type="button" data-scene="weight3">Weighted C</button>
+  <div class="lab-group" role="group" aria-label="Words">
+    <span class="lab-name">Words</span>
+    <button type="button" data-words="chips">Chips</button>
+    <button type="button" data-words="plain">Plain text</button>
   </div>
   <button type="button" class="lab-type" id="typeBtn" aria-pressed="false">Type</button>
 </div>
@@ -77,7 +70,6 @@
 </main>
 
 <script src="words2d.js"></script>
-<script src="scene-ink.js"></script>
 <script src="scene-ink2.js"></script>
 <script src="lab.js"></script>
 <script src="tuner.js"></script>

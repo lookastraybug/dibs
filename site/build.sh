@@ -12,7 +12,7 @@ if [ "$home" = scroll ]; then
 else
   cp one.html dist/index.html
   # lab.js and lab.css are the one-screen page's engine and layout, despite their names
-  cp lab.js lab.css scenes.css words2d.js scene-ink.js dist/
+  cp lab.js lab.css scenes.css words2d.js scene-ink2.js dist/
 fi
-# never shipped: lab.html, tuner.js, scene-ink2.js
+# never shipped: lab.html, tuner.js
 echo "dist/ ready with the $home page as index.html"
