@@ -1,0 +1,135 @@
+#!/bin/sh
+# Makes the download: app/release/<version>/Dibs.dmg and Dibs.zip, signed with a Developer ID, notarized by Apple
+# and stapled, so they open on any Mac without a warning. One-time setup and the rest of a release are in docs/release.md.
+#
+#   app/release.sh           builds from the last commit, then signs, notarizes and packages it
+#   app/release.sh --local   packages app/build/Dibs.app as it is, without notarizing. Other Macs will block it
+set -e
+cd "$(dirname "$0")/.."
+
+LOCAL=
+case "$1" in
+    "") ;;
+    --local) LOCAL=1 ;;
+    *) echo "Unknown option $1. See the top of $0." >&2; exit 2 ;;
+esac
+PROFILE=${NOTARY_PROFILE:-dibs}
+VERSION=$(plutil -extract CFBundleShortVersionString raw app/Info.plist)
+step() { printf '\n== %s\n' "$*"; }
+fail() { printf '\n%s\n' "$*" >&2; exit 1; }
+
+if [ -n "$LOCAL" ]; then
+    OUT="app/release/$VERSION-local"
+    # The same choice as app/build.sh.
+    IDENTITY=$(security find-identity -v -p codesigning | awk '/Developer ID Application/ { id = $2; exit } /Apple Development/ && !id { id = $2 } END { print id }')
+    TIMESTAMP=--timestamp=none
+    [ -d app/build/Dibs.app ] || fail "There is no app/build/Dibs.app yet. Run app/build.sh first."
+else
+    OUT="app/release/$VERSION"
+    IDENTITY=$(security find-identity -v -p codesigning | awk '/Developer ID Application/ { print $2; exit }')
+    TIMESTAMP=--timestamp
+    [ -n "$IDENTITY" ] || fail "There is no Developer ID Application certificate in the keychain. Make one in Xcode: Settings > Accounts > Manage Certificates > + > Developer ID Application."
+    xcrun notarytool history --keychain-profile "$PROFILE" >/dev/null 2>&1 || fail "There are no notary credentials saved as \"$PROFILE\". Save them once, as docs/release.md shows."
+    # A release is built from a commit, so it can always be traced back.
+    [ -z "$(git status --porcelain -- app Sources directions icon Package.swift Package.resolved THIRD_PARTY_NOTICES.md)" ] ||
+        fail "The app has changes that are not committed. Commit them first."
+    git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null &&
+        fail "v$VERSION is already released. Raise CFBundleShortVersionString and CFBundleVersion in app/Info.plist."
+    step "Building $VERSION from $(git rev-parse --short HEAD)"
+    app/build.sh
+fi
+
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+APP="$WORK/Dibs.app"
+# The same names in every release keep the "latest" download link working.
+DMG="$OUT/Dibs.dmg"
+ZIP="$OUT/Dibs.zip"
+rm -rf "$OUT"
+mkdir -p "$OUT"
+
+step "Signing"
+ditto app/build/Dibs.app "$APP"
+cp THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
+codesign --force $TIMESTAMP --options runtime --entitlements app/Dibs.entitlements --sign "${IDENTITY:--}" "$APP"
+codesign --verify --strict --deep "$APP"
+# Apple refuses apps that let debuggers attach.
+codesign -d --entitlements - "$APP" 2>/dev/null | grep -q get-task-allow && fail "The app allows debugging, which Apple refuses. Check app/Dibs.entitlements."
+
+notarize() {  # Sends a file to Apple and waits, usually a few minutes. Shows Apple's log if it is refused.
+    xcrun notarytool submit "$1" --keychain-profile "$PROFILE" --wait --timeout 2h --output-format plist >"$WORK/notary.plist" || true
+    status=$(plutil -extract status raw "$WORK/notary.plist" 2>/dev/null || echo "no answer")
+    id=$(plutil -extract id raw "$WORK/notary.plist" 2>/dev/null || true)
+    [ "$status" = Accepted ] && return
+    [ -n "$id" ] && xcrun notarytool log "$id" --keychain-profile "$PROFILE" >&2
+    fail "Apple did not accept $(basename "$1"): $status.${id:+ To check again later: xcrun notarytool info $id --keychain-profile $PROFILE}"
+}
+
+if [ -z "$LOCAL" ]; then
+    step "Notarizing the app"
+    ditto -c -k --keepParent "$APP" "$WORK/upload.zip"
+    notarize "$WORK/upload.zip"
+    xcrun stapler staple -q "$APP"
+fi
+
+step "Packaging"
+ditto -c -k --keepParent "$APP" "$ZIP"
+mkdir "$WORK/disk"
+ditto "$APP" "$WORK/disk/Dibs.app"
+ln -s /Applications "$WORK/disk/Applications"
+hdiutil create -quiet -volname Dibs -srcfolder "$WORK/disk" -fs APFS -format UDRW -ov "$WORK/disk.dmg"
+if [ "${DMG_LAYOUT:-1}" = 1 ]; then
+    # Dibs on the left, Applications on the right. macOS may ask once to let this terminal control Finder. If not allowed, the window keeps Finder's layout.
+    MOUNT=$(hdiutil attach -readwrite -noverify -noautoopen "$WORK/disk.dmg" | awk -F'\t' '/\/Volumes\// { print $NF }')
+    osascript - "$(basename "$MOUNT")" <<'EOF' >/dev/null || echo "Could not lay out the disk image window. It still works."
+on run argv
+    tell application "Finder"
+        tell disk (item 1 of argv)
+            open
+            tell container window
+                set current view to icon view
+                set toolbar visible to false
+                set statusbar visible to false
+                set bounds to {200, 120, 740, 460}
+            end tell
+            set viewOptions to icon view options of container window
+            set arrangement of viewOptions to not arranged
+            set icon size of viewOptions to 128
+            set text size of viewOptions to 13
+            set position of item "Dibs.app" of container window to {140, 150}
+            set position of item "Applications" of container window to {400, 150}
+            close
+            open
+            update without registering applications
+            delay 2
+            close
+        end tell
+    end tell
+end run
+EOF
+    sync
+    sleep 1
+    hdiutil detach -quiet "$MOUNT"
+fi
+hdiutil convert -quiet "$WORK/disk.dmg" -format ULFO -o "$DMG"
+codesign --force $TIMESTAMP --sign "${IDENTITY:--}" "$DMG"
+
+if [ -z "$LOCAL" ]; then
+    step "Notarizing the disk image"
+    notarize "$DMG"
+    xcrun stapler staple -q "$DMG"
+    step "Checking"
+    spctl --assess --type execute "$APP"
+    spctl --assess --type open --context context:primary-signature "$DMG"
+    xcrun stapler validate -q "$DMG"
+    echo "Gatekeeper accepts both."
+fi
+
+(cd "$OUT" && shasum -a 256 Dibs.dmg Dibs.zip >SHA256SUMS.txt)
+step "Done"
+ls -lh "$OUT" | awk 'NR > 1 { print $5, $NF }'
+if [ -n "$LOCAL" ]; then
+    echo "Not notarized: only for this Mac. Run app/release.sh without --local for the download."
+else
+    echo "Next: tag it and upload it, as docs/release.md shows."
+fi

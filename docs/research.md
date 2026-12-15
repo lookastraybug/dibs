@@ -67,3 +67,26 @@ Where the filter could go:
 Matching shapes are not enough. The filter must be trained on the exact features, including normalization, that its ASR expects.
 
 Later training plan: a small LSTM that takes the voiceprint, trained on synthetic two-person mixes, then tuned on my recordings. Check dataset licenses and ask before downloading any.
+
+## Licenses and sizes
+
+Checked 2026-12-13 from GitHub and Hugging Face. Dibs uses FluidAudio, Parakeet 0.6B v3, Silero VAD, the speaker embeddings, LS-EEND, DiCoW and MLX Swift. The rest was tested or considered.
+
+| Part | License | Size |
+| --- | --- | --- |
+| [FluidAudio 0.18.7](https://github.com/FluidInference/FluidAudio) | Apache 2.0. Its prebuilt text-normalization library is switched off here, but Swift still downloads it (94 MB) | About 300 MB repository |
+| [Parakeet 0.6B v3](https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml) | CC BY 4.0 | 470 MB installed |
+| [Parakeet Ultra](https://huggingface.co/FluidInference/parakeet-ultra-coreml) | CC BY 4.0 | 632 MB |
+| [Silero VAD](https://huggingface.co/FluidInference/silero-vad-coreml) | MIT | 1 MB installed |
+| [Speaker embeddings](https://huggingface.co/FluidInference/speaker-diarization-coreml) | CC BY 4.0, with an MIT segmentation model in the older set | 13 MB installed |
+| [LS-EEND](https://huggingface.co/FluidInference/ls-eend-coreml) | MIT | 45 MB per variant installed |
+| [Sortformer](https://huggingface.co/FluidInference/diar-streaming-sortformer-coreml) | CC BY 4.0 on the model page | About 250 MB per variant |
+| [WeSep 2024](https://github.com/wenet-e2e/wesep/tree/wesep_2024) | Apache 2.0, with exceptions for some third-party parts. Checkpoint listed as Apache 2.0, trained on VoxCeleb | 270 MB installed |
+| [OpenSpeakerBeam-SS](https://github.com/helloooideeeeea/OpenSpeakerBeam-SS) | MIT | Not checked |
+| [ClearerVoice](https://github.com/modelscope/ClearerVoice-Studio) | Apache 2.0 code | Not checked |
+| [DiCoW v3.3](https://huggingface.co/BUT-FIT/DiCoW_v3_3) | CC BY 4.0 | 3.6 GB installed |
+| [MLX Swift 0.33.1](https://github.com/ml-explore/mlx-swift) | MIT | Built into the app |
+| [LibriSpeech](https://huggingface.co/datasets/openslr/librispeech_asr), test and training speech | CC BY 4.0 | 350 MB test set |
+| [Listen-Then-Resynthesize](https://huggingface.co/eelx/LTR-STSE) | MIT code, CC BY-NC 4.0 weights | Not checked |
+
+CC BY requires credit when the app is shared. The credits for what Dibs ships with are in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

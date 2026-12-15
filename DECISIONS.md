@@ -68,3 +68,9 @@ Newest last.
 - **Messages that ask for something stay until they are answered or closed.** Others go away after 4 seconds.
 - **Setup is one decision per step.** Asked for by arya: Welcome, Download (it can go on in the background, shown in the menu bar), Shortcut, Talk mode, Listening indicator, Read aloud, then Allow typing and Try it together. Themes stay in Settings, to be found later. Read aloud is laid out like the first version. Pictures are in [onboarding](docs/ux/screens/onboarding).
 - **Live words go only into the text box.** Asked for by arya. Where an app does not allow it, nothing shows while talking and the text is typed at the end.
+
+## 2026-12-15
+
+- **A release is built from a commit, then signed with the Developer ID and notarized.** `app/release.sh` refuses uncommitted app changes, so every download can be traced back. `--local` makes a trial disk image without notarizing.
+- **The download keeps the same names in every release,** `Dibs.dmg` and `Dibs.zip`, so the site can link to the latest release once and never change it.
+- **Credits for what Dibs ships with are in THIRD_PARTY_NOTICES.md,** which also goes inside the app. The licenses of parts that were only tested moved from the README to [docs/research.md](docs/research.md#licenses-and-sizes).
