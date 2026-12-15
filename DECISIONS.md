@@ -74,3 +74,4 @@ Newest last.
 - **A release is built from a commit, then signed with the Developer ID and notarized.** `app/release.sh` refuses uncommitted app changes, so every download can be traced back. `--local` makes a trial disk image without notarizing.
 - **The download keeps the same names in every release,** `Dibs.dmg` and `Dibs.zip`, so the site can link to the latest release once and never change it.
 - **Credits for what Dibs ships with are in THIRD_PARTY_NOTICES.md,** which also goes inside the app. The licenses of parts that were only tested moved from the README to [docs/research.md](docs/research.md#licenses-and-sizes).
+- **The code is under the Apache License 2.0.** Chosen by arya, over MIT and GPL-3.0. It allows any use, includes a patent grant, gives no rights to the Dibs name, and matches FluidAudio.

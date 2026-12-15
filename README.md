@@ -179,3 +179,7 @@ To see the website, run `python3 -m http.server 8090 -d site` and open http://lo
 ## Credits
 
 Dibs is built on [FluidAudio](https://github.com/FluidInference/FluidAudio) and [MLX Swift](https://github.com/ml-explore/mlx-swift), with speech models by BUT Speech@FIT, NVIDIA, pyannote, WeSpeaker, Silero, and Di Liang and Xiaofei Li. Their licenses and credits are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and the licenses of parts that were only tested are in [docs/research.md](docs/research.md#licenses-and-sizes).
+
+## License
+
+Dibs is licensed under the [Apache License 2.0](LICENSE). The license does not cover the Dibs name.
