@@ -115,10 +115,13 @@
         </g>
         ${limbs(V, 'sleeve', [['M685 284L656 335', 19], ['M656 335L630 303', 16, 'themFore']])}
         <g data-j="themFore">
-          ${limbs(V, 'spoon', [['M627 300L601 250', 4.5]])}
+          ${limbs(V, 'spoon', [['M633 311L601 250', 4.5]])}
           <ellipse class="c spoon" cx="596" cy="238" rx="10" ry="14.500" transform="rotate(-27 596 238)"/>
-          <path class="c" d="M619 297C620 289 630 286 636 291C641 296 639 305 631 307C624 308 618 303 619 297Z"/>
-          <path class="d" d="M622 293Q628 296 632 301"/>
+          <g transform="translate(629 300) rotate(-27)">
+            <rect class="c" x="-9" y="-10" width="18" height="21" rx="7"/>
+            <path class="d" d="M-9 -3H-3M-9 2H-3M-9 7H-4"/>
+            <path class="c" d="M2 -8C3 -15 -3 -17 -7 -12Q-8 -9 -4 -8Z"/>
+          </g>
         </g>
       </g>
     </g>`;
