@@ -1,19 +1,21 @@
 // Dibs, one screen: one story engine. A scene (window.DibsScenes) draws it; body[data-story] picks how it is told.
 // The story is a function of story time t, in seconds, so any step can be jumped to.
+// <body data-scene data-story data-wobble> says what the page shows. Only the lab page (it has the preview strip) lets you switch.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const q = new URLSearchParams(location.search);
   const $ = (id) => document.getElementById(id);
   const body = document.body, show = $('show'), stage = $('stage'), dock = $('dock');
-  const typedEl = $('typed'), captionEl = $('caption'), modeEl = $('mode'), modeName = $('modeName');
+  const typedEl = $('typed'), captionEl = $('caption'), modeEl = $('mode'), modeName = $('modeName'), lab = $('lab');
   if (!show || !window.DibsScenes) return;
 
   const SCENES = ['ink', 'inkold', 'ink3d', 'inkshoulder', 'paper'].filter((n) => window.DibsScenes[n]), STORIES = ['steps', 'list', 'caption', 'silent'];
   const store = {
-    get(k) { try { return localStorage.getItem('dibs-lab-' + k); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem('dibs-lab-' + k, v); } catch (e) { /* private mode */ } },
+    get(k) { if (!lab) return null; try { return localStorage.getItem('dibs-lab-' + k); } catch (e) { return null; } },
+    set(k, v) { if (!lab) return; try { localStorage.setItem('dibs-lab-' + k, v); } catch (e) { /* private mode */ } },
   };
   const pick = (v, list) => (list.includes(v) ? v : list[0]);
+  const want = (k) => (lab && (q.get(k) || store.get(k))) || body.dataset[k]; // the lab remembers your last pick; the site shows what <body> says
 
   // ---------- the story ----------
   const STEPS = [
@@ -48,7 +50,7 @@
       t, dt, step, clock, loops, playing, reduce,
       p: clamp((t - START[step]) / STEPS[step].dur),
       starts: START, total: TOTAL,
-      themIn: ease(clamp((t - START[1] + 0.1) / 0.9)),
+      themIn: ease(clamp((t - START[1] + 1.1) / 1.15)), // the second person walks in near the end of the first step
       youTalks: YOU_TALKS.some(([a, b]) => t > a && t < b),
       themTalks: t > START[1] + 1.0 && t < TOTAL - 1.9,
       lock: reduce ? +(t >= LOCK_AT) : clamp((t - LOCK_AT) / 0.8),
@@ -56,7 +58,7 @@
   }
 
   // ---------- scene ----------
-  let scene = null, sceneName = pick(q.get('scene') || store.get('scene'), SCENES);
+  let scene = null, sceneName = pick(want('scene'), SCENES);
   function layout() {
     if (!scene) return;
     const W = show.clientWidth, H = show.clientHeight, narrow = innerWidth <= 820;
@@ -73,7 +75,7 @@
     scene.update(stateAt(0));
     document.querySelectorAll('.lab [data-scene]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scene === name)));
   }
-  let storyName = pick(q.get('story') || store.get('story'), STORIES);
+  let storyName = pick(want('story'), STORIES);
   function setStory(name) {
     storyName = name; body.dataset.story = name; store.set('story', name);
     document.querySelectorAll('.lab [data-story]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.story === name)));
@@ -84,11 +86,12 @@
   const wobIn = $('wobble'), wobOut = $('wobbleOut');
   function setWobble(v) {
     v = Math.round(Math.min(100, Math.max(0, v)));
-    body.dataset.wobble = String(v); wobIn.value = String(v); wobOut.textContent = String(v); store.set('wobble', String(v));
+    body.dataset.wobble = String(v); store.set('wobble', String(v));
+    if (wobIn) { wobIn.value = String(v); wobOut.textContent = String(v); }
   }
-  const wob0 = q.has('wobble') ? q.get('wobble') : store.get('wobble');
-  setWobble(wob0 === null || wob0 === '' || isNaN(+wob0) ? 50 : +wob0);
-  wobIn.addEventListener('input', () => setWobble(+wobIn.value));
+  const wob0 = want('wobble');
+  setWobble(wob0 === undefined || wob0 === null || wob0 === '' || isNaN(+wob0) ? 65 : +wob0);
+  if (wobIn) wobIn.addEventListener('input', () => setWobble(+wobIn.value));
 
   // ---------- controls ----------
   function setPlaying(on) {
@@ -114,7 +117,7 @@
   const stepEls = STEPS.map(() => []);
   const pauseHTML = $('pause').outerHTML.replace(' id="pause"', '');
   STEPS.forEach((s, i) => {
-    const mk = (parent, html) => { const el = document.createElement(parent.id === 'dots' ? 'span' : 'li'); el.innerHTML = html; if (s.dibs) el.classList.add('dibs'); parent.appendChild(el); stepEls[i].push(el); el.querySelector('button').addEventListener('click', () => goStep(i)); };
+    const mk = (parent, html) => { if (!parent) return; const el = document.createElement(parent.id === 'dots' ? 'span' : 'li'); el.innerHTML = html; if (s.dibs) el.classList.add('dibs'); parent.appendChild(el); stepEls[i].push(el); el.querySelector('button').addEventListener('click', () => goStep(i)); };
     mk($('steps'), `<button type="button"><span class="bar"><i></i></span><span class="lbl">${s.label}</span></button>`);
     mk($('list'), `<button type="button" class="row"><span class="ring"><span>${i + 1}</span></span>${s.line}</button>${pauseHTML}`);
     mk($('dots'), `<button type="button" aria-label="${s.label}"><span class="bar"><i></i></span></button>`);
@@ -143,7 +146,8 @@
         const b = el.querySelector('button'); if (i === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
       }));
       clearTimeout(captionTimer);
-      if (reduce || !captionEl.textContent) captionEl.textContent = STEPS[step].line;
+      if (!captionEl) { /* this page tells the story without a caption */ }
+      else if (reduce || !captionEl.textContent) captionEl.textContent = STEPS[step].line;
       else {
         captionEl.classList.add('out');
         captionTimer = setTimeout(() => { captionEl.textContent = STEPS[step].line; captionEl.classList.remove('out'); }, 220);

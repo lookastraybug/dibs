@@ -288,7 +288,7 @@
 
     // ---------- the other person ----------
     function cookPose(s) {
-      const k = opt.reduce ? 1 : clamp((s.t - s.starts[1] + 0.1) / 1.5);
+      const k = opt.reduce ? 1 : clamp((s.t - s.starts[1] + 1.1) / 1.6);
       const turn = ease(clamp(k / 0.28)), walk = ease(clamp((k - 0.14) / 0.74)), face = ease(clamp((k - 0.82) / 0.18));
       const a = (lerp(lerp(-90, -212, turn), -180, face)) * RAD;
       const settle = clamp((1 - walk) * 6) * clamp(walk * 8), stride = Math.sin(walk * Math.PI * 5) * settle;

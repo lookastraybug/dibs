@@ -52,7 +52,6 @@ body:not([data-scene="ink"]):not([data-scene="inkold"]) .lab-wobble { display: n
 .always .w { color: var(--faint); }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .cta .button { min-height: 50px; padding: 14px 24px; font-size: 15px; }
-.req { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 
 .foot { grid-area: foot; align-self: end; padding: 0 0 24px; font-size: 13px; }
 .foot nav { display: flex; gap: 20px; padding: 0; }
@@ -198,7 +197,6 @@ body.own-typed .dock > .typed { display: none; }
   .always { margin-top: 10px; font-size: 14px; }
   .cta { margin-top: 14px; gap: 8px; flex-wrap: nowrap; }
   .cta .button { min-height: 44px; padding: 11px 14px; font-size: 14px; gap: 8px; white-space: nowrap; }
-  .req { display: none; }
   .dock { bottom: 8px; width: calc(100% - 32px); gap: 8px; }
   .typed { font-size: 15px; min-height: 58px; padding: 10px 14px; border-radius: 14px; }
   .steps { gap: 5px; }
@@ -229,7 +227,6 @@ body.own-typed .dock > .typed { display: none; }
   body[data-story="list"] .always { margin-top: 12px; font-size: 16px; }
   body[data-story="list"] .cta { margin-top: 16px; }
   body[data-story="list"] .cta .button { min-height: 44px; padding: 11px 20px; }
-  body[data-story="list"] .req { margin-top: 10px; }
   body[data-story="list"] .list { margin-top: 14px; padding-top: 10px; }
   body[data-story="list"] .list .row { font-size: 15px; padding: 3px 0; }
 }
