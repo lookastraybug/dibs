@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import DiCoW
 import LiveListening
 import LockCore
@@ -49,10 +50,19 @@ final class Dictation {
 
     private(set) var state = State.loading
     private(set) var problem: String?
+
+    /// Once the microphone is allowed after all, its message goes away.
+    func microphoneMayBeAllowed() {
+        if problem == ListeningError.microphoneDenied.description, AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { problem = nil }
+    }
     /// The last dictation, whether it could be typed or not. Only kept while Dibs is open.
     private(set) var lastText: String?
     /// In setup, what I say is shown there instead of typed.
     var isTrying = false
+    /// Whether anything has been heard yet. Until then the menu offers a try.
+    private(set) var hasTried = UserDefaults.standard.bool(forKey: "hasTried") {
+        didSet { UserDefaults.standard.set(hasTried, forKey: "hasTried") }
+    }
     /// How loud the microphone is right now, from 0 to 1.
     private(set) var level = 0.0
     /// Rough words while I talk. May hold someone else's, so it is only shown.
@@ -392,6 +402,7 @@ final class Dictation {
 
     private func deliver(_ text: String, to target: pid_t?) async {
         lastText = text
+        if !hasTried { hasTried = true }
         if isTrying { return }
         canType = Typing.isAllowed
         let live = live

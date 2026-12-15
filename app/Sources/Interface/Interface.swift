@@ -10,6 +10,8 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
         self?.settings.showInFront()
     } openSetup: { [weak self] in
         self?.openSetup()
+    } tryIt: { [weak self] in
+        self?.openSetup(only: .tryIt)
     }
     private let setup: Setup
     private var hasOfferedSetup = false
@@ -18,7 +20,7 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     private var watchingIcon: NSKeyValueObservation?
     private(set) lazy var settings = {
         let window = SettingsWindow(dictation: dictation, preferences: preferences, login: login) { [weak self] in
-            self?.openSetup(onlyVoice: true)
+            self?.openSetup(only: .voice)
         }
         window.setFrameAutosaveName("Settings")
         return window
@@ -75,11 +77,18 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
                 self?.openSetup()
             }
         }
-        // A download that went on in the background says when it is done.
-        follow({ [dictation] in dictation.state == .needsModels }) { [weak self] (isWaiting: Bool) in
+        // A download that went on in the background says when Dibs can be used, and offers a first try.
+        follow({ [dictation] in dictation.state }) { [weak self] state in
             guard let self else { return }
-            if !isWaiting, hadModelsMissing, !setupWindow.isVisible { overlay.notice("Speech models downloaded.") }
-            hadModelsMissing = isWaiting
+            if state == .needsModels { hadModelsMissing = true }
+            guard state == .ready, hadModelsMissing else { return }
+            hadModelsMissing = false
+            guard !setupWindow.isVisible else { return }
+            if dictation.hasTried {
+                overlay.notice("Dibs is ready.")
+            } else {
+                overlay.notice("Dibs is ready.", label: "Try It") { [weak self] in self?.openSetup(only: .tryIt) }
+            }
         }
     }
 
@@ -104,6 +113,11 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     }
 
     func pressed(_ isDown: Bool) {
+        // Until the models are in, the keys say how far the download is instead of failing.
+        if dictation.state == .needsModels, let progress = dictation.download.progress {
+            if isDown { overlay.notice("Still downloading, \(progress.formatted(.percent.precision(.fractionLength(0)))).") }
+            return
+        }
         if isDown, dictation.state == .needsVoice || dictation.state == .needsModels { openSetup() }
         switch preferences.talking {
         case .tap: if isDown { dictation.toggle() }
@@ -114,7 +128,7 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     private func act(on remedy: Remedy) {
         switch remedy {
         case .getModels: openSetup()
-        case .setUpVoice: openSetup(onlyVoice: dictation.state != .needsVoice)
+        case .setUpVoice: openSetup(only: dictation.state != .needsVoice ? .voice : nil)
         case .allowTyping:
             Typing.askPermission()
             if dictation.lastText != nil {
@@ -125,9 +139,13 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
         }
     }
 
-    private func openSetup(onlyVoice: Bool = false) {
-        setup.open(onlyVoice: onlyVoice)
-        setupWindow.title = onlyVoice ? "My Voice" : "Set Up Dibs"
+    private func openSetup(only: Setup.Step? = nil) {
+        setup.open(only: only)
+        setupWindow.title = switch only {
+        case .voice: "My Voice"
+        case .tryIt: "Try Dibs"
+        default: "Set Up Dibs"
+        }
         setupWindow.showInFront()
     }
 

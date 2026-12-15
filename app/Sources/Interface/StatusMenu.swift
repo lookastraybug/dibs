@@ -4,14 +4,15 @@ import AppKit
 final class StatusMenu: NSObject, NSMenuDelegate {
     private let dictation: Dictation
     private let preferences: Preferences
-    private let openSettings: () -> Void, openSetup: () -> Void
+    private let openSettings: () -> Void, openSetup: () -> Void, tryIt: () -> Void
     let menu = NSMenu()
 
-    init(dictation: Dictation, preferences: Preferences, openSettings: @escaping () -> Void, openSetup: @escaping () -> Void) {
+    init(dictation: Dictation, preferences: Preferences, openSettings: @escaping () -> Void, openSetup: @escaping () -> Void, tryIt: @escaping () -> Void) {
         self.dictation = dictation
         self.preferences = preferences
         self.openSettings = openSettings
         self.openSetup = openSetup
+        self.tryIt = tryIt
         super.init()
         menu.autoenablesItems = false
         menu.delegate = self
@@ -25,6 +26,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case .ready:
             if let problem = dictation.problem { add(problem) }
             add("Start Dictation", key: letter, with: modifiers) { [dictation] in dictation.toggle() }
+            if !dictation.hasTried { add("Try Dibs…", action: tryIt) }
         case .startingMicrophone, .listening: add("Stop Dictation", key: letter, with: modifiers) { [dictation] in dictation.toggle() }
         case .transcribing: add("Typing…")
         case .loading: add("Loading…")

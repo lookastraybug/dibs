@@ -70,7 +70,7 @@ func theMenuStartsWithWhatCanBeDone(state: Dictation.State, first: String) {
     let folder = FileManager.default.temporaryDirectory
     let dictation = Dictation(project: folder, folder: folder)
     dictation.pretend(state)
-    let menu = StatusMenu(dictation: dictation, preferences: Preferences(), openSettings: {}, openSetup: {})
+    let menu = StatusMenu(dictation: dictation, preferences: Preferences(), openSettings: {}, openSetup: {}, tryIt: {})
     menu.menuNeedsUpdate(menu.menu)
     #expect(menu.menu.items.first?.title == first)
     #expect(menu.menu.items.suffix(2).map(\.title) == ["Settings…", "Quit Dibs"])

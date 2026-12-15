@@ -1,3 +1,4 @@
+import LiveListening
 import SwiftUI
 
 /// The steps of the setup window, one decision each.
@@ -6,8 +7,9 @@ final class Setup {
     enum Step: Int, CaseIterable { case welcome, download, shortcut, talking, indicator, voice, tryIt }
 
     let dictation: Dictation
-    /// Only the voice, from Settings.
-    private(set) var isOnlyVoice = false
+    /// One step on its own: the voice from Settings, or trying Dibs once the download is done.
+    private(set) var only: Step?
+    var isOnlyVoice: Bool { only != nil }
     var step = Step.welcome {
         didSet { dictation.isTrying = step == .tryIt }
     }
@@ -16,13 +18,13 @@ final class Setup {
 
     init(dictation: Dictation) { self.dictation = dictation }
 
-    func open(onlyVoice: Bool) {
-        if onlyVoice {
-            step = .voice
-        } else if isOnlyVoice {
+    func open(only: Step?) {
+        if let only {
+            step = only
+        } else if self.only != nil {
             step = .welcome
         }
-        isOnlyVoice = onlyVoice
+        self.only = only
         dictation.isTrying = step == .tryIt
     }
 
@@ -415,6 +417,9 @@ private struct VoiceStep: View {
                 .animation(.easeOut(duration: 0.2), value: dictation.reading.read)
                 .accessibilityLabel(Dictation.script)
             ZStack { progress }.frame(maxWidth: .infinity).frame(height: 36)  // Keeps its room while it is empty.
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    dictation.microphoneMayBeAllowed()
+                }
         }
     }
 
@@ -425,6 +430,15 @@ private struct VoiceStep: View {
             Label("Got it", systemImage: "checkmark").font(theme.font(.headline))
         } else if dictation.isHearingVoice {
             ThemedProgress(value: dictation.reading.progress)
+        } else if dictation.problem == ListeningError.microphoneDenied.description {
+            HStack {
+                Problem(text: "No access to the microphone.")
+                Spacer()
+                Button("Open System Settings…") {
+                    if let page = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") { NSWorkspace.shared.open(page) }
+                }
+                .themedButton()
+            }
         } else if let problem = dictation.problem {
             Problem(text: problem).frame(maxWidth: .infinity, alignment: .leading)
         } else if !dictation.canSetUpVoice, !dictation.needsDownload {
