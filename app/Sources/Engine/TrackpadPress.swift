@@ -48,14 +48,19 @@ enum TrackpadPress {
 
     static func handle(_ onChange: @escaping (_ isDown: Bool) -> Void) { self.onChange = onChange }
 
+    /// Turning it off lets go of the taps, since ones made before the permission came back stay deaf.
     static func setEnabled(_ enabled: Bool) {
-        if enabled, clicks == nil {
-            clicks = tap(for: [.leftMouseDown, .leftMouseUp])
-            drags = tap(for: [.leftMouseDragged])
-            log.notice("watching: \(clicks != nil && drags != nil)")
-        }
-        if let clicks { CGEvent.tapEnable(tap: clicks, enable: enabled) }
         lift()
+        for port in [clicks, drags].compactMap(\.self) {
+            CGEvent.tapEnable(tap: port, enable: false)
+            CFMachPortInvalidate(port)
+        }
+        (clicks, drags) = (nil, nil)
+        guard enabled else { return log.notice("watching: off") }
+        clicks = tap(for: [.leftMouseDown, .leftMouseUp])
+        drags = tap(for: [.leftMouseDragged])
+        if let drags { CGEvent.tapEnable(tap: drags, enable: false) }
+        log.notice("watching: \(clicks != nil && drags != nil)")
     }
 
     private static func tap(for types: [CGEventType]) -> CFMachPort? {
@@ -84,7 +89,9 @@ enum TrackpadPress {
             waiting = Task {
                 let isAccepted = Task { await accepts(point) }  // Asked while the press is still too short to count.
                 try? await Task.sleep(for: LongPress.hint)
-                guard !Task.isCancelled, press.isStill(at: NSEvent.mouseLocation), await isAccepted.value, !Task.isCancelled else { return }
+                guard !Task.isCancelled, press.isStill(at: NSEvent.mouseLocation) else { return }
+                guard await isAccepted.value else { return log.notice("not a place to type") }
+                guard !Task.isCancelled else { return }
                 isHinting = true
                 try? await Task.sleep(for: LongPress.delay - LongPress.hint)
                 guard !Task.isCancelled else { return }

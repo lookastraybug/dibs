@@ -1,7 +1,9 @@
 import AppKit
+import os
 
 /// Whether the pointer is over a place to type, read through Accessibility. Apps that say nothing count as no.
 nonisolated enum TextUnderPointer {
+    private static let log = Logger(subsystem: "com.lookastraybug.dibs", category: "trackpad")
     private static let roles: Set<String> = [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole, "AXSearchField"]
 
     /// `point` is in screen coordinates as AppKit gives them, from the bottom left.
@@ -10,11 +12,15 @@ nonisolated enum TextUnderPointer {
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, 0.15)
         var found: AXUIElement?
-        guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success, var element = found
-        else { return false }
+        let answer = AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found)
+        guard answer == .success, var element = found else {
+            log.notice("the app under the pointer says nothing: \(answer.rawValue)")
+            return false
+        }
         var app: pid_t = 0
         AXUIElementGetPid(element, &app)
         // Pages often report the words or a line inside a field, so look a few levels up.
+        let role = value(kAXRoleAttribute, of: element) as? String ?? "none"
         for _ in 0..<5 {
             if isEditable(element) { return true }
             guard let parent = value(kAXParentAttribute, of: element), CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
@@ -23,10 +29,14 @@ nonisolated enum TextUnderPointer {
         // Some apps only describe the field with the text cursor.
         let application = AXUIElementCreateApplication(app)
         AXUIElementSetMessagingTimeout(application, 0.15)
-        guard let focused = value(kAXFocusedUIElementAttribute, of: application), CFGetTypeID(focused) == AXUIElementGetTypeID()
-        else { return false }
+        guard let focused = value(kAXFocusedUIElementAttribute, of: application), CFGetTypeID(focused) == AXUIElementGetTypeID() else {
+            log.notice("not a text field: \(role, privacy: .public)")
+            return false
+        }
         let field = focused as! AXUIElement
-        return isEditable(field) && frame(of: field)?.contains(point) == true
+        let isText = isEditable(field) && frame(of: field)?.contains(point) == true
+        if !isText { log.notice("not a text field: \(role, privacy: .public)") }
+        return isText
     }
 
     private static func isEditable(_ element: AXUIElement) -> Bool {

@@ -3,19 +3,25 @@ import AppKit
 /// Who made the models and packages inside Dibs, shown in the About window. The full license texts are in
 /// THIRD_PARTY_NOTICES.md, which the app carries too.
 enum Credits {
-    static let issues = URL(string: "https://github.com/lookastraybug/dibs/issues")!
-
     static func show() { show(activating: true) }
 
     /// Returns the About window. Pictures of it are taken without bringing Dibs forward.
     @discardableResult static func show(activating: Bool) -> NSWindow? {
         if activating { NSApp.activate() }
-        NSApp.orderFrontStandardAboutPanel(options: [.credits: text])
+        var options: [NSApplication.AboutPanelOptionKey: Any] = [.credits: text]
+        let theme = UserDefaults.standard.string(forKey: "theme") ?? Theme.native.rawValue
+        let look = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? "dark" : "light"
+        if let mark = NSImage(named: "DibsMark-\(theme)-\(look)-256") { options[.applicationIcon] = mark }
+        NSApp.orderFrontStandardAboutPanel(options: options)
         return NSApp.windows.first { $0 is NSPanel && $0.isVisible && $0.contentView?.subviews.contains { $0 is NSScrollView } == true }
             ?? NSApp.windows.last { $0 is NSPanel && $0.isVisible }
     }
 
     private static let markdown = """
+        Made by [Arya Bhushan](https://aryabhushan.com)
+
+        [dibs.straybug.com](https://dibs.straybug.com) · [Report a Problem](https://github.com/lookastraybug/dibs/issues)
+
         **Speech models**
 
         [DiCoW v3.3](https://huggingface.co/BUT-FIT/DiCoW_v3_3) by BUT Speech@FIT, from [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) by OpenAI (MIT). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Converted to MLX and 8 bits](https://huggingface.co/aryabhushan/dibs-dicow-8bit) for Dibs by Arya Bhushan.

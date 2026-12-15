@@ -66,11 +66,6 @@ struct SettingsView: View {
                 }
             }
             model
-            HStack {
-                Button("Acknowledgements…", action: Credits.show).themedButton()
-                Spacer()
-                Button("Report a Problem…") { NSWorkspace.shared.open(Credits.issues) }.themedButton()
-            }
         }
     }
 
@@ -168,6 +163,15 @@ private struct Header: View {
                 .animation(.easeOut(duration: 0.15), value: level)
                 .accessibilityHidden(true)
             Text("Dibs").font(theme.font(.title).weight(.semibold)).accessibilityAddTraits(.isHeader)
+                // The credits the model licenses ask for. Beside the name, so the name stays in the middle.
+                .overlay(alignment: .trailing) {
+                    Button(action: Credits.show) { Image(systemName: "info.circle") }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .help("Acknowledgements")
+                        .accessibilityLabel("Acknowledgements")
+                        .offset(x: 24)
+                }
         }
         .padding(.top, theme == .sky ? 16 : 0)
         .frame(maxWidth: .infinity)

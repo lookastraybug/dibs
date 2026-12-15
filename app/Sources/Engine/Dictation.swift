@@ -308,9 +308,18 @@ final class Dictation {
     }
 
     /// Notices when the permission is given, however that happens.
+    /// The permission can be given or taken away at any time, so this keeps looking. Everything that needs it follows
+    /// `canType`, and starts again once it is back.
     func watchPermission() async {
-        while !Typing.isAllowed { try? await Task.sleep(for: .seconds(1)) }
-        canType = true
+        while true {
+            let isAllowed = Typing.isAllowed
+            if isAllowed != canType {
+                log.notice("typing allowed: \(isAllowed)")
+                canType = isAllowed
+                if isAllowed, problem == "Typing is not allowed yet." { problem = nil }
+            }
+            try? await Task.sleep(for: .seconds(1))
+        }
     }
 
     func copyLastText() {
