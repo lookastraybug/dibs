@@ -9,7 +9,7 @@
   const typedEl = $('typed'), captionEl = $('caption'), modeEl = $('mode'), modeName = $('modeName'), lab = $('lab');
   if (!show || !window.DibsScenes) return;
 
-  const SCENES = ['ink', 'voices', 'close'].filter((n) => window.DibsScenes[n]), STORIES = ['steps', 'list', 'caption', 'silent'];
+  const SCENES = ['ink', 'soft', 'voices', 'close'].filter((n) => window.DibsScenes[n]), STORIES = ['steps', 'list', 'caption', 'silent'];
   const store = {
     get(k) { if (!lab) return null; try { return localStorage.getItem('dibs-lab-' + k); } catch (e) { return null; } },
     set(k, v) { if (!lab) return; try { localStorage.setItem('dibs-lab-' + k, v); } catch (e) { /* private mode */ } },

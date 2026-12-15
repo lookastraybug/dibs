@@ -196,3 +196,80 @@ canvas.ink3d {
 .cx-chip { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity; padding: 0.32em 0.75em; border-radius: 999px; font-size: calc(var(--cx-text) * 0.95); font-weight: 600; line-height: 1.2; }
 .cx-chip.you { background: var(--blue); color: #fff; box-shadow: 0 6px 14px color-mix(in srgb, var(--blue) 30%, transparent); }
 .cx-chip.them { background: #fff; color: var(--muted); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 6px 14px rgba(0, 0, 0, 0.06); }
+
+/* ---------- Soft color: the same kitchen as flat colour shapes, no outlines ---------- */
+.soft { position: absolute; inset: 0; --ink2: #2b2f3a; }
+.soft svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.soft .wall, .soft .grain { display: none; }
+.soft .grain { mix-blend-mode: multiply; pointer-events: none; }
+.soft .c { fill: #f7f3ee; stroke: none; }
+.soft .l { fill: none; stroke: #b3a593; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.soft .d { fill: none; stroke: rgba(60, 45, 30, 0.22); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.soft .k { fill: var(--ink2); stroke: none; }
+.soft .w { fill: #fff3d6; }
+.soft .tw { fill: none; stroke: #fff3d6; stroke-width: 1.5; stroke-linecap: round; }
+.soft .floorline { stroke: rgba(90, 70, 50, 0.16); stroke-width: 2; }
+.soft .shadow { fill: rgba(90, 70, 50, 0.13); }
+.soft .limb path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.soft .limb .o { stroke: none; }
+/* room */
+.soft .p-win .frame, .soft .p-win .sill { fill: #e9e2d8; }
+.soft .p-win .k { fill: #34426a; }
+.soft .p-clock .c { fill: #fff; filter: drop-shadow(0 3px 6px rgba(90,70,50,0.14)); }
+.soft .p-clock .d { stroke: #b8ab9c; stroke-width: 2.2; }
+.soft .p-clock .l { stroke: var(--ink2); stroke-width: 2.8; }
+.soft .p-clock .dot { fill: var(--ink2); }
+.soft .sec { fill: none; stroke: var(--blue); stroke-width: 1.8; stroke-linecap: round; }
+.soft .p-lamp .l { stroke: var(--ink2); stroke-width: 1.6; }
+.soft .p-lamp .shade { fill: #2f3a4f; }
+.soft .p-lamp .l + .shade + .l { stroke: #e2c98f; stroke-width: 2.4; opacity: 0.8; }
+.soft .p-shelf .board { fill: #c99a6c; }
+.soft .p-shelf .l { stroke: #a97b52; stroke-width: 3; }
+.soft .p-shelf .c { fill: #e4d8c8; }
+.soft .p-shelf .bowl { fill: #e7d3bd; }
+.soft .p-shelf .leaf { fill: #9fb59a; }
+.soft .p-shelf .pot2 { fill: #d88f6a; }
+.soft .p-stove .body { fill: #e6dfd5; }
+.soft .p-stove .hob { fill: #d6cdc0; }
+.soft .p-stove .door { fill: #f4efe8; }
+.soft .p-stove .k { fill: #2d3240; }
+.soft .p-stove .l { stroke: #b3a593; }
+.soft .p-stove .c.tn { fill: #aeb4bd; }
+.soft .p-stove .vapor { stroke: rgba(120, 105, 90, 0.35); stroke-width: 2.2; }
+.soft .p-chair .seat { fill: #c99a6c; }
+.soft .limb.wood .f { stroke: #a97b52; }
+.soft .p-table .top2 { fill: #c99a6c; }
+.soft .p-table .apron2 { fill: #b0855c; }
+.soft .p-table .leg { fill: #a97b52; }
+.soft .p-laptop .c.tn { fill: #c9ccd3; }
+.soft .lcd { fill: var(--blue); }
+.soft .p-mug .c { fill: #f7f2ea; }
+.soft .p-mug .d { stroke: #d8cfc3; stroke-width: 2.6; }
+/* you */
+.soft #you .skin { fill: #e8b48f; }
+.soft #you .top, .soft .limb.blue .f { fill: var(--blue); stroke: var(--blue); }
+.soft #you .top { stroke: none; }
+.soft .limb.leg .f { stroke: #3d4658; }
+.soft #you .k { fill: #26262d; }
+/* the cook */
+.soft #them .skin2 { fill: #b9825c; }
+.soft #them .shirt { fill: #f4f1ec; }
+.soft .limb.sleeve .f { stroke: #f4f1ec; }
+.soft #them .apron { fill: #d9d2c8; }
+.soft .limb.leg.dark .f { stroke: #2f3442; }
+.soft #them .k { fill: #26262d; }
+.soft .limb.spoon .f { stroke: #a97b52; }
+.soft #them .spoon { fill: #a97b52; }
+/* Dibs */
+.soft .wash { fill: url(#soft-wash); }
+.soft .ring { fill: none; stroke: rgba(54, 171, 243, 0.75); stroke-width: 2.4; }
+.soft .pulse { fill: none; stroke: var(--blue); opacity: 0; }
+.soft .shine { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0.9; }
+.soft .hitmark { fill: none; stroke: var(--blue); stroke-width: 2.2; stroke-linecap: round; }
+.soft .chip { box-shadow: 0 4px 12px rgba(60, 45, 30, 0.12), 0 1px 2px rgba(60, 45, 30, 0.08); }
+.soft .chip.you { background: var(--blue); color: #fff; }
+.soft .chip.them { background: #fff; color: #3a3f4b; }
+.soft .vapor { animation: ink-vapor 3.4s ease-in-out infinite; }
+.soft .vapor.v2 { animation-delay: -1.7s; }
+.paused .soft .vapor { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .soft .vapor { animation: none; } }
