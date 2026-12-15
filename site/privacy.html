@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy: Dibs</title>
+<meta property="og:title" content="Privacy: Dibs">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://dibs.straybug.com/privacy.html">
+<meta property="og:url" content="https://dibs.straybug.com/privacy.html">
+<meta property="og:image" content="https://dibs.straybug.com/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Dibs page: a person dictating at a laptop inside a glass dome while someone talks in the kitchen.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f6f8">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -35,7 +44,11 @@
 
   <section>
     <h2>Sent from your Mac</h2>
-    <p class="note">[To confirm before launch: the speech model download on first launch, and update checks.]</p>
+    <ul>
+      <li>On first launch, Dibs downloads its speech models from Hugging Face, about 1.4 GB. Turning on Full precision in Settings downloads 3.57 GB more.</li>
+      <li>Once a day, Dibs asks GitHub whether there is a new version.</li>
+    </ul>
+    <p>Nothing else goes online. These requests carry no audio, text or account. Like any download, Hugging Face and GitHub see your IP address.</p>
   </section>
 
   <section>

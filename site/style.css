@@ -290,7 +290,7 @@ details p { margin: 10px 0 0; color: var(--muted); max-width: 620px; }
 .page section { margin-top: 56px; }
 .page h2 { margin: 0 0 14px; }
 .page p { margin: 0; color: var(--ink-2); }
-.page section p + p { margin-top: 12px; }
+.page section p + p, .page section ul + p { margin-top: 14px; }
 .page ul { list-style: none; margin: 0; padding: 0; }
 .page li { position: relative; margin: 0; padding: 0 0 0 20px; color: var(--ink-2); }
 .page li + li { margin-top: 10px; }
