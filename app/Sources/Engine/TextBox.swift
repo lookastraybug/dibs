@@ -116,7 +116,10 @@ final class LiveTyping {
     /// Returns whether the text box shows it. Leaves everything alone once someone types or moves the cursor.
     func write(_ text: String) async -> Bool {
         if !hasWritten, text.isEmpty { return true }
-        guard box.selection == (hasWritten ? place.upperBound..<place.upperBound : place) else { return false }
+        // Apps made with web pages can take a moment to show what was typed.
+        let expected = hasWritten ? place.upperBound..<place.upperBound : place
+        for _ in 0..<10 where box.selection != expected || box.text(in: place) != current { try? await Task.sleep(for: .milliseconds(50)) }
+        guard box.selection == expected else { return false }
         return await put(text)
     }
 
@@ -168,7 +171,7 @@ final class LiveTyping {
     /// Browsers answer before they have done it.
     private func shows(_ text: String) async -> Bool {
         let end = start + text.utf16.count
-        for _ in 0..<12 {
+        for _ in 0..<20 {
             if box.text(in: start..<end) == text, box.selection == end..<end { return true }
             try? await Task.sleep(for: .milliseconds(30))
         }

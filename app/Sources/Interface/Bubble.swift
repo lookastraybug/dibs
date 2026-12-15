@@ -77,7 +77,7 @@ struct BubbleView: View {
         case .nothing: EmptyView()
         case .pill:
             PillContent(
-                isListening: dictation.state == .listening, level: dictation.level, text: dictation.showsLiveText ? dictation.liveText : "")
+                isListening: dictation.state == .listening, level: dictation.level, text: dictation.showsLiveText && dictation.livePlace == .screen ? dictation.liveText : "")
         case .notice(let text, let label):
             HStack(spacing: 12) {
                 Text(text).lineLimit(3).frame(maxWidth: 400).fixedSize()

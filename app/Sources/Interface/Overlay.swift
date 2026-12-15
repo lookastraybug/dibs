@@ -34,9 +34,8 @@ final class Overlay {
             if bubble.content == .pill { put(.nothing) }
             return
         }
-        // Live words that cannot go into the text box are shown here instead.
-        let showsWords = dictation.showsLiveText && dictation.livePlace == .screen
-        if preferences.display == .pill || showsWords { showPill() } else if dictation.state == .listening { put(.nothing) }
+        // Live words go only into the text box. The pill shows them only where that cannot be done and the pill was chosen.
+        if preferences.display == .pill { showPill() } else if dictation.state == .listening { put(.nothing) }
     }
 
     /// Blue while I talk, faint grey while someone else does or while it types.
