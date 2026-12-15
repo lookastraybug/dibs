@@ -7,8 +7,8 @@
 
   // limbs are thick round lines: every outline first, then every fill, so a bent arm reads as one piece
   const limbs = (V, cls, parts) =>
-    `<g class="limb ${cls}">` +
-    parts.map(([d, w, j]) => `<path class="o" d="${d}" stroke-width="${(w + 2 * V.inner).toFixed(2)}"${j ? ` data-j="${j}"` : ''}/>`).join('') +
+    `<g class="limb ${cls}"><g class="los">` +
+    parts.map(([d, w, j]) => `<path class="o" d="${d}" stroke-width="${(w + 2 * V.inner).toFixed(2)}"${j ? ` data-j="${j}"` : ''}/>`).join('') + '</g>' +
     parts.map(([d, w, j]) => `<path class="f" d="${d}" stroke-width="${w}"${j ? ` data-j="${j}"` : ''}/>`).join('') + '</g>';
   // a point on the dome, a degrees clockwise from the top, at radius r
   const on = (a, r) => { const k = (a * Math.PI) / 180; return `${(DOME.x + Math.sin(k) * r).toFixed(1)} ${(DOME.y - Math.cos(k) * r).toFixed(1)}`; };
@@ -67,16 +67,23 @@
 
       </g><!-- you -->
       <g id="you" class="obj">
-        ${limbs(V, 'leg', [['M246 436L330 436L312 518', 26]])}
-        <path class="k" d="M298 520h24q22 3 26 ${GROUND - 520}h-50z"/>
-        <path class="c b top" d="M231 448C225 410 230 356 244 330Q264 317 287 329C299 360 297 410 291 448Z"/>
-        <rect class="c skin" x="259" y="304" width="19" height="30" rx="6"/>
+        ${limbs(V, 'leg', [['M252 438L328 437', 26], ['M328 437L316 514', 22]])}
+        <path class="k" d="M305 512H326Q331 512 333 517Q351 521 357 531Q359 540 351 540H307Q302 540 302 535Z"/>
+        <path class="c b top" d="M234 450C226 414 226 372 236 344C243 327 257 318 272 317H283C297 321 304 336 304 353C304 383 300 420 295 450Z"/>
+        <path class="d" d="M236 439Q265 443 295 439"/>
+        <path class="c" d="M265 300L263 320Q273 326 285 320L283 304Z"/>
+        <path class="d" d="M261 319Q273 330 287 319"/>
         <g data-j="youHead">
-          <circle class="c skin" cx="274" cy="284" r="31"/>
-          <path class="k" d="M243 291C236 262 250 241 276 241C297 241 309 254 309 271C297 260 281 262 272 274C266 284 263 297 252 299C247 299 244 296 243 291Z"/>
+          <path class="c" d="M248 286C246 263 260 251 278 251C296 251 307 262 307 276L312 287Q313 290 309 291L307 292C307 300 303 306 295 308C284 310 272 309 263 304C254 299 249 294 248 286Z"/>
+          <path class="k" d="M245 288C239 259 255 244 279 244C298 244 310 254 310 269C301 263 291 262 285 267C281 271 280 277 276 280L271 281C267 279 263 281 262 287C262 293 257 299 251 298C247 296 246 292 245 288Z"/>
+          <path class="c" d="M266 283C262 283 261 287 262 291C263 295 267 297 270 295C272 292 271 286 266 283Z"/>
         </g>
-        ${limbs(V, 'blue', [['M266 346L296 390', 22], ['M296 390L378 383', 20, 'youFore']])}
-        <ellipse class="c skin" data-j="youFore" cx="386" cy="382" rx="11" ry="8.500"/>
+        ${limbs(V, 'blue', [['M268 344L297 391', 21], ['M297 391L360 385', 18, 'youFore']])}
+        <g data-j="youFore">
+          <path class="c b" d="M352 374L364 373L365 396L353 397Z"/>
+          <path class="c" d="M364 375C374 372 385 374 391 379C394 382 394 388 389 389L365 393Z"/>
+          <path class="d" d="M370 376Q373 370 379 372"/>
+        </g>
       </g>
 
       <g class="p-table obj"><!-- table, laptop, mug -->
@@ -89,31 +96,36 @@
 
       <!-- the other person -->
       <g id="them" class="obj">
-        ${limbs(V, 'sleeve', [['M716 288L745 336L722 372', 20]])}
-        <g data-j="themLegB">${limbs(V, 'leg dark', [['M711 392L713 518', 25]])}<path class="k" d="M727 520h-26q-20 3 -24 ${GROUND - 520}h50z"/></g>
-        <g data-j="themLegA">${limbs(V, 'leg dark', [['M688 392L684 518', 25]])}<path class="k" d="M698 520h-26q-20 3 -24 ${GROUND - 520}h50z"/></g>
-        <path class="c shirt" d="M669 268Q696 254 725 268C735 300 735 352 729 404H667C661 352 661 300 669 268Z"/>
-        <path class="d" d="M706 334H731"/>
-        <path class="c tn apron" d="M666 302H703L709 462Q709 472 699 472H668Q658 472 659 462Z"/>
-        <path class="d" d="M684 302L690 265"/>
-        <path class="d" d="M671 392h26v20q0 6 -6 6h-14q-6 0 -6 -6z"/>
-        <rect class="c skin2" x="686" y="236" width="19" height="30" rx="6"/>
+        ${limbs(V, 'sleeve', [['M719 284L742 334', 19], ['M742 334L724 368', 16]])}
+        <path class="c" d="M716 362C722 358 730 361 731 368C732 375 726 380 719 378C714 376 713 367 716 362Z"/>
+        <g data-j="themLegB">${limbs(V, 'leg dark', [['M711 392L713 514', 23]])}<path class="k" d="M724 512H702Q698 512 696 517Q678 521 672 531Q670 540 678 540H722Q727 540 727 535Z"/></g>
+        <g data-j="themLegA">${limbs(V, 'leg dark', [['M688 392L685 514', 23]])}<path class="k" d="M697 512H675Q671 512 669 517Q651 521 645 531Q643 540 651 540H695Q700 540 700 535Z"/></g>
+        <path class="c shirt" d="M665 406C660 362 660 302 667 276C673 261 685 252 700 252C716 252 728 261 733 277C739 305 737 362 731 406Z"/>
+        <path class="d" d="M689 253L699 270L709 253"/>
+        <path class="c tn apron" d="M664 300H701L707 462Q707 472 697 472H669Q659 472 660 462Z"/>
+        <path class="d" d="M666 300L686 256M700 300L708 258"/>
+        <path class="d" d="M702 336H733M733 336q9 -7 11 1q-3 8 -11 -1"/>
+        <path class="d" d="M670 392h24v18q0 6 -6 6h-12q-6 0 -6 -6z"/>
+        <path class="d" d="M653 320L671 330"/>
+        <path class="c" d="M688 234L690 255L707 255L705 232Z"/>
         <g data-j="themHead">
-          <circle class="c skin2" cx="696" cy="214" r="31"/>
-          <path class="k" d="M728 215C732 190 716 171 692 172C674 173 662 186 662 201C672 192 686 190 698 196C708 201 712 212 716 223C722 225 727 221 728 215Z"/>
+          <path class="c" d="M724 216C726 193 712 181 694 181C676 181 666 193 666 207L661 217Q660 220 664 221L666 222C666 230 670 237 678 239C689 241 701 239 709 234C718 229 723 224 724 216Z"/>
+          <path class="k" d="M727 218C733 189 717 174 694 174C676 174 662 184 662 199C671 193 681 192 687 197C691 201 692 207 696 210L701 211C705 209 709 211 710 217C710 223 715 229 721 228C725 226 726 222 727 218Z"/>
+          <path class="c" d="M704 213C708 213 709 217 708 221C707 225 703 227 700 225C698 222 699 216 704 213Z"/>
         </g>
-        ${limbs(V, 'sleeve', [['M686 286L655 336', 21], ['M655 336L628 301', 19, 'themFore']])}
+        ${limbs(V, 'sleeve', [['M685 284L656 335', 19], ['M656 335L630 303', 16, 'themFore']])}
         <g data-j="themFore">
-          ${limbs(V, 'spoon', [['M631 306L601 250', 4.5]])}
+          ${limbs(V, 'spoon', [['M627 300L601 250', 4.5]])}
           <ellipse class="c spoon" cx="596" cy="238" rx="10" ry="14.500" transform="rotate(-27 596 238)"/>
-          <circle class="c skin2" cx="625" cy="298" r="10.500"/>
+          <path class="c" d="M619 297C620 289 630 286 636 291C641 296 639 305 631 307C624 308 618 303 619 297Z"/>
+          <path class="d" d="M622 293Q628 296 632 301"/>
         </g>
       </g>
     </g>`;
 
   const make = (V) => (stage, opt) => {
     stage.innerHTML = `
-      <div class="ink ink2" style="height:${H0}px; --iw: ${V.inner}px; --ic: ${V.color}; --dw: ${V.detail}px; --dc: ${V.dcolor}; --ow: ${2.6 + V.edge}px">
+      <div class="ink ink2" style="height:${H0}px; --iw: ${V.inner}px; --io: ${V.io}; --dw: ${V.detail}px; --do: ${V.do}; --ow: ${2.6 + V.edge}px">
         <svg viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}" aria-hidden="true">
           <defs>
             <clipPath id="ink-above"><rect x="-200" y="-400" width="${W0 + 400}" height="${GROUND + 400}"/></clipPath>
@@ -212,7 +224,7 @@
     };
   };
   // the variations: edge = how far the outer outline grows past the shape; inner lines get their own width and ink
-  window.DibsScenes.weight1 = make({ edge: 1.4, inner: 1.6, color: '#6b6b6e', detail: 1.4, dcolor: '#a3a3a6' });
-  window.DibsScenes.weight2 = make({ edge: 2.2, inner: 1.3, color: '#8a8a8d', detail: 1.2, dcolor: '#b5b5b8' });
-  window.DibsScenes.weight3 = make({ edge: 0.9, inner: 1.9, color: '#4a4a4d', detail: 1.6, dcolor: '#8e8e91' });
+  window.DibsScenes.weight1 = make({ edge: 1.4, inner: 1.6, io: 0.62, detail: 1.4, do: 0.4 });
+  window.DibsScenes.weight2 = make({ edge: 2.2, inner: 1.3, io: 0.45, detail: 1.2, do: 0.3 });
+  window.DibsScenes.weight3 = make({ edge: 0.9, inner: 1.9, io: 0.75, detail: 1.6, do: 0.5 });
 })();

@@ -48,8 +48,8 @@
 /* ---------- Ink line, weighted: bold outer outline per object, thinner and lighter lines inside ---------- */
 /* scene-ink2.js draws each object twice: a dilated silhouette (.edge) behind, then the object with inner weights on top */
 .ink2 .halo { filter: url(#ink-edge); }
-.ink2 .c, .ink2 .l { stroke: var(--ic); stroke-width: var(--iw); }
-.ink2 .k { stroke: var(--ic); stroke-width: var(--iw); }
-.ink2 .d { stroke: var(--dc); stroke-width: var(--dw); }
-.ink2 .limb .o { stroke: var(--ic); }
-.ink2 .floorline { stroke: var(--line); stroke-width: var(--ow); }
+.ink2 .c, .ink2 .l, .ink2 .k { stroke: var(--line); stroke-opacity: var(--io); stroke-width: var(--iw); }
+.ink2 .d { stroke: var(--line); stroke-opacity: var(--do); stroke-width: var(--dw); }
+.ink2 .limb .o { stroke: var(--line); }
+.ink2 .limb .los { opacity: var(--io); }
+.ink2 .floorline { stroke: var(--line); stroke-opacity: 1; stroke-width: var(--ow); }
