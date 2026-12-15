@@ -1,7 +1,7 @@
-/* Allo by Josh Puckett, SIL Open Font License 1.1 (fonts/OFL.txt). https://allo.joshpuckett.me */
+/* Urbanist by The Urbanist Project Authors, SIL Open Font License 1.1 (fonts/Urbanist-OFL.txt). https://github.com/coreyhu/Urbanist */
 @font-face {
-  font-family: "Allo";
-  src: url("fonts/AlloVariableFriendly.woff2") format("woff2");
+  font-family: "Urbanist";
+  src: url("fonts/Urbanist.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -29,7 +29,7 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font-family: "Allo", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  font-family: "Urbanist", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   font-size: 17px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
