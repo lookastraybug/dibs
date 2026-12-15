@@ -158,37 +158,14 @@ struct PointerMark: View {
     }
 }
 
-/// The app's icon, in the look of the theme: Liquid Glass with the mark in Native, the gel in Aqua Gel, frosted in Sky Glass.
-struct DibsIcon: View {
-    let size: Double
+/// The app's icon, drawn again for each theme. Aqua Gel is the app icon itself.
+struct AppIcon: View {
     @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let accent = Color(theme.colors.accent)
-        switch theme {
-        case .aqua:
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: size, height: size)
-        case .native:
-            Group {
-                if let mark = NSImage(named: "DibsMenuReadyTemplate") {
-                    Image(nsImage: mark).renderingMode(.template).resizable().interpolation(.high).foregroundStyle(accent)
-                        .frame(width: size * 0.5, height: size * 0.5)
-                }
-            }
-            .frame(width: size * 0.8, height: size * 0.8)
-            .glassEffect(.regular, in: .circle)
-            .frame(width: size, height: size)
-        case .sky:
-            ZStack {
-                Circle().fill(.ultraThinMaterial)
-                Circle().fill(EllipticalGradient(colors: [.white.opacity(0.7), .clear], center: .init(x: 0.3, y: 0), endRadiusFraction: 0.7))
-                Gel(fill: 1).frame(width: size * 0.42, height: size * 0.42)
-                Circle().strokeBorder(.white.opacity(0.8))
-            }
-            .frame(width: size * 0.8, height: size * 0.8)
-            .shadow(color: Color(red: 0, green: 0.1, blue: 0.3).opacity(0.3), radius: 6, y: 3)
-            .frame(width: size, height: size)
-        }
+        let name = theme == .aqua ? nil : "DibsIcon-\(theme == .native ? "native" : "sky")-\(scheme == .dark ? "dark" : "light")-128"
+        Image(nsImage: name.flatMap(NSImage.init(named:)) ?? NSApp.applicationIconImage).resizable().interpolation(.high)
     }
 }
 

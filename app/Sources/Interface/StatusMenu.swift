@@ -28,7 +28,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case .startingMicrophone, .listening: add("Stop Dictation", key: letter, with: modifiers) { [dictation] in dictation.toggle() }
         case .transcribing: add("Typing…")
         case .loading: add("Loading…")
-        case .needsModels: add("Set Up Dibs…", action: openSetup)
+        case .needsModels:
+            if let progress = dictation.download.progress {
+                add("Downloading speech models… \(progress.formatted(.percent.precision(.fractionLength(0))))")
+            } else {
+                add("Set Up Dibs…", action: openSetup)
+            }
         case .needsVoice, .recordingVoice, .checkingVoice: add("Set Up My Voice…", action: openSetup)
         case .failed:
             add("Could not load the speech models")

@@ -35,16 +35,19 @@ enum Screens {
             (preferences.trigger, preferences.display) = (.keyboard, .pill)
             let denied = "No access to the microphone. Allow it in System Settings > Privacy & Security > Microphone."
             let steps: [(String, Setup.Step, Dictation.State, Double?, Int, String?)] = [
-                ("01-welcome", .welcome, .needsModels, nil, 0, nil), ("02-talk", .talk, .needsModels, 0.12, 0, nil),
-                ("03-look", .look, .needsModels, 0.27, 0, nil), ("04-voice", .voice, .needsModels, 0.44, 0, nil),
-                ("05-voice-reading", .voice, .recordingVoice, 0.58, 18, nil), ("06-typing", .typing, .needsModels, 0.71, 0, nil),
-                ("07-try", .tryIt, .ready, nil, 0, nil), ("08-try-waiting", .tryIt, .needsModels, 0.86, 0, nil),
-                ("09-download-failed", .look, .needsModels, nil, 0, "The download stopped. Check the internet connection."),
-                ("10-microphone-refused", .voice, .needsModels, 0.5, 0, denied),
+                ("01-welcome", .welcome, .needsModels, nil, 0, nil), ("02-download", .download, .needsModels, nil, 0, nil),
+                ("03-downloading", .download, .needsModels, 0.12, 0, nil), ("04-shortcut", .shortcut, .needsModels, 0.2, 0, nil),
+                ("05-talk-mode", .talking, .needsModels, 0.27, 0, nil), ("06-indicator", .indicator, .needsModels, 0.35, 0, nil),
+                ("07-voice", .voice, .needsVoice, 0.5, 0, nil), ("08-voice-reading", .voice, .recordingVoice, 0.58, 18, nil),
+                ("09-allow-typing", .tryIt, .needsModels, 0.71, 0, nil), ("10-finishing-download", .tryIt, .needsModels, 0.86, 0, nil),
+                ("11-try", .tryIt, .ready, nil, 0, nil), ("12-try-heard", .tryIt, .ready, nil, 0, nil),
+                ("13-download-failed", .download, .needsModels, nil, 0, "The download stopped. Check the internet connection."),
+                ("14-microphone-refused", .voice, .needsVoice, nil, 0, denied),
             ]
             for (title, step, state, progress, words, problem) in steps {
                 dictation.pretend(state, wordsRead: words, problem: problem)
                 dictation.download.pretend(progress)
+                dictation.pretend(canType: !title.hasSuffix("allow-typing"), lastText: title.hasSuffix("heard") ? "Let's move the standup to Thursday." : nil)
                 setup.step = step
                 let window = NSWindow(title: "Set Up Dibs", SetupView(setup: setup, preferences: preferences).environment(\.controlActiveState, .key))
                 try await shoot("setup-\(title)", window)

@@ -27,7 +27,8 @@ enum Theme: String, CaseIterable {
             return switch role {
             case .body: .body
             case .headline: .headline
-            case .title, .script: .title2
+            case .title: .title2
+            case .script: .system(size: 22)
             }
         }
         return switch role {

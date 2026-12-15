@@ -13,6 +13,7 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     }
     private let setup: Setup
     private var hasOfferedSetup = false
+    private var hadModelsMissing = false
     private let login = LoginItem()
     private var watchingIcon: NSKeyValueObservation?
     private(set) lazy var settings = {
@@ -73,8 +74,11 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
                 self?.openSetup()
             }
         }
-        follow({ [dictation] in dictation.canType }) { [setup] canType in
-            if canType, setup.step == .typing { setup.next() }
+        // A download that went on in the background says when it is done.
+        follow({ [dictation] in dictation.state == .needsModels }) { [weak self] (isWaiting: Bool) in
+            guard let self else { return }
+            if !isWaiting, hadModelsMissing, !setupWindow.isVisible { overlay.notice("Speech models downloaded.") }
+            hadModelsMissing = isWaiting
         }
     }
 
@@ -161,7 +165,10 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        if notification.object as? NSWindow === setupWindow { dictation.cancelVoice() }
+        if notification.object as? NSWindow === setupWindow {
+            dictation.cancelVoice()
+            dictation.isTrying = false
+        }
     }
 }
 

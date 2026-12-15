@@ -51,6 +51,8 @@ final class Dictation {
     private(set) var problem: String?
     /// The last dictation, whether it could be typed or not. Only kept while Dibs is open.
     private(set) var lastText: String?
+    /// In setup, what I say is shown there instead of typed.
+    var isTrying = false
     /// How loud the microphone is right now, from 0 to 1.
     private(set) var level = 0.0
     /// Rough words while I talk. May hold someone else's, so it is only shown.
@@ -390,6 +392,7 @@ final class Dictation {
 
     private func deliver(_ text: String, to target: pid_t?) async {
         lastText = text
+        if isTrying { return }
         canType = Typing.isAllowed
         let live = live
         self.live = nil
@@ -411,7 +414,7 @@ final class Dictation {
         live = nil
         sure = SureText()
         livePlace = .finding
-        guard showsLiveText else { return }
+        guard showsLiveText, !isTrying else { return }
         canType = Typing.isAllowed
         // A rehearsal only types into itself.
         let front = playsInstead == nil ? NSWorkspace.shared.frontmostApplication : .current
@@ -530,6 +533,11 @@ nonisolated func agreed(_ first: String, _ second: String) -> String {
 
 extension Dictation {
     /// Looks like this, for taking pictures of the screens. Nothing is listening.
+    func pretend(canType: Bool, lastText: String?) {
+        self.canType = canType
+        self.lastText = lastText
+    }
+
     func pretend(_ state: State, level: Double = 0, liveText: String = "", wordsRead: Int = 0, problem: String? = nil) {
         self.state = state
         self.problem = problem
