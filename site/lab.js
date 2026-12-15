@@ -62,7 +62,7 @@
   function layout() {
     if (!scene) return;
     const W = show.clientWidth, H = show.clientHeight, narrow = innerWidth <= 820;
-    scene.layout({ W, H, narrow, top: narrow ? 4 : Math.max(14, H * 0.03), bottom: dock.offsetTop - (narrow ? 4 : 12) });
+    scene.layout({ W, H, narrow, top: narrow ? 16 : Math.max(14, H * 0.03), bottom: dock.offsetTop - (narrow ? 8 : 12) });
   }
   function setScene(name) {
     if (scene && scene.destroy) scene.destroy();

@@ -3,11 +3,17 @@
 window.DibsScenes = window.DibsScenes || {};
 
 // Fit a flat scene of w0 x h0 into the space above the dock. crop = [x0, x1] shows only that slice on narrow screens.
-window.DibsFit = (stage, box, w0, h0, crop, anchor, always, chip) => {
+// side (narrow only): when the height limits the scale and more than the slice fits, where the extra goes (0 right of the slice, 1 left of it, 0.5 both).
+window.DibsFit = (stage, box, w0, h0, crop, anchor, always, chip, side = 0.5) => {
   const x0 = (box.narrow || always) && crop ? crop[0] : 0, x1 = (box.narrow || always) && crop ? crop[1] : w0;
   const availH = Math.max(80, box.bottom - box.top);
   const s = Math.min((box.W * (box.narrow ? 1 : 0.95)) / (x1 - x0), availH / h0);
-  const left = (box.W - (x1 - x0) * s) / 2 - x0 * s, top = box.top + (availH - h0 * s) * (box.narrow ? 1 : anchor === undefined ? 0.62 : anchor);
+  let left = (box.W - (x1 - x0) * s) / 2 - x0 * s;
+  if (box.narrow) {
+    const seen = box.W / s; // scene units across the screen
+    left = -s * (seen >= w0 ? (w0 - seen) / 2 : Math.min(w0 - seen, Math.max(0, x0 - (seen - (x1 - x0)) * side)));
+  }
+  const top = box.top + (availH - h0 * s) * (box.narrow ? 1 : anchor === undefined ? 0.62 : anchor);
   stage.style.width = w0 + 'px';
   stage.style.height = h0 + 'px';
   stage.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) scale(${s.toFixed(4)})`;

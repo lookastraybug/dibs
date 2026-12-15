@@ -182,11 +182,13 @@
     const circles = [...root.querySelectorAll('.dome circle')], pulse = root.querySelector('.pulse'), shine = root.querySelector('.shine'), fx = root.querySelector('.fx'), art = root.querySelector('.art'), turb = root.querySelector('feTurbulence'), disp = root.querySelector('feDisplacementMap');
     let themX = 0, hit = 0, phase = 0, now = 0, wob = -1, boil = 0;
     const marks = []; // where a word hit the dome: two short lines that spread and fade
+    const walls = [40, 962]; // phones show the scene only up to x 762 (scenes.css hides the shelf and stove), so there the words stop short of that edge
+    const floor = root.querySelector('.floorline');
     const words = window.DibsWords2D(root.querySelector('.chips'), {
       mouth: (who) => (who === 'you' ? [312, 300] : [660 + themX, 232]),
       target: () => [452, 352],
       arc: { you: 64, them: 104 },
-      bubble: DOME, bubbleFloor: GROUND, floor: GROUND, walls: [40, 962],
+      bubble: DOME, bubbleFloor: GROUND, floor: GROUND, walls,
       surfaces: [[298, 602, 392], [782, 978, 392]],
       bounce: { keep: 0.34, push: 170, lift: 90 },
       onHit(x, y, power) {
@@ -201,7 +203,10 @@
     const clearMarks = () => { marks.forEach((m) => m.el.remove()); marks.length = 0; };
 
     return {
-      layout(box) { window.DibsFit(stage, box, W0, H0, box.narrow ? [96, 858] : [56, 990], undefined, true, 0.74); },
+      layout(box) {
+        walls[1] = box.narrow ? 710 : 962;
+        floor.setAttribute('d', box.narrow ? `M0 ${GROUND}H${W0}` : `M44 ${GROUND}H966`); // edge to edge on phones
+        window.DibsFit(stage, box, W0, H0, box.narrow ? [74, 762] : [56, 990], undefined, true, 0.74, 1); },
       say(ev) { words.say(ev); },
       clear() { words.clear(); clearMarks(); hit = 0; },
       update(s) {
