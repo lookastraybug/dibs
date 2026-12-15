@@ -20,37 +20,48 @@ def wrap(u, inner, defs, rim, dark, size=None):
 </svg>"""
 
 
-def native(u, dark=False, size=None):
+NR, NCY = 330, 500  # orb size and centre in the 1024 art (was 262 / 492)
+
+
+def native(u, dark=False, size=None, r=NR, cy=NCY, lens="soft"):
     bg0, bg1 = ("#FFFFFF", "#E4E9F1") if not dark else ("#36373D", "#17171A")
     b0, b1 = ("#6CCBFF", "#0A6CF0") if not dark else ("#74CDFF", "#0A66E4")
-    cx, cy, r = 512, 492, 262
-    lens = (0.74, 0.20) if not dark else (0.55, 0.10)
+    cx = 512
     defs = f"""
 <linearGradient id="{u}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{bg0}"/><stop offset="1" stop-color="{bg1}"/></linearGradient>
 <radialGradient id="{u}top" cx="0.5" cy="0" r="0.8"><stop offset="0" stop-color="#fff" stop-opacity="{0.08 if dark else 0.7}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 <linearGradient id="{u}disc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{b0}"/><stop offset="1" stop-color="{b1}"/></linearGradient>
-<radialGradient id="{u}thick" cx="0.5" cy="0.5" r="0.5"><stop offset="0.80" stop-color="#03338A" stop-opacity="0"/><stop offset="1" stop-color="#03338A" stop-opacity="0.28"/></radialGradient>
-<radialGradient id="{u}pool" cx="0.5" cy="0.98" r="0.62"><stop offset="0" stop-color="#C6F1FF" stop-opacity="0.95"/><stop offset="0.5" stop-color="#9FE2FF" stop-opacity="0.35"/><stop offset="1" stop-color="#9FE2FF" stop-opacity="0"/></radialGradient>
+<radialGradient id="{u}edge" cx="0.5" cy="0.5" r="0.5"><stop offset="0.78" stop-color="#fff" stop-opacity="0"/><stop offset="0.97" stop-color="#E6F7FF" stop-opacity="0.22"/><stop offset="1" stop-color="#fff" stop-opacity="0.32"/></radialGradient>
+<radialGradient id="{u}pool" cx="0.5" cy="0.98" r="0.62"><stop offset="0" stop-color="#C6F1FF" stop-opacity="0.9"/><stop offset="0.5" stop-color="#9FE2FF" stop-opacity="0.3"/><stop offset="1" stop-color="#9FE2FF" stop-opacity="0"/></radialGradient>
 <linearGradient id="{u}spec" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.3" stop-color="#fff" stop-opacity="0"/><stop offset="0.72" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.75"/></linearGradient>
-<linearGradient id="{u}lens" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="{lens[0]}"/><stop offset="1" stop-color="#fff" stop-opacity="{lens[1]}"/></linearGradient>
-<linearGradient id="{u}lensRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.55" stop-color="#fff" stop-opacity="0.1"/><stop offset="1" stop-color="#fff" stop-opacity="0.55"/></linearGradient>
-<filter id="{u}drop" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="26" stdDeviation="30" flood-color="{'#000' if dark else '#0B3D91'}" flood-opacity="{0.6 if dark else 0.30}"/></filter>
-<filter id="{u}b8" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
+<linearGradient id="{u}lensA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="{0.8 if not dark else 0.62}"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.24"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="{u}lensEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="0.35" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="{u}drop" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="28" stdDeviation="34" flood-color="{'#000' if dark else '#0B3D91'}" flood-opacity="{0.6 if dark else 0.30}"/></filter>
+<filter id="{u}b8" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
+<filter id="{u}b10" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+<filter id="{u}b14" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+<filter id="{u}b3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
 <clipPath id="{u}dc"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>"""
-    ly = cy - r * 0.42
-    lrx, lry = r * 0.56, r * 0.29
+    ly = cy - r * 0.44
+    lrx, lry = r * 0.58, r * 0.31
+    if lens == "soft":  # a blurred highlight that fades into the glass, lit only along its top
+        lens_svg = f"""<ellipse cx="{cx}" cy="{ly:.1f}" rx="{lrx:.1f}" ry="{lry:.1f}" fill="url(#{u}lensA)" filter="url(#{u}b10)"/>
+<ellipse cx="{cx}" cy="{ly:.1f}" rx="{lrx - 6:.1f}" ry="{lry - 6:.1f}" fill="none" stroke="url(#{u}lensEdge)" stroke-width="5" filter="url(#{u}b3)" opacity="0.8"/>"""
+    elif lens == "crescent":  # a band of light hugging the top of the orb
+        lens_svg = f"""<path d="M {cx - r * 0.74:.1f} {cy - r * 0.42:.1f} A {r * 0.86:.1f} {r * 0.86:.1f} 0 0 1 {cx + r * 0.74:.1f} {cy - r * 0.42:.1f} Q {cx} {cy - r * 0.6:.1f} {cx - r * 0.74:.1f} {cy - r * 0.42:.1f} Z" fill="url(#{u}lensA)" filter="url(#{u}b8)"/>"""
+    else:  # flat: the old solid oval
+        lens_svg = f"""<ellipse cx="{cx}" cy="{ly:.1f}" rx="{lrx:.1f}" ry="{lry:.1f}" fill="#fff" fill-opacity="0.6"/>"""
     inner = f"""
 <rect width="1024" height="1024" fill="url(#{u}bg)"/>
 <rect width="1024" height="1024" fill="url(#{u}top)"/>
 <g filter="url(#{u}drop)"><circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{u}disc)"/></g>
 <g clip-path="url(#{u}dc)">
 <circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{u}pool)"/>
-<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{u}thick)"/>
-<circle cx="{cx}" cy="{cy}" r="{r - 6}" fill="none" stroke="url(#{u}spec)" stroke-width="16" filter="url(#{u}b8)" opacity="0.9"/>
-<circle cx="{cx}" cy="{cy}" r="{r - 2.5}" fill="none" stroke="url(#{u}spec)" stroke-width="5"/>
-</g>
-<ellipse cx="{cx}" cy="{ly:.1f}" rx="{lrx:.1f}" ry="{lry:.1f}" fill="url(#{u}lens)"/>
-<ellipse cx="{cx}" cy="{ly:.1f}" rx="{lrx - 2:.1f}" ry="{lry - 2:.1f}" fill="none" stroke="url(#{u}lensRim)" stroke-width="4"/>"""
+<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{u}edge)"/>
+{lens_svg}
+<circle cx="{cx}" cy="{cy}" r="{r - 7}" fill="none" stroke="url(#{u}spec)" stroke-width="18" filter="url(#{u}b8)" opacity="0.9"/>
+<circle cx="{cx}" cy="{cy}" r="{r - 3}" fill="none" stroke="url(#{u}spec)" stroke-width="6"/>
+</g>"""
     return wrap(u, inner, defs, "rgba(255,255,255,0.12)" if dark else "rgba(0,0,0,0.10)", dark, size)
 
 
@@ -61,7 +72,7 @@ def sky(u, dark=False, size=None):
     else:
         stops = [(0, "#2386E4"), (0.55, "#86CFFF"), (0.78, "#E4F6FF"), (1, "#CDEFC6")]
         cloud, bokeh, gel = 0.85, 0.22, ("#0B55C4", "#36ABF3", "#BDEEFF")
-    cx, cy, r = 512, 478, 236
+    cx, cy, r = 512, NCY, NR
     st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
     defs = f"""
 <linearGradient id="{u}sky" x1="0" y1="0" x2="0" y2="1">{st}</linearGradient>
@@ -84,8 +95,8 @@ def sky(u, dark=False, size=None):
 <circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{u}caustic)"/>
 <circle cx="{cx}" cy="{cy}" r="{r - 2.5}" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="5"/>
 <ellipse cx="{cx}" cy="{cy - r * 0.5:.0f}" rx="{r * 0.68:.0f}" ry="{r * 0.42:.0f}" fill="url(#{u}shine)"/>
-<path d="{sparkle(770, 250, 30)}" fill="#fff" opacity="0.95"/>
-<path d="{sparkle(262, 330, 17)}" fill="#fff" opacity="0.85"/>
+<path d="{sparkle(832, 196, 30)}" fill="#fff" opacity="0.95"/>
+<path d="{sparkle(184, 296, 17)}" fill="#fff" opacity="0.85"/>
 <rect width="1024" height="512" fill="url(#{u}gloss)"/>"""
     return wrap(u, inner, defs, "rgba(255,255,255,0.18)" if dark else "rgba(10,60,120,0.18)", dark, size)
 

@@ -2,7 +2,7 @@
 import math
 from gen import SQ
 
-CX, CY, R = 512, 492, 270  # the gel
+CX, CY, R = 512, 500, 330  # the gel (was 492 / 270; arya wanted a bigger orb)
 
 
 def P(dark):
