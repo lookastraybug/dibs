@@ -72,6 +72,7 @@ body.no-lab { --lab: 0px; }
   width: min(620px, 88%);
   transform: translateX(-50%);
   display: flex; flex-direction: column; gap: 14px;
+  --text-x: 21px; /* where the typed sentence starts: the box's padding and border. The mode label lines up with it. */
 }
 .story { display: flex; align-items: center; gap: 12px; min-height: 30px; }
 
@@ -115,8 +116,8 @@ li.dibs .bar i { background: color-mix(in srgb, var(--blue) 40%, #0a84ff); }
 .mode {
   display: none; align-items: center; gap: 9px;
   margin: 0 auto 0 0;
-  padding: 7px 14px; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85); border: 1px solid var(--hairline); color: var(--muted);
+  padding: 8px 0 8px var(--text-x);
+  color: var(--muted);
 }
 .mode .dot { width: 8px; height: 8px; border-radius: 50%; background: #aeaeb2; }
 .mode .wave { display: none; align-items: center; gap: 3px; height: 14px; }
@@ -136,6 +137,7 @@ body[data-story="caption"] .caption { display: block; }
 body[data-story="caption"] .dots { display: flex; }
 body[data-story="silent"] .mode { display: flex; }
 body[data-story="silent"] .story { justify-content: space-between; }
+body[data-story="silent"] .pause { margin-right: calc(var(--text-x) - 8px); } /* the icon, not its 30px circle, lines up with the end of the sentence */
 body[data-story="list"] .story { display: none; }
 
 /* Story: List. The story is the page's supporting copy; the active line fills its ring. */
@@ -193,7 +195,7 @@ body.own-typed .dock > .typed { display: none; }
   .always { margin-top: 10px; }
   .cta { margin-top: 14px; gap: 8px; flex-wrap: nowrap; }
   .cta .button { min-height: 44px; padding: 11px 14px; gap: 8px; white-space: nowrap; }
-  .dock { bottom: 8px; width: calc(100% - 32px); gap: 8px; }
+  .dock { bottom: 8px; width: calc(100% - 32px); gap: 8px; --text-x: 15px; }
   .typed { min-height: 58px; padding: 10px 14px; border-radius: 14px; }
   .steps { gap: 5px; }
   .steps .lbl { margin-top: 6px; }
@@ -214,7 +216,7 @@ body.own-typed .dock > .typed { display: none; }
   .typed { min-height: 64px; padding: 12px 16px; }
   .list { margin-top: 18px; padding-top: 12px; }
   .list .row { padding: 4px 0; }
-  .dock { gap: 10px; }
+  .dock { gap: 10px; --text-x: 17px; }
 }
 
 @media (min-width: 821px) and (max-height: 780px) {
