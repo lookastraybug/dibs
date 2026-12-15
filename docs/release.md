@@ -34,8 +34,8 @@ The first build signed with the Developer ID looks like a new app to macOS, so o
 6. Tag and upload. Uploading to a public repository publishes the release, and installed copies find it within a day.
 
    ```sh
-   git tag v0.1 && git push origin v0.1
-   gh release create v0.1 app/release/0.1/{Dibs.dmg,Dibs.zip,appcast.xml,SHA256SUMS.txt} --title "Dibs 0.1" --notes-file docs/releases/0.1.md
+   git tag v1.0 && git push origin v1.0
+   gh release create v1.0 app/release/1.0/{Dibs.dmg,Dibs.zip,appcast.xml,SHA256SUMS.txt} --title "Dibs 1.0" --notes-file docs/releases/1.0.md
    ```
 
 The file names stay the same in every release, so these links always give the newest release once the repository is public. The site links to the first, and Dibs checks the second:

@@ -78,3 +78,4 @@ Newest last.
 - **The code is under the Apache License 2.0.** Chosen by arya, over MIT and GPL-3.0. It allows any use, includes a patent grant, gives no rights to the Dibs name, and matches FluidAudio.
 - **Dibs updates itself with Sparkle,** asked for by arya. It checks once a day, without asking first, at the newest GitHub release. A new version waits in the menu as "Update to Dibs …" rather than opening a window over your work, unless Dibs is already in front. Only updates signed with the Dibs update key install, and the list of versions is signed with it too. The test copy never updates.
 - **The disk image window is drawn for Dibs,** asked for by arya: a light pinstriped picture with gel drops and a spoken word that turns into an arrow toward Applications, and the Dibs icon on the disk. It stays light because Finder writes the icon names in black on any picture.
+- **The first public version is 1.0,** chosen by arya.
