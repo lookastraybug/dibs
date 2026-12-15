@@ -134,7 +134,6 @@
           <defs>
             <clipPath id="ink-above"><rect x="-200" y="-400" width="${W0 + 400}" height="${GROUND + 400}"/></clipPath>
             <filter id="ink-wob" x="-3%" y="-6%" width="106%" height="112%"><feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="1" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G"/></filter>
-            <filter id="ink-edge" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="${V.edge}" result="m"/><feFlood flood-color="#1d1d1f"/><feComposite in2="m" operator="in"/></filter>
             <radialGradient id="ink-wash"><stop offset="0" stop-color="#36abf3" stop-opacity="0.03"/><stop offset="0.7" stop-color="#36abf3" stop-opacity="0.07"/><stop offset="1" stop-color="#36abf3" stop-opacity="0.16"/></radialGradient>
           </defs>
           <g class="art">
@@ -151,11 +150,26 @@
         <div class="chips"></div>
       </div>`;
     const root = stage.firstElementChild;
-    // each object's outer outline: a copy of the object, grown by the edge width and filled with ink, drawn behind it
+    // each object's outer outline: a copy of the object drawn behind it in ink, every stroke widened by the edge width.
+    // Plain strokes, not a filter, so the browser has no filter to recompute every frame.
     root.querySelectorAll('.obj').forEach((g) => {
       const h = g.cloneNode(true);
       h.removeAttribute('id'); h.classList.remove('obj'); h.classList.add('halo');
       h.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+      const from = g.querySelectorAll('*'), to = h.querySelectorAll('*');
+      from.forEach((n, i) => {
+        if (!(n instanceof SVGGeometryElement)) return;
+        const cs = getComputedStyle(n), m = to[i].style;
+        const filled = cs.fill !== 'none', stroked = cs.stroke !== 'none';
+        const sw = stroked ? parseFloat(cs.strokeWidth) || 0 : 0, so = stroked ? +cs.strokeOpacity : 0;
+        m.fill = filled ? 'var(--line)' : 'none';
+        m.fillOpacity = cs.fillOpacity;
+        m.stroke = 'var(--line)';
+        m.strokeWidth = (2 * V.edge + sw).toFixed(2) + 'px';
+        m.strokeOpacity = filled ? cs.fillOpacity : so;
+        m.strokeLinejoin = 'round';
+        m.strokeLinecap = cs.strokeLinecap === 'butt' ? 'square' : cs.strokeLinecap;
+      });
       h.querySelectorAll('.vapor').forEach((n) => n.remove());
       g.before(h);
     });
