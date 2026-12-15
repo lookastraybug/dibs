@@ -40,6 +40,8 @@ final class ModelDownload {
     private(set) var progress: Double?
     /// For pictures of the screens.
     func pretend(_ progress: Double?) { self.progress = progress }
+    /// How far the models for setting up the voice are, which come first.
+    var listeningProgress: Double? { progress.map { min($0 / (1 - Self.dicowShare), 1) } }
     /// Everything is here, and is being made ready.
     private(set) var isPreparing = false
     private let folder: URL

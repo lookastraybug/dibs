@@ -21,12 +21,23 @@ public struct ReadAlong: Sendable {
     /// `text` is everything heard so far. `quiet` is how long ago the last word ended.
     public mutating func hear(_ text: String, speech: Double, quiet: Double) {
         self.speech = max(self.speech, speech)
-        var position = 0
-        for word in text.split(separator: " ").map(plain) where !word.isEmpty {
+        let heard = text.split(separator: " ").map(plain).filter { !$0.isEmpty }
+        let script = words.map(plain)
+        var position = 0, index = 0
+        while index < heard.count {
+            let word = heard[index]
             // A word can be missed or misheard, so look a little ahead.
-            if let found = (position..<min(position + 4, words.count)).first(where: { alike(plain(words[$0]), word) }) {
+            if let found = (position..<min(position + 4, script.count)).first(where: { alike(script[$0], word) }) {
                 position = found + 1
+            } else if index + 1 < heard.count, position + 4 < script.count - 1,
+                // Someone who started late, or skipped a line, is followed to where they are. Two words in a row say so.
+                let found = (position + 4..<script.count - 1).first(where: {
+                    alike(script[$0], word) && alike(script[$0 + 1], heard[index + 1]) && word.count + heard[index + 1].count >= 6
+                }) {
+                position = found + 2
+                index += 1
             }
+            index += 1
         }
         // Later text can revise earlier words, but a lit word never goes dark again.
         read = max(read, position)

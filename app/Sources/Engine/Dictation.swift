@@ -115,8 +115,29 @@ final class Dictation {
 
     var canRecordVoice: Bool { state == .ready || state == .needsVoice }
     /// The voice can be set up as soon as its models are here, while DiCoW still downloads.
-    var canSetUpVoice: Bool { (session != nil || isPretending) && (canRecordVoice || state == .needsModels) }
+    var canSetUpVoice: Bool { (session != nil || isPretending && pretendsListening) && (canRecordVoice || state == .needsModels) }
     private var isPretending = false
+    private var pretendsListening = true
+    /// Sound is coming in while the voice is read. The words show only then, so nothing said early is lost.
+    private(set) var hearsSound = false
+    /// The models for setting up the voice are here, but would not load.
+    private(set) var listeningFailed = false
+
+    /// Asked before the voice is read, so listening can start the moment the words show.
+    func askForMicrophone() async {
+        guard !isPretending else { return }
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .notDetermined:
+            if !(await AVCaptureDevice.requestAccess(for: .audio)) { problem = ListeningError.microphoneDenied.description }
+        case .denied, .restricted: problem = ListeningError.microphoneDenied.description
+        default: break
+        }
+    }
+
+    func loadListeningAgain() async {
+        problem = nil
+        await loadListening()
+    }
 
     func load() async {
         guard download.isDone else {
@@ -168,10 +189,13 @@ final class Dictation {
     /// Only what setting up the voice needs.
     private func loadListening() async {
         guard session == nil else { return }
+        listeningFailed = false
         do {
             session = try await ListeningSession(folder: folder, models: project.appending(path: "models"))
         } catch {
             log.error("listening models: \(error, privacy: .public)")
+            listeningFailed = true
+            problem = "Could not load the voice models."
         }
     }
 
@@ -275,15 +299,19 @@ final class Dictation {
     private func setUpVoice(_ session: ListeningSession) async -> Bool {
         let before = state
         problem = nil
+        hearsSound = false
         state = .startingMicrophone
+        defer { hearsSound = false }
         do {
-            let sound = try await sound()
+            let asked = ContinuousClock.now
+            let sound = showingLevel(try await sound(), since: asked)
             reading = ReadAlong(script: Self.script)
             state = .recordingVoice
             let clip = try await session.readAloud(Self.script, from: sound) { reading in
                 Task { @MainActor in self.reading = reading }
             }
             if playsInstead == nil { await microphone.stop() }
+            level = 0
             state = .checkingVoice
             try await session.enroll(clip)
             state = recognizer == nil ? before : .ready
@@ -295,6 +323,7 @@ final class Dictation {
                 problem = "\(error)"
             }
             await microphone.stop()
+            level = 0
             reading = ReadAlong(script: Self.script)
             state = before
             return false
@@ -352,7 +381,35 @@ final class Dictation {
         } catch { await recover(from: error) }
     }
 
+    /// Passes the sound on, and shows how loud it is.
+    private func showingLevel(_ sound: AsyncStream<[Float]>, since start: ContinuousClock.Instant) -> AsyncStream<[Float]> {
+        AsyncStream { output in
+            let passing = Task {
+                for await samples in sound where !samples.isEmpty {
+                    if !hearsSound {
+                        log.notice("first sound after \((ContinuousClock.now - start).formatted(.units(allowed: [.milliseconds])), privacy: .public)")
+                        hearsSound = true
+                    }
+                    level = Self.level(of: samples)
+                    output.yield(samples)
+                }
+                output.finish()
+            }
+            output.onTermination = { _ in passing.cancel() }
+        }
+    }
+
+    nonisolated private static func level(of samples: [Float]) -> Double {
+        guard !samples.isEmpty else { return 0 }
+        let power = samples.reduce(0) { $0 + Double($1 * $1) } / Double(samples.count)
+        let loudness = 10 * log10(max(power, 1e-12))
+        return min(max((loudness + 55) / 30, 0), 1)
+    }
+
     private func sound() async throws -> AsyncStream<[Float]> {
+        // For tests: a microphone that is slow to start.
+        let delay = UserDefaults.standard.double(forKey: "microphoneDelay")
+        if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
         if let playsInstead { return try play(playsInstead) }
         return try await microphone.start()
     }
@@ -558,8 +615,10 @@ extension Dictation {
         self.lastText = lastText
     }
 
-    func pretend(_ state: State, level: Double = 0, liveText: String = "", wordsRead: Int = 0, problem: String? = nil) {
+    func pretend(_ state: State, level: Double = 0, liveText: String = "", wordsRead: Int = 0, problem: String? = nil, listening: Bool = true) {
         self.state = state
+        pretendsListening = listening
+        hearsSound = state == .recordingVoice
         self.problem = problem
         isPretending = true
         self.level = level

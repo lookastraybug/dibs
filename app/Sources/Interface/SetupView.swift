@@ -125,7 +125,7 @@ struct SetupView: View {
             }
             Spacer()
             if let main {
-                Button(main.title, action: main.action).themedButton(isMain: true).keyboardShortcut(.defaultAction).disabled(!main.isOn)
+                Button(main.title, action: main.action).themedButton(isMain: main.title != "Start Over").keyboardShortcut(.defaultAction).disabled(!main.isOn)
             }
             if setup.step == .welcome { Spacer() }  // Nothing to go back to, so it sits in the middle.
         }
@@ -142,9 +142,17 @@ struct SetupView: View {
             return dictation.download.isDone ? ("Next", true, setup.next) : download
         case .shortcut, .talking, .indicator: return ("Next", true, setup.next)
         case .voice:
-            if setup.isVoiceDone || dictation.isHearingVoice { return nil }
-            if dictation.needsDownload, !dictation.canSetUpVoice { return download }
-            return ("Start", dictation.canSetUpVoice, { Task { await setup.readAloud() } })
+            if setup.isVoiceDone || dictation.state == .checkingVoice { return nil }
+            // Starting again: the words come back, and listening starts by itself.
+            if dictation.isHearingVoice { return ("Start Over", true, dictation.cancelVoice) }
+            if !dictation.canSetUpVoice {
+                if dictation.needsDownload { return download }
+                if dictation.state == .failed { return ("Try Again", true, { Task { await dictation.load() } }) }
+                if dictation.listeningFailed { return ("Try Again", true, { Task { await dictation.loadListeningAgain() } }) }
+                return nil
+            }
+            if dictation.problem == ListeningError.microphoneDenied.description || dictation.problem == nil { return nil }
+            return ("Try Again", true, { Task { await setup.readAloud() } })
         case .tryIt:
             if !dictation.canType { return ("Allow…", true, Typing.askPermission) }
             if dictation.needsDownload { return download }
@@ -402,26 +410,67 @@ private struct TalkPreview: View {
 
 // MARK: Voice, typing, trying
 
-/// Laid out like the first version: the script large, and below it one line that shows how it goes.
+/// Waits until Dibs can hear, then shows the words and listens straight away.
 private struct VoiceStep: View {
     let setup: Setup
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         let dictation = setup.dictation
-        VStack(spacing: 16) {
-            Text("Read this out loud, alone").font(theme.font(.body).weight(.medium)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
-            script
-                .font(theme.font(.script))
-                .lineSpacing(theme == .native ? 8 : 6)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(.easeOut(duration: 0.2), value: dictation.reading.read)
-                .accessibilityLabel(Dictation.script)
-            ZStack { progress }.frame(maxWidth: .infinity).frame(height: 36)  // Keeps its room while it is empty.
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                    dictation.microphoneMayBeAllowed()
+        let isReady = dictation.canSetUpVoice || setup.isVoiceDone
+        let isRefused = dictation.problem == ListeningError.microphoneDenied.description
+        // The words show once sound comes in, or after a take, to read again.
+        let showsWords = setup.isVoiceDone || dictation.state == .checkingVoice || (dictation.state == .recordingVoice && dictation.hearsSound)
+            || (dictation.canSetUpVoice && dictation.problem != nil && !isRefused && !dictation.listeningFailed)
+        Group {
+            if showsWords {
+                VStack(spacing: 20) {
+                    Text("Read this out loud").font(theme.font(.heading).weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    script
+                        .font(theme.font(.script))
+                        .lineSpacing(theme == .native ? 8 : 6)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .animation(.easeOut(duration: 0.2), value: dictation.reading.read)
+                        .accessibilityLabel(Dictation.script)
+                    ZStack { progress }.frame(maxWidth: .infinity).frame(height: 36)  // Keeps its room while it is empty.
                 }
+                .transition(.opacity)
+            } else {
+                Page("Getting ready to hear you") { waiting }.transition(.opacity)
+            }
+        }
+        .animation(still ? nil : .easeInOut(duration: 0.3), value: showsWords)
+        .task { await dictation.askForMicrophone() }
+        // Listening starts by itself whenever Dibs is ready and nothing is wrong.
+        .task(id: isReady && !setup.isVoiceDone && !dictation.isHearingVoice && dictation.state != .checkingVoice && dictation.problem == nil) {
+            guard dictation.canSetUpVoice, !setup.isVoiceDone, !dictation.isHearingVoice, dictation.state != .checkingVoice, dictation.problem == nil else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            Task { await setup.readAloud() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            dictation.microphoneMayBeAllowed()
+        }
+    }
+
+    /// How far the models for the voice are, or what stopped them.
+    @ViewBuilder private var waiting: some View {
+        let dictation = setup.dictation
+        if dictation.problem == ListeningError.microphoneDenied.description {
+            Problem(text: "No access to the microphone.")
+            Button("Open System Settings…") {
+                if let page = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") { NSWorkspace.shared.open(page) }
+            }
+            .themedButton()
+        } else if let problem = dictation.problem {
+            Problem(text: problem)
+        } else if let progress = dictation.download.listeningProgress, progress < 1 {
+            ThemedProgress(value: progress).frame(width: 300).padding(.top, 8)
+            Text(progress.formatted(.percent.precision(.fractionLength(0)))).foregroundStyle(.secondary).monospacedDigit()
+        } else if !dictation.needsDownload {
+            ProgressView().controlSize(.small).padding(.top, 8)
         }
     }
 
@@ -431,20 +480,17 @@ private struct VoiceStep: View {
         if setup.isVoiceDone {
             Label("Got it", systemImage: "checkmark").font(theme.font(.headline))
         } else if dictation.isHearingVoice {
-            ThemedProgress(value: dictation.reading.progress)
-        } else if dictation.problem == ListeningError.microphoneDenied.description {
-            HStack {
-                Problem(text: "No access to the microphone.")
-                Spacer()
-                Button("Open System Settings…") {
-                    if let page = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") { NSWorkspace.shared.open(page) }
-                }
-                .themedButton()
+            HStack(spacing: 12) {
+                Image(systemName: "mic.fill")
+                    .foregroundStyle(Color(theme.colors.accent))
+                    .opacity(0.45 + 0.55 * dictation.level)
+                    .scaleEffect(still ? 1 : 1 + 0.25 * dictation.level)
+                    .animation(.easeOut(duration: 0.1), value: dictation.level)
+                    .accessibilityLabel("Listening")
+                ThemedProgress(value: dictation.reading.progress)
             }
         } else if let problem = dictation.problem {
             Problem(text: problem).frame(maxWidth: .infinity, alignment: .leading)
-        } else if !dictation.canSetUpVoice, !dictation.needsDownload {
-            ProgressView().controlSize(.small)  // Its models are still on their way.
         }
     }
 

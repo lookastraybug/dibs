@@ -94,6 +94,16 @@ func theMenuStartsWithWhatCanBeDone(state: Dictation.State, first: String) {
     #expect(preferences.keys == [.fn])
 }
 
+@Test func `the voice cannot be read before its models are loaded`() async {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let dictation = Dictation(project: folder, folder: folder)
+    await dictation.load()
+    #expect(dictation.state == .needsModels)
+    #expect(!dictation.canSetUpVoice)
+    #expect(await dictation.setUpVoice() == false)
+    #expect(!dictation.hearsSound)
+}
+
 @Test func `live words count once two updates agree`() {
     #expect(agreed("look at the", "look at the login page") == "look at the")
     #expect(agreed("look at the lock", "look at the login page") == "look at the")

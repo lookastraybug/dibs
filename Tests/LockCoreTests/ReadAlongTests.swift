@@ -28,3 +28,17 @@ private let script = "Look at the login page and find out why the button stays d
     reading.hear("something completely different", speech: 16, quiet: 2)
     #expect(reading.isDone)
 }
+
+@Test func `a reader who starts late or skips ahead is followed there`() {
+    var reading = ReadAlong(script: script)
+    reading.hear("find out why the button", speech: 2, quiet: 0)
+    #expect(reading.read == 11)
+    reading.hear("find out why the button stays disabled", speech: 3, quiet: 0)
+    #expect(reading.read == 13)
+    var skipping = ReadAlong(script: script)
+    skipping.hear("look at the button stays disabled", speech: 3, quiet: 0)
+    #expect(skipping.read == 13)
+    var lone = ReadAlong(script: script)
+    lone.hear("disabled", speech: 1, quiet: 0)  // One word alone is not enough to jump.
+    #expect(lone.read == 0)
+}
