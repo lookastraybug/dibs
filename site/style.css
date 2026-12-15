@@ -163,10 +163,10 @@ nav a:not(.brand) { text-decoration: none; }
 /* ---------- Type: seven roles, one place ----------
    Sizes are unitless px. The big roles shrink with the window, down to size x phone. The lab's Type tuner edits these. */
 :root {
-  --display-size: 62; --display-weight: 600; --display-leading: 1.02; --display-track: -0.022; --display-phone: 0.62;
+  --display-size: 51; --display-weight: 710; --display-leading: 1; --display-track: 0.007; --display-phone: 0.62;
   --title-size: 44;   --title-weight: 600;   --title-leading: 1.08;   --title-track: -0.016;   --title-phone: 0.7;
   --heading-size: 21; --heading-weight: 600; --heading-leading: 1.25; --heading-track: -0.012; --heading-phone: 0.85;
-  --lead-size: 20;    --lead-weight: 500;    --lead-leading: 1.45;    --lead-track: -0.01;     --lead-phone: 0.75;
+  --lead-size: 24;    --lead-weight: 500;    --lead-leading: 1.45;    --lead-track: -0.01;     --lead-phone: 0.75;
   --body-size: 17;    --body-weight: 400;    --body-leading: 1.55;    --body-track: 0;         --body-phone: 0.9;
   --label-size: 15;   --label-weight: 600;   --label-leading: 1.2;    --label-track: -0.005;   --label-phone: 0.93;
   --small-size: 13;   --small-weight: 500;   --small-leading: 1.3;    --small-track: 0;        --small-phone: 0.9;

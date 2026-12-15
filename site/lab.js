@@ -19,8 +19,8 @@
 
   // ---------- the story ----------
   const STEPS = [
-    { label: 'You dictate', line: 'You dictate a bug report.', dur: 3.8 },
-    { label: 'Someone talks', line: 'Someone starts planning dinner.', dur: 3.4 },
+    { label: 'You dictate', line: 'You dictate a bug report.', dur: 2.6 },
+    { label: 'Someone talks', line: 'Someone starts planning dinner.', dur: 4.6 },
     { label: 'Both get typed', line: 'Plain dictation types you both.', dur: 4.6 },
     { label: 'Dibs: only you', line: 'Dibs types only you.', dur: 8.6, dibs: true },
   ];
@@ -35,7 +35,7 @@
   const FLY = { you: 1.2, them: 1.5 };
   const EV = []; // every spoken word: when, who, and whether Dibs is on
   YOU.forEach((word, i) => EV.push({ t: 0.7 + i * 0.44, who: 'you', word, lock: false }));
-  for (let t = START[1] + 1.1, k = 0; t < LOCK_AT - 1.6; t += 0.5, k++) EV.push({ t, who: 'them', word: THEM[k % THEM.length], lock: false });
+  for (let t = START[1] + 0.8, k = 0; t < LOCK_AT - 1.6; t += 0.5, k++) EV.push({ t, who: 'them', word: THEM[k % THEM.length], lock: false });
   YOU.forEach((word, i) => EV.push({ t: LOCK_AT + 1.0 + i * 0.3, who: 'you', word, lock: true }));
   for (let t = LOCK_AT + 0.5, k = 0; t < TOTAL - 2.2; t += 0.5, k++) EV.push({ t, who: 'them', word: THEM[k % THEM.length], lock: true, bounce: true });
   EV.forEach((e) => { e.fly = FLY[e.who]; e.at = e.t + e.fly; });
@@ -50,9 +50,9 @@
       t, dt, step, clock, loops, playing, reduce,
       p: clamp((t - START[step]) / STEPS[step].dur),
       starts: START, total: TOTAL,
-      themIn: ease(clamp((t - START[1] + 1.1) / 1.15)), // the second person walks in near the end of the first step
+      themIn: ease(clamp((t - START[1] + 0.6) / 1.15)), // the second person walks in during your first sentence
       youTalks: YOU_TALKS.some(([a, b]) => t > a && t < b),
-      themTalks: t > START[1] + 1.0 && t < TOTAL - 1.9,
+      themTalks: t > START[1] + 0.7 && t < TOTAL - 1.9,
       lock: reduce ? +(t >= LOCK_AT) : clamp((t - LOCK_AT) / 0.8),
     };
   }

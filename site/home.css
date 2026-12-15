@@ -181,3 +181,10 @@
   .cap, .dock, .typed, .arc, .endfoot { transition: none; }
   .mode .wave i { animation: none; }
 }
+
+/* the smallest phones: both buttons still fit on one line */
+@media (max-width: 360px) {
+  .cta { gap: 6px; }
+  .cta .button { padding: 10px 11px; gap: 6px; }
+  .cta .button svg { width: 16px; height: 16px; }
+}
