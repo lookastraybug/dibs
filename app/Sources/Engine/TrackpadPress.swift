@@ -42,6 +42,8 @@ enum TrackpadPress {
     private static var onChange: (_ isDown: Bool) -> Void = { _ in }
     /// True when a press may become a long one, false when it did not.
     static var onHint: (_ isWaiting: Bool) -> Void = { _ in }
+    /// Whether a press at this point may start talking. Asked before the mark shows.
+    static var accepts: (_ point: CGPoint) async -> Bool = { _ in true }
     private static var isHinting = false { didSet { if isHinting != oldValue { onHint(isHinting) } } }
 
     static func handle(_ onChange: @escaping (_ isDown: Bool) -> Void) { self.onChange = onChange }
@@ -74,11 +76,15 @@ enum TrackpadPress {
     private static func received(_ type: CGEventType) -> Bool {
         switch type {
         case .leftMouseDown:
-            press.down(at: NSEvent.mouseLocation)
+            let point = NSEvent.mouseLocation
+            press.down(at: point)
             waiting?.cancel()
+            // Browsers and Electron apps describe their pages only once asked.
+            if let app = NSWorkspace.shared.frontmostApplication?.processIdentifier { TextBox.wake(app) }
             waiting = Task {
+                let isAccepted = Task { await accepts(point) }  // Asked while the press is still too short to count.
                 try? await Task.sleep(for: LongPress.hint)
-                guard !Task.isCancelled, press.isStill(at: NSEvent.mouseLocation) else { return }
+                guard !Task.isCancelled, press.isStill(at: NSEvent.mouseLocation), await isAccepted.value, !Task.isCancelled else { return }
                 isHinting = true
                 try? await Task.sleep(for: LongPress.delay - LongPress.hint)
                 guard !Task.isCancelled else { return }

@@ -85,6 +85,11 @@ final class Preferences {
         }
     }
 
+    /// A trackpad press starts talking only over a place to type.
+    var onlyInTextFields = UserDefaults.standard.object(forKey: "onlyInTextFields") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(onlyInTextFields, forKey: "onlyInTextFields") }
+    }
+
     var theme = saved("theme") ?? Theme.native {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: "theme") }
     }

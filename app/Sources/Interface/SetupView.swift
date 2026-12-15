@@ -258,6 +258,8 @@ private struct ShortcutStep: View {
             HStack(spacing: 10) {
                 if preferences.trigger == .custom {
                     KeyRecorder(preferences: preferences)
+                } else if preferences.trigger == .trackpad {
+                    Switch("Only in text fields", $preferences.onlyInTextFields)
                 } else if preferences.trigger == .fn, !isGlobeFree {
                     Text("macOS uses 🌐 too")
                     Button("Keyboard Settings…", action: GlobeKey.openSettings).themedButton()

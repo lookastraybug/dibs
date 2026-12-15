@@ -44,6 +44,7 @@ struct SettingsView: View {
             }
             Choice("Shortcut", $preferences.trigger, \.label)
             if preferences.trigger == .custom { LabeledContent("Keys") { KeyRecorder(preferences: preferences) } }
+            if preferences.trigger == .trackpad { Switch("Only in text fields", $preferences.onlyInTextFields) }
             if preferences.trigger == .fn, !isGlobeFree {
                 LabeledContent("macOS uses 🌐 too") { Button("Keyboard Settings…", action: GlobeKey.openSettings).themedButton() }
             }
@@ -81,7 +82,7 @@ struct SettingsView: View {
             let choice = Binding { dictation.precision } set: { new in Task { await dictation.use(new) } }
             Choice("Model", choice) { precision in
                 guard precision == .full, !download.hasFull else { return precision.label }
-                return "\(precision.label) (\(ModelDownload.fullSize.formatted(.byteCount(style: .file))) download)"
+                return "Full precision (slower, \(ModelDownload.fullSize.formatted(.byteCount(style: .file))) download)"
             }
             .disabled(!dictation.canRecordVoice)
         }
@@ -278,7 +279,7 @@ private struct Choice<Value: Hashable>: View {
     }
 }
 
-private struct Switch: View {
+struct Switch: View {
     let title: String
     @Binding var isOn: Bool
     @Environment(\.theme) private var theme

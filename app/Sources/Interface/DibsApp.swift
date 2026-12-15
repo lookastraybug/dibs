@@ -94,6 +94,11 @@ enum DibsApp {
                 do { try await Screens.save(to: folder, dictation: dictation, preferences: preferences) } catch { print("failed: \(error)") }
                 exit(0)
             }
+        } else if settings.bool(forKey: "textFields") {
+            Task {
+                await Rehearsal.textFields()
+                exit(0)
+            }
         } else if settings.bool(forKey: "glow") {
             Task {
                 await Rehearsal.showGlow()

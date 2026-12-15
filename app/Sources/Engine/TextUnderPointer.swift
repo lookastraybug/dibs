@@ -1,0 +1,53 @@
+import AppKit
+
+/// Whether the pointer is over a place to type, read through Accessibility. Apps that say nothing count as no.
+nonisolated enum TextUnderPointer {
+    private static let roles: Set<String> = [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole, "AXSearchField"]
+
+    /// `point` is in screen coordinates as AppKit gives them, from the bottom left.
+    @concurrent static func isText(at point: CGPoint, screenHeight: CGFloat) async -> Bool {
+        let point = CGPoint(x: point.x, y: screenHeight - point.y)  // Accessibility counts from the top left.
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.15)
+        var found: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success, var element = found
+        else { return false }
+        var app: pid_t = 0
+        AXUIElementGetPid(element, &app)
+        // Pages often report the words or a line inside a field, so look a few levels up.
+        for _ in 0..<5 {
+            if isEditable(element) { return true }
+            guard let parent = value(kAXParentAttribute, of: element), CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
+            element = parent as! AXUIElement
+        }
+        // Some apps only describe the field with the text cursor.
+        let application = AXUIElementCreateApplication(app)
+        AXUIElementSetMessagingTimeout(application, 0.15)
+        guard let focused = value(kAXFocusedUIElementAttribute, of: application), CFGetTypeID(focused) == AXUIElementGetTypeID()
+        else { return false }
+        let field = focused as! AXUIElement
+        return isEditable(field) && frame(of: field)?.contains(point) == true
+    }
+
+    private static func isEditable(_ element: AXUIElement) -> Bool {
+        if value(kAXSubroleAttribute, of: element) as? String == kAXSecureTextFieldSubrole { return false }  // Passwords.
+        if let role = value(kAXRoleAttribute, of: element) as? String, roles.contains(role) { return true }
+        if value("AXEditableAncestor", of: element) != nil { return true }  // Editable web content.
+        var settable: DarwinBoolean = false
+        return AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &settable) == .success && settable.boolValue
+            && value(kAXValueAttribute, of: element) is String
+    }
+
+    private static func frame(of element: AXUIElement) -> CGRect? {
+        var origin = CGPoint.zero, size = CGSize.zero
+        guard let place = value(kAXPositionAttribute, of: element), let extent = value(kAXSizeAttribute, of: element),
+            AXValueGetValue(place as! AXValue, .cgPoint, &origin), AXValueGetValue(extent as! AXValue, .cgSize, &size)
+        else { return nil }
+        return CGRect(origin: origin, size: size)
+    }
+
+    private static func value(_ attribute: String, of element: AXUIElement) -> CFTypeRef? {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success ? value : nil
+    }
+}

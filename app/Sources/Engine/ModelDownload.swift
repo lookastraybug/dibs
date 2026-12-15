@@ -9,8 +9,8 @@ nonisolated enum Precision: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .standard: "Standard"
-        case .full: "Full precision"
+        case .standard: "Standard (faster)"
+        case .full: "Full precision (slower)"
         }
     }
 }

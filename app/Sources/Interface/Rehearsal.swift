@@ -247,4 +247,54 @@ enum Rehearsal {
         let flipped = CGPoint(x: point.x, y: (NSScreen.screens.first?.frame.maxY ?? 0) - point.y)
         CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: flipped, mouseButton: .left)?.post(tap: .cghidEventTap)
     }
+
+    /// Asks, in each app on screen, whether its text fields count as places to type, and the middle of a window title
+    /// does not. Moves nothing and types nothing.
+    static func textFields() async {
+        print("trusted:", AXIsProcessTrusted())
+        let height = NSScreen.screens.first?.frame.maxY ?? 0
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+            let name = app.localizedName ?? "?"
+            TextBox.wake(app.processIdentifier)
+            try? await Task.sleep(for: .milliseconds(300))
+            let root = AXUIElementCreateApplication(app.processIdentifier)
+            AXUIElementSetMessagingTimeout(root, 0.3)
+            var fields: [CGRect] = [], titles: [CGRect] = []
+            func walk(_ element: AXUIElement, _ depth: Int) {
+                guard depth < 25, fields.count < 3 else { return }
+                let role = attribute(kAXRoleAttribute, element) as? String
+                if let frame = frame(element), frame.width > 20, frame.height > 10 {
+                    if role == kAXTextFieldRole || role == kAXTextAreaRole { fields.append(frame) }
+                    if role == kAXWindowRole { titles.append(CGRect(x: frame.midX - 1, y: frame.minY + 6, width: 2, height: 2)) }
+                }
+                for child in (attribute(kAXChildrenAttribute, element) as? [AXUIElement]) ?? [] { walk(child, depth + 1) }
+            }
+            walk(root, 0)
+            for (kind, frames) in [("field", fields), ("title", titles.prefix(1).map { $0 })] {
+                for frame in frames {
+                    let top = CGPoint(x: frame.midX, y: frame.midY)
+                    // Only points where this app's window is the one on top say anything.
+                    var hit: AXUIElement?, owner: pid_t = 0
+                    guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(top.x), Float(top.y), &hit) == .success,
+                        let hit, AXUIElementGetPid(hit, &owner) == .success, owner == app.processIdentifier
+                    else { continue }
+                    let isText = await TextUnderPointer.isText(at: CGPoint(x: top.x, y: height - top.y), screenHeight: height)
+                    print("\(name) \(kind): \(isText ? "text" : "not text")")
+                }
+            }
+        }
+    }
+
+    private static func attribute(_ name: String, _ element: AXUIElement) -> CFTypeRef? {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+    }
+
+    private static func frame(_ element: AXUIElement) -> CGRect? {
+        var origin = CGPoint.zero, size = CGSize.zero
+        guard let place = attribute(kAXPositionAttribute, element), let extent = attribute(kAXSizeAttribute, element),
+            AXValueGetValue(place as! AXValue, .cgPoint, &origin), AXValueGetValue(extent as! AXValue, .cgSize, &size)
+        else { return nil }
+        return CGRect(origin: origin, size: size)
+    }
 }

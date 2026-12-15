@@ -101,6 +101,10 @@ final class Interface: NSObject, NSWindowDelegate, NSApplicationDelegate {
         LoneKey.handle(pressed)
         TrackpadPress.handle(pressed)
         TrackpadPress.onHint = { [overlay] in overlay.hint($0) }
+        TrackpadPress.accepts = { [preferences] point in
+            guard preferences.onlyInTextFields else { return true }
+            return await TextUnderPointer.isText(at: point, screenHeight: NSScreen.screens.first?.frame.maxY ?? 0)
+        }
         // While a new key is being chosen, the old one does nothing.
         follow({ [preferences] in preferences.isChoosingKey ? nil : preferences.keys.first { !$0.isLone } }) { [overlay] key in
             if !Shortcut.set(key), let key { overlay.notice("Another app uses \(key.label).") }
