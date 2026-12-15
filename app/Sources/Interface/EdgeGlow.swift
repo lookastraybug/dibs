@@ -112,17 +112,14 @@ final class EdgeGlow {
         let question = NSSelectorFromString("bezelPath")
         if screen.responds(to: question), let path = screen.perform(question)?.takeUnretainedValue() as? NSBezierPath, !path.isEmpty {
             var toOrigin = CGAffineTransform(translationX: -path.bounds.minX, y: -path.bounds.minY)
-            if let moved = path.cgPath.copy(using: &toOrigin) { return moved }
+            // macOS leaves the bottom corners square, though the glass is round there too. Rounded like the top.
+            if let moved = path.cgPath.copy(using: &toOrigin) {
+                return moved.intersection(CGPath(roundedRect: moved.boundingBox, cornerWidth: 18, cornerHeight: 18, transform: nil))
+            }
         }
-        // Screens with a notch have round corners at the top only.
-        let size = screen.frame.size, radius: CGFloat = screen.safeAreaInsets.top > 0 ? 18 : 0
-        let path = CGMutablePath()
-        path.move(to: .zero)
-        path.addLine(to: CGPoint(x: size.width, y: 0))
-        path.addArc(tangent1End: CGPoint(x: size.width, y: size.height), tangent2End: CGPoint(x: 0, y: size.height), radius: radius)
-        path.addArc(tangent1End: CGPoint(x: 0, y: size.height), tangent2End: .zero, radius: radius)
-        path.closeSubpath()
-        return path
+        // Screens with a notch have round corners.
+        let radius: CGFloat = screen.safeAreaInsets.top > 0 ? 18 : 0
+        return CGPath(roundedRect: CGRect(origin: .zero, size: screen.frame.size), cornerWidth: radius, cornerHeight: radius, transform: nil)
     }
 
     /// Light that comes from just outside the outline: a faint rim, then three wider and weaker layers.

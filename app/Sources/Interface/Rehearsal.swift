@@ -221,6 +221,13 @@ enum Rehearsal {
     /// Shows every look of the edge glow for a few seconds. It lets clicks through and takes no keys.
     static func showGlow() async {
         let glow = EdgeGlow()
+        // A picture of it too, since the screen cannot be captured.
+        if let screen = NSScreen.main, let near = EdgeGlow.draw(EdgeGlow.outline(of: screen), size: screen.frame.size, scale: 1, color: .systemBlue, strength: 1)?.near,
+            let png = NSBitmapImageRep(cgImage: near).representation(using: .png, properties: [:]) {
+            let file = FileManager.default.temporaryDirectory.appending(path: "glow.png")
+            try? png.write(to: file)
+            print("picture: \(file.path)")
+        }
         for look in [EdgeGlow.Look.me, .quiet, .me, .off] {
             let before = clock()
             glow.show(look)
