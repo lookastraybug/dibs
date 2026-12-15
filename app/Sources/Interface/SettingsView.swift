@@ -216,11 +216,6 @@ private struct IndicatorPreview: View {
                     }
                     .frame(width: 22, height: 9).background(accent, in: .capsule)
                     .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 3)
-                case .caret:
-                    HStack(spacing: 2) {
-                        Capsule().fill(.primary.opacity(0.35)).frame(width: 15, height: 2)
-                        Capsule().fill(accent).frame(width: 2, height: 10 + 5 * beat).opacity(1 - 0.5 * beat)
-                    }
                 case .glow:
                     shape.stroke(accent, lineWidth: 7).blur(radius: 3).opacity(0.6 + 0.4 * beat)
                     shape.strokeBorder(accent.opacity(0.6))

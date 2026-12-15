@@ -89,7 +89,7 @@ enum Rehearsal {
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(field)
         field.setSelectedRange(NSRange(location: 8, length: 0))
-        (preferences.textAppears, preferences.display) = (.live, .caret)
+        (preferences.textAppears, preferences.display) = (.live, .icon)
         dictation.playsInstead = clip
         dictation.toggle()
         let end = ContinuousClock.now + .seconds(try AudioClip(contentsOf: clip).duration)
@@ -97,7 +97,7 @@ enum Rehearsal {
         while .now < end {
             if field.string != seen {
                 seen = field.string
-                print("  \(seen)\t[\(dictation.livePlace), caret \(TextBox.focused(in: getpid())?.caret() as Any), pill \(interface.overlay.bubble.content)]")
+                print("  \(seen)\t[\(dictation.livePlace), pill \(interface.overlay.bubble.content)]")
             }
             try await Task.sleep(for: .milliseconds(50))
         }

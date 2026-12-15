@@ -2,13 +2,13 @@ import Foundation
 import Observation
 
 enum Display: String, CaseIterable {
-    case icon, pill, caret, glow
+    /// A saved "caret", from before it was dropped, becomes the pill.
+    case icon, pill, glow
 
     var label: String {
         switch self {
         case .icon: "Icon only"
         case .pill: "Pill"
-        case .caret: "Caret"
         case .glow: "Screen glow"
         }
     }

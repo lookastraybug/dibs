@@ -63,30 +63,86 @@ struct PointerGelView: View {
     let look: PointerGel.Look
     let dictation: Dictation
     let preferences: Preferences
+    @State private var risen = false
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        let isGone = look.phase == .gone, level = look.phase == .filled ? dictation.level : 0
-        Gel(fill: look.phase == .filling || look.phase == .gone ? 0 : 1, isGrey: look.phase == .failed, fills: look.phase == .filling)
-            .frame(width: 22, height: 22)
-            .shadow(color: Color(preferences.theme.colors.accent).opacity(0.8 * level), radius: 4 + 6 * level)
-            .scaleEffect(still ? 1 : isGone ? 0.4 : 1 + 0.3 * level)
-            .opacity(isGone ? 0 : still && look.phase == .filled ? 0.7 + 0.3 * level : 1)
-            .animation(.easeOut(duration: 0.15), value: level)
-            .animation(.easeOut(duration: still ? 0.15 : 0.22), value: look.phase)
+        let phase = look.phase, isGone = phase == .gone
+        PointerMark(
+            fill: phase == .filling ? (risen ? 1 : 0) : isGone ? 0 : 1, level: phase == .filled ? dictation.level : 0, isGrey: phase == .failed)
+            .scaleEffect(still ? 1 : isGone ? 0.4 : 1)
+            .opacity(isGone ? 0 : 1)
+            .animation(.easeOut(duration: still ? 0.15 : 0.22), value: phase)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityHidden(true)
             .themed(preferences.theme)
+            .onChange(of: phase == .filling, initial: true) { _, isFilling in
+                if !isFilling { return risen = false }
+                withAnimation(.linear(duration: (LongPress.delay - LongPress.hint) / .seconds(1))) { risen = true }
+            }
+    }
+}
+
+/// The mark beside the pointer, in the look of the theme. `fill` is how far the press has come, `level` my voice.
+struct PointerMark: View {
+    let fill: Double
+    var level = 0.0
+    var isGrey = false
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        let accent = Color(theme.colors.accent)
+        Group {
+            switch theme {
+            case .native: glass(accent)
+            case .aqua: Gel(fill: fill).frame(width: 22, height: 22).shadow(color: accent.opacity(0.8 * level), radius: 4 + 6 * level)
+            case .sky: sky(accent)
+            }
+        }
+        .grayscale(isGrey ? 1 : 0)
+        .opacity(isGrey ? 0.7 : still && fill == 1 ? 0.7 + 0.3 * level : 1)
+        .scaleEffect(still ? 1 : 1 + 0.25 * level)
+        .animation(.easeOut(duration: 0.15), value: level)
+    }
+
+    /// Liquid Glass, with a ring that fills while I press and the menu bar mark inside.
+    private func glass(_ accent: Color) -> some View {
+        ZStack {
+            ring(accent).padding(3)
+            if let mark = NSImage(named: "DibsMenuReadyTemplate") {
+                Image(nsImage: mark).renderingMode(.template).resizable().frame(width: 14, height: 14).foregroundStyle(fill == 1 ? accent : .primary)
+            }
+        }
+        .frame(width: 30, height: 30)
+        .glassEffect(.regular, in: .circle)
+    }
+
+    /// Frosted, with a white rim and the gel inside.
+    private func sky(_ accent: Color) -> some View {
+        ZStack {
+            Circle().fill(.ultraThinMaterial)
+            Circle().fill(EllipticalGradient(colors: [.white.opacity(0.7), .clear], center: .init(x: 0.3, y: 0), endRadiusFraction: 0.7))
+            ring(accent).padding(2.5)
+            Gel(fill: 1).frame(width: 12, height: 12).opacity(fill == 1 ? 1 : 0.35)
+            Circle().strokeBorder(.white.opacity(0.8))
+        }
+        .frame(width: 28, height: 28)
+        .shadow(color: Color(red: 0, green: 0.1, blue: 0.3).opacity(0.3), radius: 4, y: 2)
+    }
+
+    @ViewBuilder private func ring(_ accent: Color) -> some View {
+        if still {
+            Circle().stroke(accent, lineWidth: 2).opacity(fill)
+        } else {
+            Circle().trim(from: 0, to: fill).stroke(accent, style: StrokeStyle(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90))
+        }
     }
 }
 
 /// A drop of gel that fills from the bottom.
 struct Gel: View {
     let fill: Double
-    var isGrey = false
-    /// Counts up to a full drop by itself, in the time a long press takes.
-    var fills = false
-    @State private var risen = false
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -94,7 +150,6 @@ struct Gel: View {
         GeometryReader { space in
             let size = space.size.width, accent = Color(theme.colors.accent)
             let dark = accent.mix(with: .black, by: 0.35), light = accent.mix(with: .white, by: 0.75)
-            let level = fills ? (risen ? 1 : 0) : fill
             ZStack {
                 Circle().fill(.ultraThinMaterial)
                 Circle().fill(Color.white.opacity(0.35))
@@ -103,7 +158,7 @@ struct Gel: View {
                         stops: [.init(color: light, location: 0), .init(color: accent, location: 0.5), .init(color: dark, location: 1)],
                         center: .init(x: 0.5, y: 0.95), endRadiusFraction: 0.95))
                     .mask(alignment: .bottom) {
-                        if still { Rectangle().opacity(level) } else { Rectangle().frame(height: size * level) }
+                        if still { Rectangle().opacity(fill) } else { Rectangle().frame(height: size * fill) }
                     }
                 Ellipse()
                     .fill(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom))
@@ -111,12 +166,6 @@ struct Gel: View {
                     .offset(y: -size * 0.24)
                 Circle().strokeBorder(dark.opacity(0.7), lineWidth: 0.75)
             }
-            .grayscale(isGrey ? 1 : 0)
-            .opacity(isGrey ? 0.7 : 1)
-        }
-        .onChange(of: fills, initial: true) { _, now in
-            if !now { return risen = false }
-            withAnimation(.linear(duration: (LongPress.delay - LongPress.hint) / .seconds(1))) { risen = true }
         }
     }
 }

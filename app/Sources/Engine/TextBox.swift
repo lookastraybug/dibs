@@ -66,57 +66,6 @@ struct TextBox {
             }
     }
 
-    // MARK: The cursor
-
-    /// Where the text cursor is, with the origin at the bottom left of the first screen.
-    func caret() -> CGRect? {
-        guard let top = NSScreen.screens.first?.frame.maxY, let found = caretFromTop() else { return nil }
-        let caret = CGRect(x: found.minX, y: top - found.maxY, width: 0, height: found.height)
-        return NSScreen.screens.contains { $0.frame.insetBy(dx: -1, dy: -1).contains(caret.origin) } ? caret : nil
-    }
-
-    private func caretFromTop() -> CGRect? {
-        guard let place = selection?.upperBound else { return nil }
-        // The letters beside the cursor are more reliable than the cursor itself, which some apps place a line too high.
-        if let after = text(in: place..<place + 1), !after.isEmpty, after != "\n", let letter = bounds(of: place..<place + 1) {
-            return CGRect(x: letter.minX, y: letter.minY, width: 0, height: letter.height)
-        }
-        if place > 0, let letter = bounds(of: place - 1..<place) {
-            guard text(in: place - 1..<place) == "\n" else {
-                return CGRect(x: letter.maxX, y: letter.minY, width: 0, height: letter.height)
-            }
-            // On a new, empty line.
-            if let frame { return CGRect(x: frame.minX + 4, y: letter.maxY, width: 0, height: letter.height) }
-        }
-        if let marked = markedBounds() { return CGRect(x: marked.maxX, y: marked.minY, width: 0, height: marked.height) }
-        if place > 0, let empty = bounds(of: place..<place) { return empty }
-        // An empty box, or one line where only the box is known.
-        guard let frame, place == 0 || frame.height < 60 else { return nil }
-        let height = min(frame.height, 18)
-        return CGRect(x: frame.minX + 4, y: frame.height < 60 ? frame.midY - height / 2 : frame.minY + 4, width: 0, height: height)
-    }
-
-    /// Of one letter. Browsers sometimes answer with the whole line.
-    private func bounds(of range: Range<Int>) -> CGRect? {
-        Self.rect(ask(kAXBoundsForRangeParameterizedAttribute, about: range)).flatMap { $0.width <= 2 * $0.height ? $0 : nil }
-    }
-
-    /// How web pages describe a selection.
-    private func markedBounds() -> CGRect? {
-        guard let marked = Self.value("AXSelectedTextMarkerRange", of: element) else { return nil }
-        var bounds: CFTypeRef?
-        AXUIElementCopyParameterizedAttributeValue(element, "AXBoundsForTextMarkerRange" as CFString, marked, &bounds)
-        return Self.rect(bounds)
-    }
-
-    private var frame: CGRect? {
-        var place = CGPoint.zero, size = CGSize.zero
-        guard let position = Self.value(kAXPositionAttribute, of: element), let extent = Self.value(kAXSizeAttribute, of: element),
-            AXValueGetValue(position as! AXValue, .cgPoint, &place), AXValueGetValue(extent as! AXValue, .cgSize, &size), size.height >= 8
-        else { return nil }
-        return CGRect(origin: place, size: size)
-    }
-
     // MARK: Asking
 
     private func ask(_ question: String, about range: Range<Int>) -> CFTypeRef? {
@@ -128,15 +77,6 @@ struct TextBox {
     private static func axRange(_ range: Range<Int>) -> AXValue? {
         var range = CFRange(location: range.lowerBound, length: range.count)
         return AXValueCreate(.cfRange, &range)
-    }
-
-    /// A line of text. Some apps answer with nothing, or with the whole page.
-    private static func rect(_ value: CFTypeRef?) -> CGRect? {
-        var rect = CGRect.zero
-        guard let value, CFGetTypeID(value) == AXValueGetTypeID(), AXValueGetValue(value as! AXValue, .cgRect, &rect),
-            (8...200).contains(rect.height), rect.origin != .zero
-        else { return nil }
-        return rect
     }
 
     private static func value(_ attribute: String, of element: AXUIElement) -> CFTypeRef? {

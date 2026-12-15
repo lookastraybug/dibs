@@ -12,7 +12,7 @@ Against Apple's pages on [settings](https://developer.apple.com/design/human-int
 - **Escape** closes setup and cancels a download. Return presses the main button.
 - **Sizes:** text is 13 pt or more. Themed buttons and switches take clicks in an area of at least 28 pt.
 - **Focus rings** follow the shape of the themed buttons.
-- **VoiceOver:** names and values for the pill, messages, themed menus, Advanced and the menu bar icon. Dibs does not speak when it starts listening, since the microphone would hear it. The caret, the gel and the small preview are hidden from it.
+- **VoiceOver:** names and values for the pill, messages, themed menus, Advanced and the menu bar icon. Dibs does not speak when it starts listening, since the microphone would hear it. The mark beside the pointer and the small preview are hidden from it.
 - **Reduce Motion:** no growing, moving or pulsing, only fades. **Increase Contrast:** stronger borders in the two themes of our own.
 
 ## Already fine

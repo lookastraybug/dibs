@@ -30,7 +30,7 @@ Newest last.
 - **The limits for picking me stay as they are** until there is kept audio of both of us to test on.
 - **Build the menu bar app now.** Chosen by arya, after the first real session and after trying voice isolation.
 - **Apple's voice isolation does not replace this.** arya tried it live and it does not work well for this. Tests on recordings agree.
-- **The app offers choices instead of one merged design.** What shows while dictating: icon only, pill, pulsing caret or edge glow. How it starts: ⌥ Space or the trackpad. The layouts are on the [design canvas](https://claude.ai/artifact/GydNA3XDnbyvAmw9Z2eUv3).
+- **The app offers choices instead of one merged design.** What shows while dictating: icon only, pill or edge glow. A pulsing caret was dropped by arya. How it starts: ⌥ Space or the trackpad. The layouts are on the [design canvas](https://claude.ai/artifact/GydNA3XDnbyvAmw9Z2eUv3).
 - **DiCoW started in Python,** as a helper process that only the app could reach. Replaced by the Swift version.
 - **No "Not you" label yet.** The design shows one while someone else talks. The live guess can be wrong when my voice is split in two, so it would sometimes say that while I talk.
 - **The app never guesses where to type.** If I switch apps before the text is ready, it waits in the menu.
@@ -64,5 +64,5 @@ Newest last.
 - **Mac text boxes are changed through Accessibility, web pages with keystrokes.** Web pages accept the first way and then ignore it. Dibs only changes its own words, and stops if I move the cursor or type.
 - **Settings stay on one page,** chosen by arya, with the icon and name on top and a small moving preview of the indicator.
 - **Keys:** ⌥ Space, fn, or any key or combination. Asked for by arya. Dibs only watches a key that is held alone, so it keeps its normal use. ⌥ Space also works beside fn and the trackpad.
-- **The gel from the icon shows beside the pointer** during a trackpad press, in place of the ring. Asked for by arya.
+- **A mark beside the pointer** during a trackpad press, in place of the ring, in the look of the theme: Liquid Glass with the menu bar mark in Native, the gel in Aqua Gel, frosted glass in Sky Glass. Asked for by arya.
 - **Messages that ask for something stay until they are answered or closed.** Others go away after 4 seconds.

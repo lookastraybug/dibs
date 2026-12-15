@@ -31,7 +31,7 @@ enum Screens {
                 try await shoot(title, settings)
             }
             UserDefaults.standard.set(false, forKey: "showsAdvanced")
-            for (title, trigger, display) in [("settings-fn", Trigger.fn, Display.glow), ("settings-keys", .custom, .caret), ("settings-trackpad", .trackpad, .icon)] {
+            for (title, trigger, display) in [("settings-fn", Trigger.fn, Display.glow), ("settings-keys", .custom, .pill), ("settings-trackpad", .trackpad, .icon)] {
                 preferences.customKey = TalkKey(code: 61, modifiers: 0)
                 (preferences.trigger, preferences.display) = (trigger, display)
                 try await shoot(title, settings)
@@ -61,8 +61,8 @@ enum Screens {
     private static func gels(theme: Theme) -> NSWindow {
         let window = NSPanel.overlay()
         window.contentView = NSHostingView(rootView: HStack(spacing: 24) {
-            ForEach([0, 0.3, 0.6, 1], id: \.self) { Gel(fill: $0).frame(width: 22, height: 22) }
-            Gel(fill: 1, isGrey: true).frame(width: 22, height: 22)
+            ForEach([0, 0.3, 0.6, 1], id: \.self) { PointerMark(fill: $0, level: $0 == 1 ? 0.5 : 0) }
+            PointerMark(fill: 1, isGrey: true)
         }
         .padding(24).themed(theme))
         window.setContentSize(window.contentView?.fittingSize ?? .zero)
