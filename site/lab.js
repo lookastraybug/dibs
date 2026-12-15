@@ -18,42 +18,40 @@
   const want = (k) => (lab && (q.get(k) || store.get(k))) || body.dataset[k]; // the lab remembers your last pick; the site shows what <body> says
 
   // ---------- the story ----------
-  const STEPS = [
-    { label: 'You dictate', line: 'You dictate a bug report.', dur: 2.6 },
-    { label: 'Someone talks', line: 'Someone starts planning dinner.', dur: 4.6 },
-    { label: 'Both get typed', line: 'Plain dictation types you both.', dur: 4.6 },
-    { label: 'Dibs: only you', line: 'Dibs types only you.', dur: 8.6, dibs: true },
-  ];
-  const START = STEPS.reduce((a, s, i) => (a.push(a[i] + s.dur), a), [0]);
-  const TOTAL = START[STEPS.length], LOCK_AT = START[3], CURTAIN = 0.55;
-  const stepAt = (t) => { for (let i = 0; i < STEPS.length; i++) if (t < START[i + 1]) return i; return STEPS.length - 1; };
+  // One short loop, told two ways. Dibs on (the default): you both talk, only your words get typed, and the cook's
+  // bounce off the bubble. Dibs off (the switch by the typed text): plain dictation types you both, mixed together.
+  const STEPS = [{ label: 'Dibs', line: 'Dibs types only you.', dur: 10.4, dibs: true }];
+  const CURTAIN = 0.55;
+  const stepAt = () => 0;
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const ease = (v) => v * v * (3 - 2 * v);
 
   const YOU = 'Look at the login page and find out why the button stays disabled after I enter my password.'.split(' ');
   const THEM = 'What should we cook tonight with rice, spinach, and leftover chicken?'.split(' ');
-  const FLY = { you: 1.2, them: 1.5 };
-  const EV = []; // every spoken word: when, who, and whether Dibs is on
-  YOU.forEach((word, i) => EV.push({ t: 0.7 + i * 0.44, who: 'you', word, lock: false }));
-  for (let t = START[1] + 0.8, k = 0; t < LOCK_AT - 1.6; t += 0.5, k++) EV.push({ t, who: 'them', word: THEM[k % THEM.length], lock: false });
-  YOU.forEach((word, i) => EV.push({ t: LOCK_AT + 1.0 + i * 0.3, who: 'you', word, lock: true }));
-  for (let t = LOCK_AT + 0.5, k = 0; t < TOTAL - 2.2; t += 0.5, k++) EV.push({ t, who: 'them', word: THEM[k % THEM.length], lock: true, bounce: true });
-  EV.forEach((e) => { e.fly = FLY[e.who]; e.at = e.t + e.fly; });
-  EV.sort((a, b) => a.t - b.t);
-  const ARRIVE = [false, true].map((lock) => EV.filter((e) => e.lock === lock && !e.bounce).sort((a, b) => a.at - b.at));
-  const YOU_TALKS = [[0.7, 0.7 + (YOU.length - 1) * 0.44 + 0.4], [LOCK_AT + 1.0, LOCK_AT + 1.0 + (YOU.length - 1) * 0.3 + 0.4]];
+  const FLY = { you: 1.2, them: 1.5 }, YOU_AT = 1.0, YOU_GAP = 0.36;
+  const TOTAL = STEPS[0].dur, START = [0, TOTAL];
+  let on = body.dataset.dibs !== 'off', EV = [], ARRIVE = [];
+  const YOU_TALKS = [[YOU_AT, YOU_AT + (YOU.length - 1) * YOU_GAP + 0.4]];
+  function build() { // every spoken word: when, who, and whether it bounces off the bubble
+    EV = [];
+    YOU.forEach((word, i) => EV.push({ t: YOU_AT + i * YOU_GAP, who: 'you', word, lock: on }));
+    for (let t = 0.5, k = 0; t < TOTAL - 2.2; t += 0.5, k++) EV.push({ t, who: 'them', word: THEM[k % THEM.length], lock: on, bounce: on });
+    EV.forEach((e) => { e.fly = FLY[e.who]; e.at = e.t + e.fly; });
+    EV.sort((a, b) => a.t - b.t);
+    ARRIVE = EV.filter((e) => !e.bounce).sort((a, b) => a.at - b.at);
+  }
+  build();
 
-  let t = reduce ? TOTAL - 0.05 : 0, playing = !reduce, evi = 0, clock = 0, loops = 0, curtain = -1;
+  let t = reduce ? TOTAL - 0.05 : 0, playing = !reduce, evi = 0, clock = 0, loops = 0, curtain = -1, lockAmt = on ? 1 : 0;
   function stateAt(dt) {
-    const step = stepAt(t);
     return {
-      t, dt, step, clock, loops, playing, reduce,
-      p: clamp((t - START[step]) / STEPS[step].dur),
+      t, dt, step: 0, clock, loops, playing, reduce,
+      p: clamp(t / TOTAL),
       starts: START, total: TOTAL,
-      themIn: ease(clamp((t - START[1] + 0.6) / 1.15)), // the second person walks in during your first sentence
+      themIn: 1, // the cook is already in the kitchen
       youTalks: YOU_TALKS.some(([a, b]) => t > a && t < b),
-      themTalks: t > START[1] + 0.7 && t < TOTAL - 1.9,
-      lock: reduce ? +(t >= LOCK_AT) : clamp((t - LOCK_AT) / 0.8),
+      themTalks: t > 0.4 && t < TOTAL - 1.9,
+      lock: lockAmt,
     };
   }
 
@@ -62,7 +60,9 @@
   function layout() {
     if (!scene) return;
     const W = show.clientWidth, H = show.clientHeight, narrow = innerWidth <= 820;
-    scene.layout({ W, H, narrow, top: narrow ? 16 : Math.max(14, H * 0.03), bottom: dock.offsetTop - (narrow ? 8 : 12) });
+    if (!narrow) { dock.style.bottom = ''; scene.layout({ W, H, narrow, top: Math.max(14, H * 0.03), bottom: dock.offsetTop - 12 }); return; }
+    // phones: the scene fills the width at the bottom of its box, just above the footer
+    scene.layout({ W, H, narrow, top: 0, bottom: H - 4 });
   }
   function setScene(name) {
     if (scene && scene.destroy) scene.destroy();
@@ -135,12 +135,22 @@
   document.querySelectorAll('.lab [data-scene]').forEach((b) => b.addEventListener('click', () => setScene(b.dataset.scene)));
   document.querySelectorAll('.lab [data-story]').forEach((b) => b.addEventListener('click', () => setStory(b.dataset.story)));
   if (q.get('ui') === '0') body.classList.add('no-lab');
+  // the Dibs switch: off shows plain dictation typing you both; on brings the bubble back. Either way the loop starts over.
+  function setDibs(v) {
+    on = v; body.dataset.dibs = on ? 'on' : 'off';
+    build();
+    if (curtain >= 0) { curtain = -1; show.classList.remove('curtain'); }
+    shownStep = -1;
+    seek(reduce ? TOTAL - 0.05 : 0);
+    if (!reduce) setPlaying(true);
+  }
+  if (modeEl) { modeEl.setAttribute('aria-label', 'Dibs'); modeEl.addEventListener('click', () => setDibs(!on)); }
 
   // ---------- what the page shows ----------
   let typedKey = '', shownStep = -1, captionTimer = 0;
   const shownP = STEPS.map(() => -1);
   function renderUI() {
-    const step = stepAt(t), lock = t >= LOCK_AT;
+    const step = stepAt(t), lock = on;
     STEPS.forEach((s, i) => {
       const p = clamp((t - START[i]) / s.dur);
       if (Math.abs(p - shownP[i]) > 0.002 || (p === 1) !== (shownP[i] === 1) || (p === 0) !== (shownP[i] === 0)) {
@@ -162,10 +172,10 @@
         captionTimer = setTimeout(() => { captionEl.textContent = STEPS[step].line; captionEl.classList.remove('out'); }, 220);
       }
       modeEl.classList.toggle('lock', lock);
-      modeName.textContent = lock ? 'Dibs' : 'Plain dictation';
+      modeEl.setAttribute('aria-checked', String(lock));
       typedEl.classList.toggle('lock', lock);
     }
-    const list = ARRIVE[+lock];
+    const list = ARRIVE;
     let n = 0; while (n < list.length && list[n].at <= t) n++;
     const key = (lock ? 'L' : 'P') + n;
     if (key !== typedKey) {
@@ -181,7 +191,6 @@
 
   // ---------- clock ----------
   function advance(dt) {
-    const wasLock = t >= LOCK_AT;
     t += dt; clock += dt;
     if (t >= TOTAL) { // hold the last frame, lower the curtain, start again
       t = TOTAL - 0.0005;
@@ -190,8 +199,7 @@
       if (curtain > CURTAIN) { curtain = -1; loops++; seek(0); show.classList.remove('curtain'); }
       return;
     }
-    if (!wasLock && t >= LOCK_AT) scene.clear();
-    while (evi < EV.length && EV[evi].t <= t) { const e = EV[evi++]; if (e.lock === (t >= LOCK_AT)) scene.say(e, t); }
+    while (evi < EV.length && EV[evi].t <= t) scene.say(EV[evi++], t);
   }
 
   const jump = !reduce && q.has('at') ? +q.get('at') : null; // for screenshots: run fast to a story second, then hold
@@ -200,6 +208,7 @@
     requestAnimationFrame(frame);
     const real = Math.min(0.1, last ? (now - last) / 1000 : 0);
     last = now;
+    lockAmt = reduce ? +on : on ? Math.min(1, lockAmt + real / 0.8) : Math.max(0, lockAmt - real / 0.45);
     let speed = 1;
     if (!jumped) { if (t < jump) speed = 5; else { jumped = true; setPlaying(false); } }
     if (playing && real > 0) {
@@ -219,6 +228,24 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
   requestAnimationFrame(frame);
   window.__dibs = { seek, setScene, setStory, setPlaying, get t() { return t; }, total: TOTAL };
+
+  // phones: Download for Mac becomes Send to your Mac, which shares the page link (or copies it where sharing isn't there)
+  const get = document.querySelector('.cta .button');
+  if (get && !document.querySelector('.cta .send')) {
+    get.classList.add('get');
+    const send = document.createElement('button');
+    send.type = 'button'; send.className = 'button send';
+    const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/></svg>';
+    const label = (text) => { send.innerHTML = icon + '<span>' + text + '</span>'; };
+    label('Send to your Mac');
+    get.after(send);
+    const url = 'https://dibs.straybug.com/';
+    send.addEventListener('click', async () => {
+      if (navigator.share) { try { await navigator.share({ title: 'Dibs', text: 'Dictation that types only your voice. Free for Mac.', url }); } catch (e) { /* closed */ } return; }
+      try { await navigator.clipboard.writeText(url); label('Link copied'); } catch (e) { label('dibs.straybug.com'); }
+      setTimeout(() => label('Send to your Mac'), 2200);
+    });
+  }
 
   // glass buttons: the light inside follows the pointer
   document.querySelectorAll('.button').forEach((el) => {
