@@ -16,3 +16,9 @@ Sizes: 128, 256 and 512 pt, each as `-<pt>.png` (1x) and `-<pt>@2x.png` (2x).
 
 `preview.png` shows Aqua, Native and Sky, light on top, dark below.
 `source/` has the SVGs and the generator (`python3 export_inapp.py`, needs headless Chrome).
+
+## Bare mark (no squircle)
+
+`DibsMark-<theme>-<light|dark>-<pt>.png` and `@2x`, for aqua, native and sky, at 128, 256 and 512 pt.
+Transparent square. The orb is 78% of the width (r 400 of 1024), centred across, and sits 24/1024 above
+centre so its soft shadow fits below. `preview-mark.png` shows them on each theme's background.
