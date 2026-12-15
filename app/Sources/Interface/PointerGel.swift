@@ -67,10 +67,11 @@ final class PointerGel: NSObject {
 
     /// Below and to the right, off the text. On the other side at the edge of the screen.
     private func place() {
-        let pointer = NSEvent.mouseLocation, size = Self.size
+        let pointer = NSEvent.mouseLocation, size = Self.size, mark = PointerMark.size / 32  // The gaps were made for 32 pt.
         let screen = NSScreen.screens.first { $0.frame.insetBy(dx: -1, dy: -1).contains(pointer) }?.frame ?? .infinite
         let middle = CGPoint(
-            x: pointer.x + (pointer.x + 46 > screen.maxX ? -26 : 28), y: pointer.y + (pointer.y - 46 < screen.minY ? 26 : -30))
+            x: pointer.x + (pointer.x + 46 * mark > screen.maxX ? -26 : 28) * mark,
+            y: pointer.y + (pointer.y - 46 * mark < screen.minY ? 26 : -30) * mark)
         let frame = CGRect(x: middle.x - size / 2, y: middle.y - size / 2, width: size, height: size)
         guard frame != panel.frame else { return }
         panel.setFrame(CGRect(x: middle.x - size / 2, y: middle.y - size / 2, width: size, height: size), display: true)
@@ -104,6 +105,8 @@ struct PointerGelView: View {
 /// The Dibs mark beside the pointer, as it looks in the theme, in a soft glow. `fill` is how far the press has come, and
 /// the glow grows with it. While I talk, `level` is my voice and the glow breathes with it.
 struct PointerMark: View {
+    /// How wide the orb is. The glow and the gap to the pointer follow it.
+    static let size = 24.0
     let fill: Double
     var level = 0.0
     var isGrey = false
@@ -127,14 +130,14 @@ struct PointerMark: View {
         ZStack {
             Circle()
                 .fill(glow)
-                .frame(width: 30, height: 30)
+                .frame(width: Self.size * 0.94, height: Self.size * 0.94)
                 .scaleEffect(still ? 1.3 : 0.9 + 0.9 * strength)
-                .blur(radius: 6 + 8 * strength)
+                .blur(radius: (6 + 8 * strength) * Self.size / 32)
                 .opacity(min(1, 1.3 * strength))
-            Mark(size: 32)
+            Mark(size: Self.size)
                 .scaleEffect(still ? 1 : 1 + 0.08 * level)
         }
-        .frame(width: 80, height: 80)  // Room for the glow at its largest, so it is never cut off.
+        .frame(width: Self.size * 2.5, height: Self.size * 2.5)  // Room for the glow at its largest, so it is never cut off.
         .saturation(isGrey ? 0 : 1)
         .opacity(isGrey ? 0.7 : 1)
         .animation(.easeOut(duration: 0.12), value: level)
